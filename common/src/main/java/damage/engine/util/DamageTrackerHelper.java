@@ -17,6 +17,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import org.slf4j.Logger;
 
+import java.lang.reflect.Method;
+
 /**
  * Shared damage tracking logic used by both server-side mixins and events.
  */
@@ -41,6 +43,31 @@ public class DamageTrackerHelper {
     private static String pendingDebug = "";
     private static double pendingX, pendingY, pendingZ;
     private static boolean pendingProjectile = false;
+
+    private static Method criticalStrikeCritMethod;
+    private static boolean criticalStrikeChecked;
+
+    private static Method criticalStrikeCritMethod() {
+        if (!criticalStrikeChecked) {
+            criticalStrikeChecked = true;
+            try {
+                criticalStrikeCritMethod = DamageSource.class.getMethod("rng_isCritical");
+            } catch (Throwable ignored) {
+                criticalStrikeCritMethod = null;
+            }
+        }
+        return criticalStrikeCritMethod;
+    }
+
+    private static boolean isCriticalStrikeCrit(DamageSource source) {
+        Method method = criticalStrikeCritMethod();
+        if (method == null) return false;
+        try {
+            return Boolean.TRUE.equals(method.invoke(source));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 
     /**
      * Flushes the pending (merged) damage payload if any. Called from platform
@@ -68,8 +95,9 @@ public class DamageTrackerHelper {
         float prevHealth = self.getHealth();
         float prevAbsorption = self.getAbsorptionAmount();
 
-        boolean wasCrit = false;
-        if (source.getEntity() instanceof Player attacker) {
+        boolean hasCriticalStrike = criticalStrikeCritMethod() != null;
+        boolean wasCrit = hasCriticalStrike && isCriticalStrikeCrit(source);
+        if (!hasCriticalStrike && source.getEntity() instanceof Player attacker) {
             if (attacker.fallDistance > 0.0F && !attacker.onGround()
                 && !attacker.onClimbable() && !attacker.isInWater()) {
                 wasCrit = true;
