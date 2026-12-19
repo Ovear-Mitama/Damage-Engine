@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
@@ -22,6 +23,9 @@ public abstract class LivingEntityMixin extends Entity {
 
     @Unique
     private DamageTrackerHelper.Snapshot damageEngine$snap;
+
+    @Unique
+    private float damageEngine$effectiveDamage;
 
     public LivingEntityMixin(EntityType<?> type, Level world) {
         super(type, world);
@@ -32,7 +36,21 @@ public abstract class LivingEntityMixin extends Entity {
         if (this.level().isClientSide()) return;
         if ((Object) this instanceof Player) return;
 
+        damageEngine$effectiveDamage = 0f;
         damageEngine$snap = DamageTrackerHelper.capturePreDamage((LivingEntity) (Object) this, source, amount);
+    }
+
+    @ModifyArg(
+        method = "actuallyHurt",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;setHealth(F)V"),
+        index = 0,
+        require = 0
+    )
+    private float damageEngine$captureEffectiveDamage(float newHealth) {
+        if (!this.level().isClientSide() && !((Object) this instanceof Player)) {
+            damageEngine$effectiveDamage = ((LivingEntity) (Object) this).getHealth() - newHealth;
+        }
+        return newHealth;
     }
 
     @Inject(method = "hurtServer", at = @At("RETURN"), require = 0)
@@ -41,7 +59,9 @@ public abstract class LivingEntityMixin extends Entity {
         if ((Object) this instanceof Player) return;
 
         if (damageEngine$snap != null) {
-			DamageTrackerHelper.broadcastPostDamage((LivingEntity) (Object) this, source, damageEngine$snap, LOGGER);
+            boolean accepted = ci.getReturnValue() != null && ci.getReturnValue();
+            DamageTrackerHelper.broadcastPostDamage((LivingEntity) (Object) this, source, damageEngine$snap,
+                LOGGER, accepted, damageEngine$effectiveDamage);
             damageEngine$snap = null;
         }
     }
