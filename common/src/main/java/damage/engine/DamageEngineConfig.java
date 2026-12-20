@@ -113,24 +113,57 @@ public class DamageEngineConfig {
     public int damageIndicatorNormalColor = 0xFFFFFFFF;
     public int damageIndicatorCritColor = 0xFFD700;
     public int damageIndicatorKillColor = 0xFFFC887E;
+    public boolean damageTypeColorsEnabled = true;
+    public List<DamageTypeColor> damageTypeColors = new ArrayList<>();
+    public List<UniqueWeapon> uniqueWeapons = new ArrayList<>();
+    public boolean indicatorTextureEnabled = false;
+    public List<CharacterTexture> indicatorCharacterTextures = new ArrayList<>();
+    public float indicatorTextureScale = 1.0f;
+    public float indicatorTextureSpacing = 0f;
+    public boolean indicatorTextureBlink = false;
+    public float indicatorTextureBlinkSpeed = 1.5f;
+    public boolean indicatorTextureGradient = false;
+    public int indicatorTextureGradientColor = 0xFFB1EAC6;
     
     // ========== Entity Info ==========
     public boolean showInfo = true;
     public float infoTrackTime = 15.0f;
+    public boolean showInfoArmor = true;
     // 实体信息面板是否渲染生物实体(3D 模型)
     public boolean entityRenderEnabled = true;
+    // 生物实体渲染名单模式:false = 仅渲染名单内实体, true = 屏蔽名单内实体
+    public boolean entityRenderBlockMode = false;
+    public List<GlobalEntityRule> entityRenderRules = new ArrayList<>();
     // 生物实体渲染朝向:"follow" = 跟随实际朝向(以玩家视角为基准),"custom" = 按自定义角度
     public String entityRenderRotation = "custom";
     // 自定义朝向角度(0~360,0 = 正面朝向观察者,角度增大为顺时针)
     public int entityRenderRotationAngle = 30;
     // 准心指向生物时在信息面板显示该生物(按原版实体交互距离)
     public boolean crosshairEntityInfo = false;
+    public String crosshairEntityInfoDistance = "vanilla";
     public boolean infoNoRoundedBorder = false;
     public int infoBackgroundColor = 0xFF000000;
     public int infoBackgroundOpacity = 25;
     public int infoBarColor = 0xFFB1EAC2;
     public int infoBarHealColor = 0xFFB1EAC2;
     public int infoBarDamageColor = 0xFFF9867D;
+    public int infoBarWidth = 80;
+    public boolean showInfoBackground = true;
+    public boolean infoCustomLayoutEnabled = false;
+    public int infoBackgroundWidth = 0;
+    public int infoBackgroundHeight = 0;
+    public InfoElement infoName = new InfoElement("TOP_LEFT", 0f, -12f);
+    public InfoElement infoAvatar = new InfoElement("TOP_LEFT", -29f, -9f);
+    public InfoElement infoBar = new InfoElement("TOP_LEFT", 0f, 0f);
+    public InfoElement infoHealth = new InfoElement("BOTTOM_LEFT", 0f, 3f);
+    public InfoElement infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
+    public boolean infoArmorAuto = true;
+    public List<TextElement> infoTextElements = new ArrayList<>();
+    public boolean infoBarTextureEnabled = false;
+    public String infoBarTexture = "";
+    public boolean infoBarSmoothEnabled = true;
+    public boolean infoBarDamageTailEnabled = true;
+    public boolean infoBarHealEnabled = true;
     
     // ========== Rating ==========
     // 评分等级默认关闭（分数显示仍保持默认开启）
@@ -185,6 +218,8 @@ public class DamageEngineConfig {
         public float x;
         public float y;
         public float scale;
+        public float widthScale = 1f;
+        public float heightScale = 1f;
         public boolean enabled;
 
         public ModuleConfig() {
@@ -209,8 +244,149 @@ public class DamageEngineConfig {
             this.x = x;
             this.y = y;
             this.scale = scale;
+            this.widthScale = 1f;
+            this.heightScale = 1f;
             this.enabled = true;
         }
+    }
+
+    public static class InfoElement {
+        public boolean enabled = true;
+        public String anchor = "CENTER";
+        public float offsetX = 0f;
+        public float offsetY = 0f;
+        public float width = 1f;
+        public float height = 1f;
+
+        public InfoElement() {
+        }
+
+        public InfoElement(String anchor, float offsetX, float offsetY) {
+            this.anchor = anchor;
+            this.offsetX = offsetX;
+            this.offsetY = offsetY;
+            this.width = 1f;
+            this.height = 1f;
+        }
+    }
+
+    public static class TextElement extends InfoElement {
+        public String expression = "{health}";
+
+        public TextElement() {
+        }
+
+        public TextElement(String expression) {
+            this.expression = expression;
+        }
+    }
+
+    public static class DamageTypeColor {
+        public String damageTypeId = "";
+        public int color = 0xFFFFFFFF;
+
+        public DamageTypeColor() {
+        }
+
+        public DamageTypeColor(String damageTypeId, int color) {
+            this.damageTypeId = damageTypeId;
+            this.color = color;
+        }
+
+        public boolean matches(String id) {
+            String a = normalizeId(damageTypeId);
+            return !a.isEmpty() && a.equals(normalizeId(id));
+        }
+    }
+
+    public static class CharacterTexture {
+        public String character = "";
+        public String imageFile = "";
+        public float spacing = 0f;
+        public float scale = 1f;
+        public float offsetY = 0f;
+
+        public CharacterTexture() {
+        }
+
+        public CharacterTexture(String character, String imageFile) {
+            this.character = character;
+            this.imageFile = imageFile;
+            this.spacing = 0f;
+            this.scale = 1f;
+            this.offsetY = 0f;
+        }
+    }
+
+    public static class UniqueWeapon {
+        public String itemId = "";
+        public int damageColor = 0;
+        public String killText = "";
+        public int killColor = 0;
+
+        public UniqueWeapon() {
+        }
+
+        public UniqueWeapon(String itemId, int damageColor, String killText, int killColor) {
+            this.itemId = itemId;
+            this.damageColor = damageColor;
+            this.killText = killText;
+            this.killColor = killColor;
+        }
+
+        public boolean matches(String id) {
+            String a = normalizeId(itemId);
+            return !a.isEmpty() && a.equals(normalizeId(id));
+        }
+    }
+
+    private static String normalizeId(String id) {
+        if (id == null) return "";
+        String trimmed = id.trim().toLowerCase(java.util.Locale.ROOT);
+        if (trimmed.isEmpty()) return "";
+        return trimmed.indexOf(':') < 0 ? "minecraft:" + trimmed : trimmed;
+    }
+
+    public int resolveDamageTypeColor(String damageTypeId) {
+        if (!damageTypeColorsEnabled || damageTypeId == null || damageTypeColors == null) return 0;
+        for (DamageTypeColor entry : damageTypeColors) {
+            if (entry != null && entry.matches(damageTypeId)) return entry.color;
+        }
+        return 0;
+    }
+
+    public UniqueWeapon resolveUniqueWeapon(String itemId) {
+        if (itemId == null || itemId.isEmpty() || uniqueWeapons == null) return null;
+        for (UniqueWeapon entry : uniqueWeapons) {
+            if (entry != null && entry.matches(itemId)) return entry;
+        }
+        return null;
+    }
+
+    public static List<CharacterTexture> defaultCharacterTextures() {
+        List<CharacterTexture> list = new ArrayList<>();
+        for (char c : "0123456789.-+".toCharArray()) {
+            list.add(new CharacterTexture(String.valueOf(c), ""));
+        }
+        return list;
+    }
+
+    public static List<DamageTypeColor> defaultDamageTypeColors() {
+        List<DamageTypeColor> list = new ArrayList<>();
+        list.add(new DamageTypeColor("minecraft:in_fire", 0xFFFF8C42));
+        list.add(new DamageTypeColor("minecraft:on_fire", 0xFFFF8C42));
+        list.add(new DamageTypeColor("minecraft:lava", 0xFFFF5A1F));
+        list.add(new DamageTypeColor("minecraft:hot_floor", 0xFFFF7A33));
+        list.add(new DamageTypeColor("minecraft:magic", 0xFFC77DFF));
+        list.add(new DamageTypeColor("minecraft:indirect_magic", 0xFFC77DFF));
+        list.add(new DamageTypeColor("minecraft:wither", 0xFF8B8B8B));
+        list.add(new DamageTypeColor("minecraft:fall", 0xFFB0B0B0));
+        list.add(new DamageTypeColor("minecraft:explosion", 0xFFFFC04D));
+        list.add(new DamageTypeColor("minecraft:player_explosion", 0xFFFFC04D));
+        list.add(new DamageTypeColor("minecraft:drown", 0xFF66CCFF));
+        list.add(new DamageTypeColor("minecraft:freeze", 0xFF8FE3FF));
+        list.add(new DamageTypeColor("minecraft:thorns", 0xFF9AD0C2));
+        return list;
     }
 
     public static class DamageThreshold {
@@ -475,6 +651,10 @@ public class DamageEngineConfig {
         // 全局伤害跳字 - 非玩家实体默认包含一项 All(全体实体,距离 0 = 无限制)
         globalEntityRules.add(new GlobalEntityRule("All", 0f));
 
+        damageTypeColors.addAll(defaultDamageTypeColors());
+
+        indicatorCharacterTextures.addAll(defaultCharacterTextures());
+
         killTexts.add(new KillText("Kill!", 1f, killTextColor));
     }
 
@@ -506,6 +686,16 @@ public class DamageEngineConfig {
     /** 模块最终缩放：用户设定的缩放 × 整体布局缩放。 */
     public float resolveHudScale(ModuleConfig m, int guiHeight) {
         return m.scale * hudLayoutScale(guiHeight);
+    }
+
+    public float resolveHudScaleX(ModuleConfig m, int guiHeight) {
+        float w = m.widthScale > 0f ? m.widthScale : 1f;
+        return m.scale * w * hudLayoutScale(guiHeight);
+    }
+
+    public float resolveHudScaleY(ModuleConfig m, int guiHeight) {
+        float h = m.heightScale > 0f ? m.heightScale : 1f;
+        return m.scale * h * hudLayoutScale(guiHeight);
     }
 
     /**
@@ -583,6 +773,20 @@ public class DamageEngineConfig {
 
     public static Path getProfilesDir() {
         return PROFILES_DIR;
+    }
+
+    public static Path getImagesDir() {
+        return CONFIG_DIR.resolve("images");
+    }
+
+    public static File resolveImageFile(File gameDirectory, String name) {
+        if (name == null || name.trim().isEmpty()) return null;
+        File base = new File(gameDirectory, getImagesDir().toString() + "/" + name.trim());
+        File png = new File(base.getPath() + ".png");
+        if (png.exists()) return png;
+        File gif = new File(base.getPath() + ".gif");
+        if (gif.exists()) return gif;
+        return null;
     }
 
     public static List<String> getProfileNames() {
@@ -669,6 +873,39 @@ public class DamageEngineConfig {
                     // 旧配置没有该字段：默认开启客户端降级警告
                     if (!raw.has("showClientDowngradeWarning")) {
                         loaded.showClientDowngradeWarning = true;
+                    }
+                    if (!raw.has("damageTypeColors")) {
+                        loaded.damageTypeColors = defaultDamageTypeColors();
+                    }
+                    if (!raw.has("infoBarWidth")) {
+                        loaded.infoBarWidth = 80;
+                    }
+                    if (loaded.infoName == null) loaded.infoName = new InfoElement("TOP_LEFT", 0f, -12f);
+                    if (loaded.infoAvatar == null) loaded.infoAvatar = new InfoElement("TOP_LEFT", -29f, -9f);
+                    if (loaded.infoBar == null) loaded.infoBar = new InfoElement("TOP_LEFT", 0f, 0f);
+                    if (loaded.infoHealth == null) loaded.infoHealth = new InfoElement("BOTTOM_LEFT", 0f, 3f);
+                    if (loaded.infoArmor == null) loaded.infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
+                    for (InfoElement el : new InfoElement[]{loaded.infoName, loaded.infoAvatar, loaded.infoBar, loaded.infoHealth, loaded.infoArmor}) {
+                        if (el.width <= 0f) el.width = 1f;
+                        if (el.height <= 0f) el.height = 1f;
+                    }
+                    if (!raw.has("showInfoBackground")) loaded.showInfoBackground = true;
+                    if (!raw.has("infoBarSmoothEnabled")) loaded.infoBarSmoothEnabled = true;
+                    if (!raw.has("infoBarDamageTailEnabled")) loaded.infoBarDamageTailEnabled = true;
+                    if (!raw.has("infoBarHealEnabled")) loaded.infoBarHealEnabled = true;
+                    if (loaded.infoBarTexture == null) loaded.infoBarTexture = "";
+                    for (ModuleConfig module : new ModuleConfig[]{
+                        loaded.totalDamageConfig, loaded.comboConfig, loaded.historyConfig,
+                        loaded.infoConfig, loaded.ratingConfig, loaded.ratingScoreConfig}) {
+                        if (module != null) {
+                            if (module.widthScale <= 0f) module.widthScale = 1f;
+                            if (module.heightScale <= 0f) module.heightScale = 1f;
+                            if (Math.abs(module.widthScale - module.heightScale) > 0.001f) {
+                                float avg = (module.widthScale + module.heightScale) / 2f;
+                                module.widthScale = avg;
+                                module.heightScale = avg;
+                            }
+                        }
                     }
                     copyFrom(loaded);
                     // 旧配置没有该字段：迁移到新的默认值 60（显式写过 0 的保持不变）
@@ -762,21 +999,57 @@ public class DamageEngineConfig {
         this.damageIndicatorNormalColor = loaded.damageIndicatorNormalColor;
         this.damageIndicatorCritColor = loaded.damageIndicatorCritColor;
         this.damageIndicatorKillColor = loaded.damageIndicatorKillColor;
+        this.damageTypeColorsEnabled = loaded.damageTypeColorsEnabled;
+        if (loaded.damageTypeColors != null) this.damageTypeColors = loaded.damageTypeColors;
+        if (loaded.uniqueWeapons != null) this.uniqueWeapons = loaded.uniqueWeapons;
+        this.indicatorTextureEnabled = loaded.indicatorTextureEnabled;
+        if (loaded.indicatorCharacterTextures != null) {
+            this.indicatorCharacterTextures = loaded.indicatorCharacterTextures;
+        } else {
+            this.indicatorCharacterTextures = defaultCharacterTextures();
+        }
+        this.indicatorTextureScale = loaded.indicatorTextureScale > 0f ? loaded.indicatorTextureScale : 1f;
+        this.indicatorTextureSpacing = loaded.indicatorTextureSpacing;
+        this.indicatorTextureBlink = loaded.indicatorTextureBlink;
+        this.indicatorTextureBlinkSpeed = loaded.indicatorTextureBlinkSpeed > 0f ? loaded.indicatorTextureBlinkSpeed : 1.5f;
+        this.indicatorTextureGradient = loaded.indicatorTextureGradient;
+        this.indicatorTextureGradientColor = loaded.indicatorTextureGradientColor;
         
         // Entity Info
         this.showInfo = loaded.showInfo;
         this.infoTrackTime = loaded.infoTrackTime;
+        this.showInfoArmor = loaded.showInfoArmor;
         this.entityRenderEnabled = loaded.entityRenderEnabled;
+        this.entityRenderBlockMode = loaded.entityRenderBlockMode;
+        if (loaded.entityRenderRules != null) {
+            this.entityRenderRules = loaded.entityRenderRules;
+        }
         // 旧版本写下的 "fixed" 与现在的 "custom" 同义(都是"不跟随、按固定角度")
         this.entityRenderRotation = ("custom".equals(loaded.entityRenderRotation) || "fixed".equals(loaded.entityRenderRotation)) ? "custom" : "follow";
         this.entityRenderRotationAngle = loaded.entityRenderRotationAngle;
         this.crosshairEntityInfo = loaded.crosshairEntityInfo;
+        this.crosshairEntityInfoDistance = loaded.crosshairEntityInfoDistance != null ? loaded.crosshairEntityInfoDistance : "vanilla";
         this.infoNoRoundedBorder = loaded.infoNoRoundedBorder;
         this.infoBackgroundColor = loaded.infoBackgroundColor;
         this.infoBackgroundOpacity = loaded.infoBackgroundOpacity;
         this.infoBarColor = loaded.infoBarColor;
         this.infoBarHealColor = loaded.infoBarHealColor;
         this.infoBarDamageColor = loaded.infoBarDamageColor;
+        this.infoBarWidth = loaded.infoBarWidth > 0 ? loaded.infoBarWidth : 80;
+        this.showInfoBackground = loaded.showInfoBackground;
+        this.infoCustomLayoutEnabled = loaded.infoCustomLayoutEnabled;
+        this.infoName = loaded.infoName;
+        this.infoAvatar = loaded.infoAvatar;
+        this.infoBar = loaded.infoBar;
+        this.infoHealth = loaded.infoHealth;
+        this.infoArmor = loaded.infoArmor;
+        this.infoArmorAuto = loaded.infoArmorAuto;
+        this.infoBarTextureEnabled = loaded.infoBarTextureEnabled;
+        this.infoBarTexture = loaded.infoBarTexture != null ? loaded.infoBarTexture : "";
+        this.infoBarSmoothEnabled = loaded.infoBarSmoothEnabled;
+        this.infoBarDamageTailEnabled = loaded.infoBarDamageTailEnabled;
+        this.infoBarHealEnabled = loaded.infoBarHealEnabled;
+        if (loaded.infoTextElements != null) this.infoTextElements = loaded.infoTextElements;
         
         // Rating
         this.showRating = loaded.showRating;
@@ -920,20 +1193,54 @@ public class DamageEngineConfig {
         damageIndicatorNormalColor = 0xFFFFFFFF;
         damageIndicatorCritColor = 0xFFD700;
         damageIndicatorKillColor = 0xFFFC887E;
+        damageTypeColorsEnabled = true;
+        damageTypeColors.clear();
+        damageTypeColors.addAll(defaultDamageTypeColors());
+        uniqueWeapons.clear();
+        indicatorTextureEnabled = false;
+        indicatorCharacterTextures.clear();
+        indicatorCharacterTextures.addAll(defaultCharacterTextures());
+        indicatorTextureScale = 1.0f;
+        indicatorTextureSpacing = 0f;
+        indicatorTextureBlink = false;
+        indicatorTextureBlinkSpeed = 1.5f;
+        indicatorTextureGradient = false;
+        indicatorTextureGradientColor = 0xFFB1EAC6;
         
         // Entity Info
         showInfo = true;
         infoTrackTime = 15.0f;
+        showInfoArmor = true;
         entityRenderEnabled = true;
+        entityRenderBlockMode = false;
+        entityRenderRules.clear();
         entityRenderRotation = "custom";
         entityRenderRotationAngle = 30;
         crosshairEntityInfo = false;
+        crosshairEntityInfoDistance = "vanilla";
         infoNoRoundedBorder = false;
         infoBackgroundColor = 0xFF000000;
         infoBackgroundOpacity = 25;
         infoBarColor = 0xFFB1EAC2;
         infoBarHealColor = 0xFFB1EAC2;
         infoBarDamageColor = 0xFFF9867D;
+        infoBarWidth = 80;
+        showInfoBackground = true;
+        infoCustomLayoutEnabled = false;
+        infoBackgroundWidth = 0;
+        infoBackgroundHeight = 0;
+        infoName = new InfoElement("TOP_LEFT", 0f, -12f);
+        infoAvatar = new InfoElement("TOP_LEFT", -29f, -9f);
+        infoBar = new InfoElement("TOP_LEFT", 0f, 0f);
+        infoHealth = new InfoElement("BOTTOM_LEFT", 0f, 3f);
+        infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
+        infoArmorAuto = true;
+        infoTextElements.clear();
+        infoBarTextureEnabled = false;
+        infoBarTexture = "";
+        infoBarSmoothEnabled = true;
+        infoBarDamageTailEnabled = true;
+        infoBarHealEnabled = true;
         
         // Rating
         showRating = false;

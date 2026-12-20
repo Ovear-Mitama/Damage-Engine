@@ -1,17 +1,19 @@
 package damage.engine;
 
 import damage.engine.compat.tacz.TaczCompat;
+import damage.engine.network.HandshakeAckPayload;
 import damage.engine.network.HandshakePayload;
 import damage.engine.util.DamageTrackerHelper;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class DamageEngine implements ModInitializer {
 	public static final String MOD_ID = "damage-engine";
-	public static final String MOD_VERSION = "2.2.4.1";
+	public static final String MOD_VERSION = "2.3.0";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	@Override
@@ -26,6 +28,11 @@ public class DamageEngine implements ModInitializer {
 		PayloadTypeRegistry.playC2S().register(
 			HandshakePayload.TYPE,
 			HandshakePayload.STREAM_CODEC);
+		PayloadTypeRegistry.playS2C().register(
+			HandshakeAckPayload.TYPE,
+			HandshakeAckPayload.STREAM_CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(HandshakePayload.TYPE, (payload, context) ->
+			ServerPlayNetworking.send(context.player(), new HandshakeAckPayload()));
 
 		// Mod compat: allow external mods (e.g. TACZ) to resolve the attacker from
 		// the direct damage source (bullet). Reflection-based, safe when TACZ is absent.

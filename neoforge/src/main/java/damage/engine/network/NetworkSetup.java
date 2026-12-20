@@ -79,12 +79,14 @@ public class NetworkSetup {
                             if (config.showDamageIndicator && payload.amount() > 0) {
                                 Vec3 pos = DamageEngineClient.blendIndicatorPos(payload.posX(), payload.posY(), payload.posZ(), payload.entityId());
                                 DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z,
-                                    payload.amount(), payload.isCrit(), false);
+                                    payload.amount(), payload.isCrit(), false, false,
+                                    payload.damageTypeId(), payload.weaponId());
                             }
                             if (config.showKillIndicator && payload.killed()) {
                                 Vec3 pos = DamageEngineClient.blendIndicatorPos(payload.posX(), payload.posY(), payload.posZ(), payload.entityId());
                                 DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z,
-                                    payload.amount(), false, true);
+                                    payload.amount(), false, true, false,
+                                    payload.damageTypeId(), payload.weaponId());
                             }
                         }
                     }
@@ -126,14 +128,26 @@ public class NetworkSetup {
                         && (maxDist <= 0 || pos.distanceToSqr(mc.player.position()) <= maxDist * maxDist)) {
                         if (config.showDamageIndicator && payload.amount() > 0) {
                             DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z,
-                                payload.amount(), payload.isCrit(), false);
+                                payload.amount(), payload.isCrit(), false, false,
+                                payload.damageTypeId(), payload.weaponId());
                         }
                         if (config.showKillIndicator && payload.killed()) {
                             DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z,
-                                payload.amount(), false, true);
+                                payload.amount(), false, true, false,
+                                payload.damageTypeId(), payload.weaponId());
                         }
                     }
                 });
+            }
+        );
+
+        // S2C: Handshake ack - 服务端装了本模组时回复确认
+        registrar.optional().playToClient(
+            HandshakeAckPayload.TYPE,
+            HandshakeAckPayload.STREAM_CODEC,
+            (payload, ctx) -> {
+                DamageEngineClient.serverHasMod = true;
+                DamageEngineClient.serverModChecked = true;
             }
         );
 

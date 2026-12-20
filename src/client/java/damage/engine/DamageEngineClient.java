@@ -4,10 +4,14 @@ import damage.engine.hud.session.DamageSessionManager;
 import damage.engine.hud.indicator.DamageIndicator;
 import damage.engine.hud.rating.RatingManager;
 import damage.engine.network.DamagePayload;
+import damage.engine.network.HandshakeAckPayload;
+import damage.engine.network.HandshakePayload;
 import damage.engine.network.NetworkRegistry;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.world.phys.EntityHitResult;
@@ -30,6 +34,7 @@ public class DamageEngineClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        System.setProperty("java.awt.headless", "false");
         configKeyBinding = ClientKeybindings.configKeyBinding;
         toggleHudKeyBinding = ClientKeybindings.toggleHudKeyBinding;
         clearDamageKeyBinding = ClientKeybindings.clearDamageKeyBinding;
@@ -48,6 +53,17 @@ public class DamageEngineClient implements ClientModInitializer {
                     ctx.getSource().sendFeedback(Component.translatable("command.damage-engine.cleared"));
                     return 1;
                 }))));
+
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (client.getSingleplayerServer() == null) {
+                ClientPlayNetworking.send(new HandshakePayload());
+            }
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(HandshakeAckPayload.TYPE, (payload, context) -> {
+            serverHasMod = true;
+            serverModChecked = true;
+        });
 
         // 用 NetworkRegistry 注册 S2C 处理器（不走 Fabric API 的 registerGlobalReceiver）
         NetworkRegistry.registerS2C(DamagePayload.TYPE, DamagePayload.STREAM_CODEC, (payload, ctx) -> {
@@ -77,7 +93,8 @@ public class DamageEngineClient implements ClientModInitializer {
                         Component.literal("[DE Debug] ").withColor(0xB3EDC4)
                             .append(Component.literal("伤害: " + String.format("%.1f", dp.amount()) 
                             + (dp.isCrit() ? " 暴击" : "") + " | 实体: " + dp.entityId()
-                            + " | 投射物: " + (dp.isProjectile() ? "是" : "否")).withColor(0xFFFFFF)),
+                            + " | 投射物: " + (dp.isProjectile() ? "是" : "否")
+                            + " | 伤害类型: " + (dp.damageTypeId() != null && !dp.damageTypeId().isEmpty() ? dp.damageTypeId() : "-")).withColor(0xFFFFFF)),
                         false
                     );
                 }
@@ -103,12 +120,12 @@ public class DamageEngineClient implements ClientModInitializer {
                         if (config.showDamageIndicator && dp.amount() > 0) {
                             Vec3 pos = blendIndicatorPos(dp.posX(), dp.posY(), dp.posZ(), dp.entityId());
                             DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z,
-                                dp.amount(), dp.isCrit(), false);
+                                dp.amount(), dp.isCrit(), false, false, dp.damageTypeId(), dp.weaponId());
                         }
                         if (config.showKillIndicator && dp.killed()) {
                             Vec3 pos = blendIndicatorPos(dp.posX(), dp.posY(), dp.posZ(), dp.entityId());
                             DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z,
-                                dp.amount(), false, true);
+                                dp.amount(), false, true, false, dp.damageTypeId(), dp.weaponId());
                         }
                     }
                 }
@@ -150,11 +167,11 @@ public class DamageEngineClient implements ClientModInitializer {
                     && (maxDist <= 0 || pos.distanceToSqr(mc.player.position()) <= maxDist * maxDist)) {
                     if (config.showDamageIndicator && dp.amount() > 0) {
                         DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z,
-                            dp.amount(), dp.isCrit(), false);
+                            dp.amount(), dp.isCrit(), false, false, dp.damageTypeId(), dp.weaponId());
                     }
                     if (config.showKillIndicator && dp.killed()) {
                         DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z,
-                            dp.amount(), false, true);
+                            dp.amount(), false, true, false, dp.damageTypeId(), dp.weaponId());
                     }
                 }
             });

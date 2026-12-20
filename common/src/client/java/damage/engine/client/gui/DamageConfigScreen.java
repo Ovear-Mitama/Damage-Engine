@@ -317,11 +317,64 @@ public class DamageConfigScreen extends ConfigScreen {
                 refreshOptions();
             }));
         }
+
+        addOption(new ExpandableHeaderEntry("option.damage-engine.damage_type_colors", "damage_type_colors", v -> refreshOptions(),
+            Component.translatable("hint.damage-engine.damage_type_colors")));
+        if (isExpanded("damage_type_colors")) {
+            addOption(new BooleanOptionEntry("option.damage-engine.damage_type_colors_enabled",
+                config.damageTypeColorsEnabled, v -> { config.damageTypeColorsEnabled = v; markChanged(); }));
+            if (config.damageTypeColors == null) config.damageTypeColors = new ArrayList<>();
+            if (config.damageTypeColors.isEmpty()) {
+                addOption(new InfoEntry("text.damage-engine.empty_list"));
+            }
+            for (DamageEngineConfig.DamageTypeColor entry : new ArrayList<>(config.damageTypeColors)) {
+                if (entry == null) continue;
+                addOption(new DamageTypeColorEntry(entry, () -> {
+                    config.damageTypeColors.remove(entry);
+                    markChanged();
+                    refreshOptions();
+                }));
+            }
+            addOption(new AddButtonEntry(() -> {
+                config.damageTypeColors.add(new DamageEngineConfig.DamageTypeColor("", 0xFFFFFFFF));
+                markChanged();
+                refreshOptions();
+            }));
+        }
+
+        addOption(new ExpandableHeaderEntry("option.damage-engine.unique_weapons", "unique_weapons", v -> refreshOptions(),
+            Component.translatable("hint.damage-engine.unique_weapons")));
+        if (isExpanded("unique_weapons")) {
+            if (config.uniqueWeapons == null) config.uniqueWeapons = new ArrayList<>();
+            if (config.uniqueWeapons.isEmpty()) {
+                addOption(new InfoEntry("text.damage-engine.empty_list"));
+            }
+            for (DamageEngineConfig.UniqueWeapon entry : new ArrayList<>(config.uniqueWeapons)) {
+                if (entry == null) continue;
+                addOption(new UniqueWeaponEntry(entry, () -> {
+                    config.uniqueWeapons.remove(entry);
+                    markChanged();
+                    refreshOptions();
+                }));
+            }
+            addOption(new AddButtonEntry(() -> {
+                config.uniqueWeapons.add(new DamageEngineConfig.UniqueWeapon("", 0, "", 0));
+                markChanged();
+                refreshOptions();
+            }));
+        }
+
+        addOption(new ButtonActionEntry("option.damage-engine.indicator_texture", Component.literal(">"), () -> {
+            playClickSound();
+            this.minecraft.setScreen(new IndicatorTextureScreen(this, config));
+        }));
     }
 
     private void initEntityInfoTab() {
         addOption(new BooleanOptionEntry("option.damage-engine.showInfo", config.showInfo, v -> { config.showInfo = v; markChanged(); }));
         addOption(new NumericEntry("option.damage-engine.infoTrackTime", config.infoTrackTime, v -> { config.infoTrackTime = v; markChanged(); }));
+        addOption(new BooleanOptionEntry("option.damage-engine.showInfoArmor", config.showInfoArmor,
+            v -> { config.showInfoArmor = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.entity_render", config.entityRenderEnabled,
             v -> { config.entityRenderEnabled = v; markChanged(); },
             Component.translatable("hint.damage-engine.entity_render")));
@@ -332,15 +385,42 @@ public class DamageConfigScreen extends ConfigScreen {
             addOption(new IntegerSliderEntry("option.damage-engine.entity_render_rotation_angle", config.entityRenderRotationAngle,
                 0, 360, v -> { config.entityRenderRotationAngle = v; markChanged(); }, true));
         }
+        addOption(new ExpandableHeaderEntry("option.damage-engine.entity_render_block", "entity_render_block",
+            v -> refreshOptions(), Component.translatable("hint.damage-engine.entity_registry_name")));
+        if (isExpanded("entity_render_block")) {
+            addOption(new BooleanOptionEntry("option.damage-engine.entity_render_block_mode", config.entityRenderBlockMode,
+                v -> { config.entityRenderBlockMode = v; markChanged(); },
+                Component.translatable("hint.damage-engine.entity_registry_name")));
+            if (config.entityRenderRules == null) config.entityRenderRules = new ArrayList<>();
+            for (DamageEngineConfig.GlobalEntityRule r : new ArrayList<>(config.entityRenderRules)) {
+                if (r == null) continue;
+                addOption(new EntityRenderRuleEntry(r, () -> {
+                    config.entityRenderRules.remove(r);
+                    markChanged();
+                    refreshOptions();
+                }));
+            }
+            addOption(new AddButtonEntry(() -> {
+                config.entityRenderRules.add(new DamageEngineConfig.GlobalEntityRule("", 0f));
+                markChanged();
+                refreshOptions();
+            }));
+        }
         addOption(new BooleanOptionEntry("option.damage-engine.crosshair_entity_info", config.crosshairEntityInfo,
             v -> { config.crosshairEntityInfo = v; markChanged(); },
             Component.translatable("hint.damage-engine.crosshair_entity_info")));
+        addOption(new TextFieldEntry("option.damage-engine.crosshair_entity_distance", config.crosshairEntityInfoDistance,
+            v -> { config.crosshairEntityInfoDistance = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.infoNoRoundedBorder", config.infoNoRoundedBorder, v -> { config.infoNoRoundedBorder = v; markChanged(); }));
         addOption(colorEntry("option.damage-engine.infoBackgroundColor", config.infoBackgroundColor, v -> { config.infoBackgroundColor = v; markChanged(); }));
         addOption(new IntegerSliderEntry("option.damage-engine.infoBackgroundOpacity", config.infoBackgroundOpacity, 0, 100, v -> { config.infoBackgroundOpacity = v; markChanged(); }, true));
         addOption(colorEntry("option.damage-engine.infoBarColor", config.infoBarColor, v -> { config.infoBarColor = v; markChanged(); }));
         addOption(colorEntry("option.damage-engine.infoBarHealColor", config.infoBarHealColor, v -> { config.infoBarHealColor = v; markChanged(); }));
         addOption(colorEntry("option.damage-engine.infoBarDamageColor", config.infoBarDamageColor, v -> { config.infoBarDamageColor = v; markChanged(); }));
+        addOption(new ButtonActionEntry("option.damage-engine.info_customize", Component.literal(">"), () -> {
+            playClickSound();
+            this.minecraft.setScreen(new InfoConfigScreen(this, config));
+        }));
     }
 
     private void initRatingTab() {
@@ -1054,6 +1134,437 @@ public class DamageConfigScreen extends ConfigScreen {
             } else {
                 return Collections.singletonList(colField);
             }
+        }
+    }
+
+    private static class TextFieldEntry extends OptionEntry {
+        private final EditBox field;
+
+        TextFieldEntry(String key, String initial, java.util.function.Consumer<String> onChange) {
+            setLabel(key);
+            this.field = new EditBox(Minecraft.getInstance().font, 0, 0, 180, 18, Component.empty());
+            this.field.setBordered(false);
+            this.field.setMaxLength(16);
+            this.field.setValue(initial);
+            this.field.setResponder(onChange);
+        }
+
+        @Override
+        public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh,
+                                  int mx, int my, boolean hovered, float dt) {
+            renderLabel(g, x, y);
+            layoutTextField(g, field, x, y, ew, mx, my, dt);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(field);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(field);
+        }
+    }
+
+    private class DamageTypeColorEntry extends OptionEntry {
+        private final DamageEngineConfig.DamageTypeColor entry;
+        private final EditBox idField;
+        private final EditBox colorField;
+        private final PlainTextButton delBtn;
+        private int currentColor;
+        private int swatchX, swatchY, swatchSize;
+
+        DamageTypeColorEntry(DamageEngineConfig.DamageTypeColor entry, Runnable onDelete) {
+            this.entry = entry;
+            setLabel(Component.translatable("text.damage-engine.damage_type_id"));
+            this.currentColor = entry.color;
+            this.idField = new EditBox(Minecraft.getInstance().font, 0, 0, 120, 20, Component.empty());
+            this.idField.setBordered(false);
+            this.idField.setMaxLength(128);
+            this.idField.setValue(entry.damageTypeId != null ? entry.damageTypeId : "");
+            this.idField.setResponder(s -> {
+                entry.damageTypeId = s;
+                markChanged();
+            });
+            this.colorField = new EditBox(Minecraft.getInstance().font, 0, 0, 55, 20, Component.empty());
+            this.colorField.setBordered(false);
+            this.colorField.setMaxLength(6);
+            this.colorField.setValue(String.format("%06X", entry.color & 0xFFFFFF));
+            this.colorField.setResponder(s -> {
+                String filtered = s.replaceAll("[^0-9a-fA-F]", "");
+                if (!filtered.equals(s)) {
+                    this.colorField.setValue(filtered);
+                    return;
+                }
+                try {
+                    currentColor = (int) Long.parseLong(filtered, 16) | 0xFF000000;
+                    entry.color = currentColor;
+                    markChanged();
+                } catch (Exception ignored) {
+                }
+            });
+            this.delBtn = new PlainTextButton(0, 0, 20, 20, Component.literal("-"), onDelete, 0xFFFFFFFF, 0xFFFBFB54);
+        }
+
+        @Override
+        public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh,
+                                  int mx, int my, boolean hovered, float dt) {
+            int rx = x + ew;
+            delBtn.setX(rx - 25);
+            delBtn.setY(y + 2);
+            delBtn.setWidth(20);
+            delBtn.setForceHover(hovered);
+            int ps = 18, py = y + 3, px = rx - 25 - 5 - ps;
+            swatchX = px - 1;
+            swatchY = py - 1;
+            swatchSize = ps + 2;
+            boolean overSwatch = mx >= swatchX && mx <= swatchX + swatchSize && my >= swatchY && my <= swatchY + swatchSize;
+            int cbw = 55, cbx = px - 5 - cbw, cby = y + 2, cbh = 20;
+            colorField.setX(cbx + 4);
+            colorField.setY(cby + 6);
+            colorField.setWidth(cbw - 8);
+            colorField.setHeight(12);
+            int labelW = Minecraft.getInstance().font.width(label());
+            int ix = x + 10 + labelW + 4;
+            int iw = Math.max(60, Math.min(170, cbx - 5 - ix));
+            idField.setX(ix + 4);
+            idField.setY(cby + 6);
+            idField.setWidth(iw - 8);
+            idField.setHeight(12);
+            renderLabel(g, x, y);
+            drawBox(g, ix, cby, iw, cbh, idField, mx, my);
+            drawBox(g, cbx, cby, cbw, cbh, colorField, mx, my);
+            idField.render(g, mx, my, dt);
+            colorField.render(g, mx, my, dt);
+            delBtn.render(g, mx, my, dt);
+            g.fill(swatchX, swatchY, swatchX + swatchSize, swatchY + swatchSize, overSwatch ? 0xFFB5F0C6 : 0xFFFFFFFF);
+            g.fill(px, py, px + ps, py + ps, 0xFF000000 | (currentColor & 0xFFFFFF));
+        }
+
+        private void drawBox(GuiGraphics g, int bx, int by, int bw, int bh, EditBox f, int mx, int my) {
+            g.fill(bx, by, bx + bw, by + bh, 0x20000000);
+            int bc = (f.isFocused() || f.isMouseOver(mx, my)) ? 0xFFFFFFFF : 0xFFA0A0A0;
+            g.fill(bx, by, bx + bw, by + 1, bc);
+            g.fill(bx, by + bh - 1, bx + bw, by + bh, bc);
+            g.fill(bx, by, bx + 1, by + bh, bc);
+            g.fill(bx + bw - 1, by, bx + bw, by + bh, bc);
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int btn) {
+            if (btn == 0 && swatchSize > 0
+                && mx >= swatchX && mx <= swatchX + swatchSize
+                && my >= swatchY && my <= swatchY + swatchSize) {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
+                Screen screen = mc.screen;
+                if (screen != null) {
+                    mc.setScreen(new ColorPickerScreen(screen,
+                        Component.translatable("title.damage-engine.color_picker"), currentColor, c -> {
+                        currentColor = c | 0xFF000000;
+                        entry.color = currentColor;
+                        colorField.setValue(String.format("%06X", currentColor & 0xFFFFFF));
+                        markChanged();
+                    }));
+                }
+                return true;
+            }
+            return super.mouseClicked(mx, my, btn);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return Arrays.asList(idField, colorField, delBtn);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return Arrays.asList(idField, colorField, delBtn);
+        }
+    }
+
+    private class UniqueWeaponEntry extends OptionEntry {
+        private final DamageEngineConfig.UniqueWeapon entry;
+        private final EditBox itemField;
+        private final EditBox damageColorField;
+        private final EditBox killTextField;
+        private final EditBox killColorField;
+        private final PlainTextButton delBtn;
+        private int damageColor;
+        private int killColor;
+        private int damageSwatchX, damageSwatchY, damageSwatchSize;
+        private int killSwatchX, killSwatchY, killSwatchSize;
+
+        UniqueWeaponEntry(DamageEngineConfig.UniqueWeapon entry, Runnable onDelete) {
+            this.entry = entry;
+            setLabel(Component.translatable("text.damage-engine.weapon_id"));
+            this.damageColor = entry.damageColor;
+            this.killColor = entry.killColor;
+            this.itemField = new EditBox(Minecraft.getInstance().font, 0, 0, 110, 20, Component.empty());
+            this.itemField.setBordered(false);
+            this.itemField.setMaxLength(160);
+            this.itemField.setValue(entry.itemId != null ? entry.itemId : "");
+            this.itemField.setResponder(s -> {
+                entry.itemId = s;
+                markChanged();
+            });
+            this.damageColorField = colorField(entry.damageColor, c -> {
+                damageColor = c;
+                entry.damageColor = c;
+            });
+            this.killTextField = new EditBox(Minecraft.getInstance().font, 0, 0, 90, 20, Component.empty());
+            this.killTextField.setBordered(false);
+            this.killTextField.setMaxLength(2048);
+            this.killTextField.setValue(entry.killText != null ? entry.killText : "");
+            this.killTextField.setResponder(s -> {
+                entry.killText = s;
+                markChanged();
+            });
+            this.killColorField = colorField(entry.killColor, c -> {
+                killColor = c;
+                entry.killColor = c;
+            });
+            this.delBtn = new PlainTextButton(0, 0, 20, 20, Component.literal("-"), onDelete, 0xFFFFFFFF, 0xFFFBFB54);
+        }
+
+        private EditBox colorField(int initial, java.util.function.IntConsumer onColor) {
+            EditBox field = new EditBox(Minecraft.getInstance().font, 0, 0, 44, 20, Component.empty());
+            field.setBordered(false);
+            field.setMaxLength(6);
+            if (initial != 0) field.setValue(String.format("%06X", initial & 0xFFFFFF));
+            field.setResponder(s -> {
+                String filtered = s.replaceAll("[^0-9a-fA-F]", "");
+                if (!filtered.equals(s)) {
+                    field.setValue(filtered);
+                    return;
+                }
+                if (filtered.isEmpty()) {
+                    onColor.accept(0);
+                    markChanged();
+                    return;
+                }
+                if (filtered.length() != 6) return;
+                try {
+                    onColor.accept((int) Long.parseLong(filtered, 16) | 0xFF000000);
+                    markChanged();
+                } catch (Exception ignored) {
+                }
+            });
+            return field;
+        }
+
+        @Override
+        public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh,
+                                  int mx, int my, boolean hovered, float dt) {
+            int rx = x + ew;
+            int by = y + 2;
+            delBtn.setX(rx - 25);
+            delBtn.setY(by);
+            delBtn.setWidth(20);
+            delBtn.setForceHover(hovered);
+
+            int ps = 18;
+            int killColorX = rx - 25 - 5 - 44;
+            int killSwatchPx = killColorX - 5 - ps;
+            int killTextX = killSwatchPx - 5 - 90;
+            int damageColorX = killTextX - 10 - 44;
+            int damageSwatchPx = damageColorX - 5 - ps;
+            int labelW = Minecraft.getInstance().font.width(label());
+            int itemX = x + 10 + labelW + 4;
+            int itemW = Math.max(60, damageSwatchPx - 5 - itemX);
+
+            killSwatchX = killSwatchPx - 1;
+            killSwatchY = by;
+            killSwatchSize = ps + 2;
+            damageSwatchX = damageSwatchPx - 1;
+            damageSwatchY = by;
+            damageSwatchSize = ps + 2;
+            boolean overDamage = mx >= damageSwatchX && mx <= damageSwatchX + damageSwatchSize
+                && my >= damageSwatchY && my <= damageSwatchY + damageSwatchSize;
+            boolean overKill = mx >= killSwatchX && mx <= killSwatchX + killSwatchSize
+                && my >= killSwatchY && my <= killSwatchY + killSwatchSize;
+
+            itemField.setX(itemX + 4);
+            itemField.setY(by + 6);
+            itemField.setWidth(itemW - 8);
+            itemField.setHeight(12);
+            damageColorField.setX(damageColorX + 4);
+            damageColorField.setY(by + 6);
+            damageColorField.setWidth(44 - 8);
+            damageColorField.setHeight(12);
+            killTextField.setX(killTextX + 4);
+            killTextField.setY(by + 6);
+            killTextField.setWidth(90 - 8);
+            killTextField.setHeight(12);
+            killColorField.setX(killColorX + 4);
+            killColorField.setY(by + 6);
+            killColorField.setWidth(44 - 8);
+            killColorField.setHeight(12);
+
+            renderLabel(g, x, y);
+            drawBox(g, itemX, by, itemW, 20, itemField, mx, my);
+            drawBox(g, damageColorX, by, 44, 20, damageColorField, mx, my);
+            drawBox(g, killTextX, by, 90, 20, killTextField, mx, my);
+            drawBox(g, killColorX, by, 44, 20, killColorField, mx, my);
+            itemField.render(g, mx, my, dt);
+            damageColorField.render(g, mx, my, dt);
+            killTextField.render(g, mx, my, dt);
+            killColorField.render(g, mx, my, dt);
+            delBtn.render(g, mx, my, dt);
+
+            g.fill(damageSwatchX, damageSwatchY, damageSwatchX + damageSwatchSize, damageSwatchY + damageSwatchSize,
+                overDamage ? 0xFFB5F0C6 : 0xFFFFFFFF);
+            g.fill(damageSwatchPx, by + 1, damageSwatchPx + ps, by + 1 + ps,
+                damageColor != 0 ? (0xFF000000 | (damageColor & 0xFFFFFF)) : 0x40000000);
+            g.fill(killSwatchX, killSwatchY, killSwatchX + killSwatchSize, killSwatchY + killSwatchSize,
+                overKill ? 0xFFB5F0C6 : 0xFFFFFFFF);
+            g.fill(killSwatchPx, by + 1, killSwatchPx + ps, by + 1 + ps,
+                killColor != 0 ? (0xFF000000 | (killColor & 0xFFFFFF)) : 0x40000000);
+        }
+
+        private void drawBox(GuiGraphics g, int bx, int by, int bw, int bh, EditBox f, int mx, int my) {
+            g.fill(bx, by, bx + bw, by + bh, 0x20000000);
+            int bc = (f.isFocused() || f.isMouseOver(mx, my)) ? 0xFFFFFFFF : 0xFFA0A0A0;
+            g.fill(bx, by, bx + bw, by + 1, bc);
+            g.fill(bx, by + bh - 1, bx + bw, by + bh, bc);
+            g.fill(bx, by, bx + 1, by + bh, bc);
+            g.fill(bx + bw - 1, by, bx + bw, by + bh, bc);
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int btn) {
+            if (btn == 0) {
+                if (damageSwatchSize > 0 && mx >= damageSwatchX && mx <= damageSwatchX + damageSwatchSize
+                    && my >= damageSwatchY && my <= damageSwatchY + damageSwatchSize) {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
+                    Screen screen = mc.screen;
+                    if (screen != null) {
+                        mc.setScreen(new ColorPickerScreen(screen,
+                            Component.translatable("title.damage-engine.color_picker"),
+                            damageColor != 0 ? damageColor : 0xFFFFFFFF, c -> {
+                            damageColor = c | 0xFF000000;
+                            entry.damageColor = damageColor;
+                            damageColorField.setValue(String.format("%06X", damageColor & 0xFFFFFF));
+                            markChanged();
+                        }));
+                    }
+                    return true;
+                }
+                if (killSwatchSize > 0 && mx >= killSwatchX && mx <= killSwatchX + killSwatchSize
+                    && my >= killSwatchY && my <= killSwatchY + killSwatchSize) {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
+                    Screen screen = mc.screen;
+                    if (screen != null) {
+                        mc.setScreen(new ColorPickerScreen(screen,
+                            Component.translatable("title.damage-engine.color_picker"),
+                            killColor != 0 ? killColor : 0xFFFC887E, c -> {
+                            killColor = c | 0xFF000000;
+                            entry.killColor = killColor;
+                            killColorField.setValue(String.format("%06X", killColor & 0xFFFFFF));
+                            markChanged();
+                        }));
+                    }
+                    return true;
+                }
+            }
+            return super.mouseClicked(mx, my, btn);
+        }
+
+        @Override
+        public Component getTooltipAt(int mx, int my) {
+            if (itemField.isMouseOver(mx, my)) {
+                return Component.translatable("hint.damage-engine.unique_weapon_id");
+            }
+            if (damageColorField.isMouseOver(mx, my) || (damageSwatchSize > 0
+                && mx >= damageSwatchX && mx <= damageSwatchX + damageSwatchSize
+                && my >= damageSwatchY && my <= damageSwatchY + damageSwatchSize)) {
+                return Component.translatable("hint.damage-engine.unique_weapon_damage_color");
+            }
+            if (killTextField.isMouseOver(mx, my)) {
+                return Component.translatable("hint.damage-engine.unique_weapon_kill_text");
+            }
+            if (killColorField.isMouseOver(mx, my) || (killSwatchSize > 0
+                && mx >= killSwatchX && mx <= killSwatchX + killSwatchSize
+                && my >= killSwatchY && my <= killSwatchY + killSwatchSize)) {
+                return Component.translatable("hint.damage-engine.unique_weapon_kill_color");
+            }
+            return null;
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return Arrays.asList(itemField, damageColorField, killTextField, killColorField, delBtn);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return Arrays.asList(itemField, damageColorField, killTextField, killColorField, delBtn);
+        }
+    }
+
+    private class EntityRenderRuleEntry extends OptionEntry {
+        private final EditBox nameField;
+        private final PlainTextButton delBtn;
+
+        EntityRenderRuleEntry(DamageEngineConfig.GlobalEntityRule rule, Runnable onDelete) {
+            setLabel(Component.translatable("text.damage-engine.registry_name"));
+            this.nameField = new EditBox(Minecraft.getInstance().font, 0, 0, 160, 20, Component.empty());
+            this.nameField.setBordered(false);
+            this.nameField.setMaxLength(128);
+            this.nameField.setValue(rule.registryName != null ? rule.registryName : "");
+            this.nameField.setResponder(s -> {
+                rule.registryName = s;
+                markChanged();
+            });
+            this.delBtn = new PlainTextButton(0, 0, 20, 20, Component.literal("-"), onDelete, 0xFFFFFFFF, 0xFFFBFB54);
+        }
+
+        @Override
+        public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh,
+                                  int mx, int my, boolean hovered, float dt) {
+            int rx = x + ew;
+            int by = y + 2;
+            delBtn.setX(rx - 25);
+            delBtn.setY(by);
+            delBtn.setWidth(20);
+            delBtn.setForceHover(hovered);
+            int labelW = Minecraft.getInstance().font.width(label());
+            int fx = x + 10 + labelW + 4;
+            int fw = Math.max(60, rx - 25 - 5 - fx);
+            nameField.setX(fx + 4);
+            nameField.setY(by + 6);
+            nameField.setWidth(fw - 8);
+            nameField.setHeight(12);
+            renderLabel(g, x, y);
+            g.fill(fx, by, fx + fw, by + 20, 0x20000000);
+            int bc = (nameField.isFocused() || nameField.isMouseOver(mx, my)) ? 0xFFFFFFFF : 0xFFA0A0A0;
+            g.fill(fx, by, fx + fw, by + 1, bc);
+            g.fill(fx, by + 19, fx + fw, by + 20, bc);
+            g.fill(fx, by, fx + 1, by + 20, bc);
+            g.fill(fx + fw - 1, by, fx + fw, by + 20, bc);
+            nameField.render(g, mx, my, dt);
+            delBtn.render(g, mx, my, dt);
+        }
+
+        @Override
+        public Component getTooltipAt(int mx, int my) {
+            if (nameField.isMouseOver(mx, my)) {
+                return Component.translatable("hint.damage-engine.entity_registry_name");
+            }
+            return null;
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return Arrays.asList(nameField, delBtn);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return Arrays.asList(nameField, delBtn);
         }
     }
 }

@@ -67,6 +67,11 @@ public class DamageEngineClient {
 
         // 跳字走 Anima 的世界渲染（真 3D：透视 + 遮挡），不再画在 2D HUD 层
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.indicator.DamageIndicator::renderWorld);
+
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+            (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) ->
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new damage.engine.network.HandshakePayload()));
     }
 
     @SubscribeEvent

@@ -89,6 +89,11 @@ public final class EntityIconRenderer {
      */
     public static void render(GuiGraphics guiGraphics, LivingEntity entity, int x, int y, int size,
                               float alpha, boolean followRotation, int customAngle) {
+        render(guiGraphics, entity, x, y, size, 0f, 0f, alpha, followRotation, customAngle);
+    }
+
+    public static void render(GuiGraphics guiGraphics, LivingEntity entity, int x, int y, int size,
+                              float subPixelX, float subPixelY, float alpha, boolean followRotation, int customAngle) {
         if (guiGraphics == null || entity == null || alpha <= 0.01f) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
@@ -150,7 +155,7 @@ public final class EntityIconRenderer {
 
             PoseStack pose = guiGraphics.pose();
             pose.pushPose();
-            pose.translate(x + size / 2.0f, y + size / 2.0f, GUI_Z);
+            pose.translate(x + size / 2.0f + subPixelX, y + size / 2.0f + subPixelY, GUI_Z);
             pose.scale(scale, scale, -scale);
             pose.translate(focusX, focusY, 0.0f);
             pose.mulPose(angle);
