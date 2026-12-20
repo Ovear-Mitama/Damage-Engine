@@ -113,11 +113,15 @@ public class ClientHealthTracker {
             // 黑名单命中(如训练假人)时不再显示自身伤害跳字
             if (!config.isEntityBlocked(entity)
                 && (maxDist <= 0 || pos.distanceToSqr(client.player.position()) <= maxDist * maxDist)) {
+                String weaponId = heldItemId(client);
                 if (config.showDamageIndicator && damageAmount > 0) {
                     DamageIndicator.addIndicator(entity, pos.x, pos.y, pos.z,
                         damageAmount,
                         false,  // Cannot detect crit in client-only mode
-                        false
+                        false,
+                        false,
+                        "",
+                        weaponId
                     );
                 }
 
@@ -125,10 +129,26 @@ public class ClientHealthTracker {
                     DamageIndicator.addIndicator(entity, pos.x, pos.y, pos.z,
                         damageAmount,
                         false,
-                        true
+                        true,
+                        false,
+                        "",
+                        weaponId
                     );
                 }
             }
+        }
+    }
+
+    private static String heldItemId(Minecraft client) {
+        if (client.player == null) return "";
+        net.minecraft.world.item.ItemStack stack = client.player.getMainHandItem();
+        if (stack == null || stack.isEmpty()) return "";
+        try {
+            net.minecraft.resources.Identifier key = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem());
+            return key == null ? "" : key.toString();
+        } catch (Exception ignored) {
+            return "";
         }
     }
 }

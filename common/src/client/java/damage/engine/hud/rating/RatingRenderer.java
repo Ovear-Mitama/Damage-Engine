@@ -521,7 +521,7 @@ public final class RatingRenderer {
 
         try {
             File imageFile = new File(client.gameDirectory,
-                "config/damage-engine/images/" + imagePath + ".png");
+                DamageEngineConfig.getImagesDir().toString() + "/" + imagePath + ".png");
             if (!imageFile.exists()) {
                 throw new Exception("Image file not found: " + imageFile.getAbsolutePath());
             }

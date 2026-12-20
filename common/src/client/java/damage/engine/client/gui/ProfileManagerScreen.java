@@ -1,21 +1,33 @@
 package damage.engine.client.gui;
 
 import damage.engine.DamageEngineConfig;
-import net.minecraft.util.Util;import net.minecraft.client.Minecraft;
+import mitama.configlib.client.gui.ConfigTooltips;
+import mitama.configlib.client.gui.OptionEntry;
+import mitama.configlib.client.gui.OptionListWidget;
+import mitama.configlib.client.gui.StyledButton;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ProfileManagerScreen extends Screen {
+    private static final int ROW_HEIGHT = 24;
+    private static final int TOP_BAR_HEIGHT = 22;
+
     private final Screen parent;
     private String selectedProfile;
     private final List<String> profiles = new ArrayList<>();
+    private OptionListWidget optionList;
 
     public ProfileManagerScreen(Screen parent) {
         super(Component.translatable("title.damage-engine.profile_manager"));
@@ -28,81 +40,57 @@ public class ProfileManagerScreen extends Screen {
         this.clearWidgets();
         profiles.clear();
         profiles.addAll(DamageEngineConfig.getProfileNames());
-
-        int listStartY = 45;
-        int entryHeight = 22;
-        int listWidth = 200;
-        int listX = this.width / 2 - listWidth / 2;
-
-        for (int i = 0; i < profiles.size(); i++) {
-            String profileName = profiles.get(i);
-            boolean isSelected = profileName.equals(selectedProfile);
-            int entryY = listStartY + i * (entryHeight + 2);
-            
-            this.addRenderableWidget(new ProfileButton(
-                listX, entryY, listWidth, entryHeight,
-                profileName, isSelected,
-                () -> {
-                    selectedProfile = profileName;
-                    this.init();
-                }
-            ));
+        if (!profiles.contains(selectedProfile)) {
+            selectedProfile = profiles.isEmpty() ? null : profiles.get(0);
         }
 
-        int buttonWidth = 80;
-        int buttonY = this.height - 35;
-        this.addRenderableWidget(new StyledButton(
-            this.width - buttonWidth - 10, buttonY, buttonWidth, 20,
-            Component.translatable("gui.done").withColor(0xFFB5F0C6),
-            () -> {
-                if (selectedProfile != null) {
-                    String current = DamageEngineConfig.getCurrentProfile();
-                    if (!selectedProfile.equals(current)) {
-                        // 切换配置:先把当前设置存回它自己的文件,再从磁盘载入目标配置的内容。
-                        // 注意不能反向 save()——那只是改了个"当前配置名",既不会载入目标配置的数值,
-                        // 还会把当前设置覆盖进目标配置文件,导致看起来"没切换"且目标配置被冲掉。
-                        DamageEngineConfig.getInstance().save();
-                        DamageEngineConfig.getInstance().load(selectedProfile);
-                    } else {
-                        DamageEngineConfig.getInstance().save();
-                    }
-                }
-                this.minecraft.setScreen(parent);
-            }
-        ));
+        int topY = TOP_BAR_HEIGHT + 4;
+        int footerY = this.height - 35;
+        optionList = new OptionListWidget(this.minecraft, this.width, footerY - topY, topY, ROW_HEIGHT);
+        this.addWidget(optionList);
+        buildEntries();
 
-        // Open config folder button
-        this.addRenderableWidget(new StyledButton(
-            this.width - buttonWidth * 2 - 20, buttonY, buttonWidth, 20,
-            Component.translatable("button.damage-engine.open_config_folder"),
-            () -> {
-                File profilesDir = DamageEngineConfig.getProfilesDir().toFile();
-                if (!profilesDir.exists()) {
-                    profilesDir.mkdirs();
-                }
-                Util.getPlatform().openFile(profilesDir);
+        int buttonWidth = 90;
+        this.addRenderableWidget(new StyledButton(this.width - buttonWidth - 10, footerY + 5, buttonWidth, 20,
+            Component.translatable("gui.done").withColor(0xFFB5F0C6), this::applyAndClose));
+        this.addRenderableWidget(new StyledButton(this.width - buttonWidth * 2 - 20, footerY + 5, buttonWidth, 20,
+            Component.translatable("button.damage-engine.open_config_folder"), () -> {
+            File profileDir = DamageEngineConfig.getProfileDir(
+                selectedProfile != null ? selectedProfile : DamageEngineConfig.getCurrentProfile()).toFile();
+            if (!profileDir.exists()) {
+                profileDir.mkdirs();
             }
-        ));
+            Util.getPlatform().openFile(profileDir);
+        }));
     }
 
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
-        // 1.21.11: in-game background blur is applied once by the render pipeline;
-        // calling renderBackground() here would blur twice and crash.
-        if (this.minecraft != null && this.minecraft.level == null) {
-            this.extractPanorama(guiGraphics, delta);
+    private void buildEntries() {
+        optionList.clearEntriesPublic();
+        String current = DamageEngineConfig.getCurrentProfile();
+        for (String name : profiles) {
+            boolean isSelected = name.equals(selectedProfile);
+            boolean isCurrent = name.equals(current);
+            optionList.addEntryPublic(new ProfileEntry(name, isSelected, isCurrent, () -> {
+                selectedProfile = name;
+                minecraft.getSoundManager().play(
+                    net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
+                buildEntries();
+            }));
         }
+    }
 
-        String titleText = Component.translatable("title.damage-engine.profile_manager").getString();
-        guiGraphics.centeredText(this.font, titleText, this.width / 2, 15, 0xFFFFFFFF);
-
-        // Render widgets manually (avoid super.render() blur); tooltips are rendered
-        // automatically by the widget system in 1.21.11
-        for (var child : this.children()) {
-            if (child instanceof AbstractWidget w) {
-                w.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+    private void applyAndClose() {
+        if (selectedProfile != null) {
+            String current = DamageEngineConfig.getCurrentProfile();
+            if (!selectedProfile.equals(current)) {
+                DamageEngineConfig.getInstance().save();
+                DamageEngineConfig.getInstance().load(selectedProfile);
+            } else {
+                DamageEngineConfig.getInstance().save();
             }
         }
+        this.minecraft.setScreen(parent);
     }
 
     @Override
@@ -110,96 +98,95 @@ public class ProfileManagerScreen extends Screen {
         this.minecraft.setScreen(parent);
     }
 
-    private static class ProfileButton extends AbstractWidget {
-        private final String profileName;
-        private final boolean isSelected;
-        private final Runnable onPress;
-
-        public ProfileButton(int x, int y, int width, int height, String profileName, boolean isSelected, Runnable onPress) {
-            super(x, y, width, height, Component.literal(profileName));
-            this.profileName = profileName;
-            this.isSelected = isSelected;
-            this.onPress = onPress;
-        }
-
-        @Override
-        public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean bl) {
-            if (this.active && this.visible && event.button() == 0 && this.isMouseOver(event.x(), event.y())) {
-                this.playDownSound(Minecraft.getInstance().getSoundManager());
-                this.onPress.run();
-                return true;
+    @Override
+    public void onFilesDrop(List<Path> paths) {
+        if (paths == null || paths.isEmpty()) return;
+        for (Path path : paths) {
+            try {
+                if (path == null || !Files.isRegularFile(path)) continue;
+                String fileName = path.getFileName().toString();
+                if (!fileName.toLowerCase().endsWith(".json")) continue;
+                String base = fileName.substring(0, fileName.length() - 5).trim();
+                if (base.isEmpty()) base = "imported";
+                String name = base;
+                int counter = 1;
+                while (Files.exists(DamageEngineConfig.getConfigFile(name))) {
+                    name = base + "_" + (counter++);
+                }
+                Files.createDirectories(DamageEngineConfig.getProfileDir(name));
+                Files.copy(path, DamageEngineConfig.getConfigFile(name), StandardCopyOption.REPLACE_EXISTING);
+                profiles.add(name);
+                selectedProfile = name;
+            } catch (Exception ignored) {
             }
-            return false;
         }
+        if (optionList != null) buildEntries();
+    }
 
-        @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
-            if (isHovered()) guiGraphics.requestCursor(mitama.configlib.client.gui.ConfigCursors.HAND);
-            int x = getX(); int y = getY(); int w = getWidth(); int h = getHeight();
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+        if (this.minecraft != null && this.minecraft.level == null) {
+            this.extractPanorama(guiGraphics, delta);
+        }
+        guiGraphics.text(this.font, this.title, 10, 7, 0xFFFFFFFF, false);
+        guiGraphics.fill(0, TOP_BAR_HEIGHT, this.width, TOP_BAR_HEIGHT + 1, 0xFF555555);
 
-            int bgColor = isHovered() ? 0x30FFFFFF : 0x10000000;
-            guiGraphics.fill(x, y, x + w, y + h, bgColor);
-
-            // Border for selected
-            if (isSelected) {
-                guiGraphics.fill(x, y, x + w, y + 1, 0xFFB5F0C6);
-                guiGraphics.fill(x, y + h - 1, x + w, y + h, 0xFFB5F0C6);
-                guiGraphics.fill(x, y, x + 1, y + h, 0xFFB5F0C6);
-                guiGraphics.fill(x + w - 1, y, x + w, y + h, 0xFFB5F0C6);
-            }
-
-            int color = isSelected ? 0xFFB5F0C6 : 0xFFFFFFFF;
-            guiGraphics.text(Minecraft.getInstance().font, profileName, x + 10, y + (h - 8) / 2, color);
-
-            if (isSelected) {
-                guiGraphics.text(Minecraft.getInstance().font, "✓", x + w - 20, y + (h - 8) / 2, 0xFFB5F0C6);
+        if (optionList != null) {
+            optionList.extractWidgetRenderState(guiGraphics, mouseX, mouseY, delta);
+            optionList.updateSmoothScroll(delta);
+            Component tip = optionList.getTooltipAt(mouseX, mouseY);
+            if (tip != null) {
+                ConfigTooltips.draw(guiGraphics, this.font, tip, mouseX, mouseY, this.width, this.height);
             }
         }
 
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput builder) {
-            this.defaultButtonNarrationText(builder);
+        int footerY = this.height - 35;
+        guiGraphics.fill(0, footerY - 1, this.width, footerY, 0xFF555555);
+        guiGraphics.text(this.font, Component.translatable("text.damage-engine.profile_drag_hint"),
+            10, footerY + 11, 0xFF808080, false);
+        for (GuiEventListener child : this.children()) {
+            if (child != optionList && child instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
+                widget.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+            }
         }
     }
 
-    private static class StyledButton extends AbstractWidget {
-        private final Runnable onPress;
+    private static class ProfileEntry extends OptionEntry {
+        private final String profileName;
+        private final boolean selected;
+        private final boolean current;
+        private final Runnable onSelect;
 
-        public StyledButton(int x, int y, int width, int height, Component message, Runnable onPress) {
-            super(x, y, width, height, message);
-            this.onPress = onPress;
+        ProfileEntry(String profileName, boolean selected, boolean current, Runnable onSelect) {
+            this.profileName = profileName;
+            this.selected = selected;
+            this.current = current;
+            this.onSelect = onSelect;
+            setLabel(Component.literal(profileName));
         }
 
         @Override
-        public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean bl) {
-            if (this.active && this.visible && event.button() == 0) {
-                if (this.isMouseOver(event.x(), event.y())) {
-                    this.playDownSound(Minecraft.getInstance().getSoundManager());
-                    this.onPress.run();
-                    return true;
-                }
+        public void renderContent(GuiGraphicsExtractor g, int idx, int y, int x, int ew, int eh,
+                                  int mx, int my, boolean hovered, float dt) {
+            int color = selected ? 0xFFB5F0C6 : 0xFFFFFFFF;
+            g.text(Minecraft.getInstance().font, Component.literal(profileName), x, y + 8, color);
+            if (current) {
+                String tag = Component.translatable("text.damage-engine.profile_current").getString();
+                int tw = Minecraft.getInstance().font.width(tag);
+                g.text(Minecraft.getInstance().font, Component.literal(tag), x + ew - 120 - tw, y + 8, 0xFFA0A0A0);
+            }
+            if (selected) {
+                g.text(Minecraft.getInstance().font, Component.literal("\u2713"), x + ew - 110, y + 8, 0xFFB5F0C6);
+            }
+        }
+
+        @Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
+            if (isMouseOverRow(event.x(), event.y())) {
+                onSelect.run();
+                return true;
             }
             return false;
-        }
-
-        @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
-            if (isHovered()) guiGraphics.requestCursor(mitama.configlib.client.gui.ConfigCursors.HAND);
-            guiGraphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x20000000);
-
-            int borderColor = isHovered() ? 0xFFFFFFFF : 0xFFA0A0A0;
-            int x = getX(); int y = getY(); int w = getWidth(); int h = getHeight();
-            guiGraphics.fill(x, y, x + w, y + 1, borderColor);
-            guiGraphics.fill(x, y + h - 1, x + w, y + h, borderColor);
-            guiGraphics.fill(x, y, x + 1, y + h, borderColor);
-            guiGraphics.fill(x + w - 1, y, x + w, y + h, borderColor);
-
-            guiGraphics.centeredText(Minecraft.getInstance().font, getMessage(), getX() + getWidth() / 2, getY() + (getHeight() - 8) / 2, 0xFFFFFFFF);
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput builder) {
-            this.defaultButtonNarrationText(builder);
         }
     }
 }

@@ -18,13 +18,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import damage.engine.DamageEngineConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -272,6 +275,15 @@ public class DamageIndicator {
         final int victimId;
         /** 缓存的受害实体引用（渲染时刷新，实体移除后为 null）。 */
         Entity victimRef;
+        final String damageTypeId;
+        final String weaponId;
+        boolean hudTexture = false;
+        float hudX;
+        float hudY;
+        float hudScale = 1f;
+        float hudAlpha = 0f;
+        int hudColor = 0xFFFFFFFF;
+        long hudTimeMs = 0L;
         /** 追踪首帧算出的「实体脚下中心 → 出生点」相对偏移；null = 尚未初始化。 */
         double[] trackOff;
         /** 最近一次合并跳字的时刻（ms，-1 = 未发生过/动画已结束），用于合并时的跳动缩放。 */
@@ -319,7 +331,8 @@ public class DamageIndicator {
         // Random ring radius: distance from the crosshair center where this indicator spawns
         final float ringRadius;
 
-        Indicator(Entity victim, double x, double y, double z, float damage, boolean isCrit, boolean isKill, boolean isHeal) {
+        Indicator(Entity victim, double x, double y, double z, float damage, boolean isCrit, boolean isKill,
+                  boolean isHeal, String damageTypeId, String weaponId) {
             this.victimId = victim != null ? victim.getId() : -1;
             this.victimRef = victim;
             this.x = x;
@@ -329,21 +342,33 @@ public class DamageIndicator {
             this.isCrit = isCrit;
             this.isKill = isKill;
             this.isHeal = isHeal;
+            this.damageTypeId = damageTypeId == null ? "" : damageTypeId;
+            this.weaponId = weaponId == null ? "" : weaponId;
             // 击杀文本与颜色按权重随机抽取一次：每条跳字各自固定，不会在显示过程中变脸
+            String resolvedKillText = "";
+            int resolvedKillColor = 0;
             if (isKill) {
                 DamageEngineConfig killConfig = DamageEngineConfig.getInstance();
-                DamageEngineConfig.KillText entry = killConfig.pickKillTextEntry();
-                if (entry != null && entry.text != null) {
-                    this.killText = entry.text;
-                    this.killColor = entry.resolveColor(killConfig.killTextColor);
+                DamageEngineConfig.UniqueWeapon unique = killConfig.resolveUniqueWeapon(this.weaponId);
+                if (unique != null && unique.killText != null && !unique.killText.isEmpty()) {
+                    resolvedKillText = unique.killText;
+                    resolvedKillColor = unique.killColor != 0 ? unique.killColor : killConfig.killTextColor;
                 } else {
-                    this.killText = killConfig.pickKillText();
-                    this.killColor = killConfig.killTextColor;
+                    DamageEngineConfig.KillText entry = killConfig.pickKillTextEntry();
+                    if (entry != null && entry.text != null) {
+                        resolvedKillText = entry.text;
+                        resolvedKillColor = entry.resolveColor(killConfig.killTextColor);
+                    } else {
+                        resolvedKillText = killConfig.pickKillText();
+                        resolvedKillColor = killConfig.killTextColor;
+                    }
+                    if (unique != null && unique.killColor != 0) {
+                        resolvedKillColor = unique.killColor;
+                    }
                 }
-            } else {
-                this.killText = "";
-                this.killColor = 0;
             }
+            this.killText = resolvedKillText;
+            this.killColor = resolvedKillColor;
             this.spawnTime = System.currentTimeMillis();
             // Random angle for both ring spawn and drift direction
             this.spawnAngle = RANDOM.nextFloat() * (float) (Math.PI * 2);
@@ -417,19 +442,24 @@ public class DamageIndicator {
     }
 
     public static void addIndicator(double x, double y, double z, float damage, boolean isCrit, boolean isKill) {
-        addIndicator(null, x, y, z, damage, isCrit, isKill, false);
+        addIndicator(null, x, y, z, damage, isCrit, isKill, false, "", "");
     }
 
     public static void addIndicator(double x, double y, double z, float damage, boolean isCrit, boolean isKill, boolean isHeal) {
-        addIndicator(null, x, y, z, damage, isCrit, isKill, isHeal);
+        addIndicator(null, x, y, z, damage, isCrit, isKill, isHeal, "", "");
     }
 
     /** 带受害实体的版本：追踪实体 / 合并跳字依赖它识别「同一目标」。victim 可为 null。 */
     public static void addIndicator(Entity victim, double x, double y, double z, float damage, boolean isCrit, boolean isKill) {
-        addIndicator(victim, x, y, z, damage, isCrit, isKill, false);
+        addIndicator(victim, x, y, z, damage, isCrit, isKill, false, "", "");
     }
 
     public static void addIndicator(Entity victim, double x, double y, double z, float damage, boolean isCrit, boolean isKill, boolean isHeal) {
+        addIndicator(victim, x, y, z, damage, isCrit, isKill, isHeal, "", "");
+    }
+
+    public static void addIndicator(Entity victim, double x, double y, double z, float damage, boolean isCrit, boolean isKill,
+                                    boolean isHeal, String damageTypeId, String weaponId) {
         synchronized (indicators) {
             long now = System.currentTimeMillis();
 
@@ -455,7 +485,7 @@ public class DamageIndicator {
                     return;
                 }
             }
-            indicators.add(new Indicator(victim, x, y, z, damage, isCrit, isKill, isHeal));
+            indicators.add(new Indicator(victim, x, y, z, damage, isCrit, isKill, isHeal, damageTypeId, weaponId));
             trimToLimit();
         }
     }
@@ -560,6 +590,8 @@ public class DamageIndicator {
             for (Indicator ind : indicators) {
                 if (!isAlive(ind, now)) continue;
 
+                ind.hudTexture = false;
+
                 // 本体年龄：位置 / 漂移 / 文本属性 / 粒子 / 入场动画都用它。
                 // 出场被每次攻击重置时只平移出场剪辑（见 Indicator#renderClips），其余不动。
                 float trueMs = now - ind.spawnTime;
@@ -651,10 +683,18 @@ public class DamageIndicator {
                     argbColor = ind.killColor != 0 ? ind.killColor : config.killTextColor;
                 } else if (ind.isHeal) {
                     argbColor = config.healIndicatorColor;
-                } else if (ind.isCrit) {
-                    argbColor = config.damageIndicatorCritColor;
                 } else {
-                    argbColor = config.damageIndicatorNormalColor;
+                    DamageEngineConfig.UniqueWeapon unique = config.resolveUniqueWeapon(ind.weaponId);
+                    int typeColor = config.resolveDamageTypeColor(ind.damageTypeId);
+                    if (unique != null && unique.damageColor != 0) {
+                        argbColor = unique.damageColor;
+                    } else if (ind.isCrit) {
+                        argbColor = config.damageIndicatorCritColor;
+                    } else if (typeColor != 0) {
+                        argbColor = typeColor;
+                    } else {
+                        argbColor = config.damageIndicatorNormalColor;
+                    }
                 }
                 Component label = ind.label(config);
 
@@ -726,24 +766,93 @@ public class DamageIndicator {
                     }
                 }
 
-                // 双绘（同原版名字牌）：先 see-through 一遍（不做深度测试 → 不被方块 / 实体遮挡），
-                // 再常规画一遍（有遮挡）——这样即使穿透那遍在某些渲染阶段没生效，跳字也一定可见。
-                // 减少动画模式下只保留穿透那遍：文字仍然完整可见，但每帧提交的几何量减半。
                 int color = 0xFF000000 | (argbColor & 0x00FFFFFF);
-                AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
-                    offsetX, offsetY, color, null,
-                    trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, true);
-                if (!reduceAnimations) {
+                boolean useTexture = !ind.isKill && config.indicatorTextureEnabled
+                    && IndicatorTextureRenderer.canRender(ind.rawText());
+                if (useTexture) {
+                    float[] screen = projectToScreenWithBob(camera, partialTick, tx, ty, tz);
+                    if (screen != null) {
+                        float screenScale = config.indicatorTextureScale;
+                        if (distScale) {
+                            screenScale *= 6f / Math.max(1f, camDist);
+                        }
+                        ind.hudTexture = true;
+                        ind.hudX = screen[0] + offsetX;
+                        ind.hudY = screen[1] + offsetY;
+                        ind.hudScale = screenScale;
+                        ind.hudAlpha = alphaMul;
+                        ind.hudColor = color;
+                        ind.hudTimeMs = (long) trueMs;
+                    }
+                } else {
+                    // 双绘（同原版名字牌）：先 see-through 一遍（不做深度测试 → 不被方块 / 实体遮挡），
+                    // 再常规画一遍（有遮挡）——这样即使穿透那遍在某些渲染阶段没生效，跳字也一定可见。
+                    // 减少动画模式下只保留穿透那遍：文字仍然完整可见，但每帧提交的几何量减半。
                     AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
                         offsetX, offsetY, color, null,
-                        trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, false);
+                        trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, true);
+                    if (!reduceAnimations) {
+                        AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
+                            offsetX, offsetY, color, null,
+                            trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, false);
+                    }
                 }
             }
         }
     }
 
+    private static float[] projectToScreenWithBob(Camera camera, float partialTick, double x, double y, double z) {
+        Minecraft mc = Minecraft.getInstance();
+        int width = mc.getWindow().getGuiScaledWidth();
+        int height = mc.getWindow().getGuiScaledHeight();
+        if (width <= 0 || height <= 0) return null;
+        Matrix4f projection = anima.client.world.WorldProjection.projectionFrom(camera);
+        if (projection == null) return null;
+        Matrix4f view = new Matrix4f();
+        if (mc.options.bobView().get() && mc.player instanceof net.minecraft.client.player.AbstractClientPlayer player) {
+            net.minecraft.client.entity.ClientAvatarState avatar = player.avatarState();
+            float f = avatar.getBackwardsInterpolatedWalkDistance(partialTick);
+            float g = avatar.getInterpolatedBob(partialTick);
+            float sin = Mth.sin(f * (float) Math.PI);
+            float cos = Mth.cos(f * (float) Math.PI);
+            view.translate(sin * g * 0.5f, -Math.abs(cos * g), 0f);
+            view.rotateZ((float) Math.toRadians(sin * g * 3f));
+            view.rotateX((float) Math.toRadians(Math.abs(Mth.cos(f * (float) Math.PI - 0.2f) * g) * 5f));
+        }
+        view.rotate(camera.rotation().conjugate(new org.joml.Quaternionf()));
+        Vec3 cam = camera.position();
+        Vector4f p = new Vector4f((float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), 1f);
+        p.mul(view);
+        p.mul(projection);
+        if (p.w() <= 0.001f) return null;
+        float ndcX = Mth.clamp(p.x() / p.w(), -2f, 2f);
+        float ndcY = Mth.clamp(p.y() / p.w(), -2f, 2f);
+        return new float[]{(ndcX * 0.5f + 0.5f) * width, (1f - (ndcY * 0.5f + 0.5f)) * height};
+    }
+
     private static String formatDamage(float damage, int decimalPlaces) {
         return DamageNumberFormat.formatDamage(damage, decimalPlaces);
+    }
+
+    public static void renderHud(GuiGraphicsExtractor guiGraphics) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || client.player == null) return;
+        if (client.screen instanceof damage.engine.client.gui.DamageConfigScreen) return;
+        if (client.screen instanceof damage.engine.client.gui.HudEditorScreen) return;
+        DamageEngineConfig config = DamageEngineConfig.getInstance();
+        if (!config.showDamage || !config.showDamageIndicator || !config.indicatorTextureEnabled) return;
+        if (config.hideOnF1 && client.options.hideGui) return;
+        synchronized (indicators) {
+            for (Indicator ind : indicators) {
+                if (!ind.hudTexture || ind.hudAlpha <= 0.02f) continue;
+                String text = ind.rawText();
+                if (text == null || text.isEmpty()) continue;
+                WorldText3D.Glyph[] glyphs = config.reduceAnimations ? null
+                    : AnimaApi.charGlyphs(text, ind.renderClips(), ind.hudTimeMs);
+                IndicatorTextureRenderer.draw(guiGraphics, text, ind.hudX, ind.hudY, ind.hudColor,
+                    ind.hudAlpha, ind.hudScale, ind.hudTimeMs, glyphs);
+            }
+        }
     }
 
     public static void clearAll() {

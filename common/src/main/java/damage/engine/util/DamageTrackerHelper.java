@@ -26,7 +26,7 @@ public class DamageTrackerHelper {
 
     public record Snapshot(float prevHealth, float prevAbsorption, boolean wasCrit,
                            int attackerId, double srcX, double srcY, double srcZ, boolean isProjectile,
-                           float sourceAmount) {}
+                           float sourceAmount, String damageTypeId, String weaponId) {}
 
     // ---- Pending-damage merge: consecutive hurt() calls within the same tick
     // ---- against the same target by the same direct source are merged into one
@@ -43,6 +43,8 @@ public class DamageTrackerHelper {
     private static String pendingDebug = "";
     private static double pendingX, pendingY, pendingZ;
     private static boolean pendingProjectile = false;
+    private static String pendingDamageTypeId = "";
+    private static String pendingWeaponId = "";
 
     private static Method criticalStrikeCritMethod;
     private static boolean criticalStrikeChecked;
@@ -77,7 +79,8 @@ public class DamageTrackerHelper {
         if (!pending || pendingLevel == null) return;
         DamagePayload payload = new DamagePayload(pendingTarget, pendingDamage, pendingCrit,
             pendingAttackerId, pendingDebug,
-            pendingX, pendingY, pendingZ, pendingProjectile, pendingKilled);
+            pendingX, pendingY, pendingZ, pendingProjectile, pendingKilled,
+            pendingDamageTypeId, pendingWeaponId);
 
         ClientboundCustomPayloadPacket packet = new ClientboundCustomPayloadPacket(payload);
         for (ServerPlayer player : pendingLevel.players()) {
@@ -165,7 +168,34 @@ public class DamageTrackerHelper {
             srcZ = self.getZ();
         }
 
-        return new Snapshot(prevHealth, prevAbsorption, wasCrit, attackerId, srcX, srcY, srcZ, isProjectile, amount);
+        String damageTypeId = "";
+        try {
+            net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> holder = source.typeHolder();
+            java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType>> key =
+                holder.unwrapKey();
+            if (key.isPresent()) {
+                damageTypeId = key.get().identifier().toString();
+            } else {
+                damageTypeId = source.type().msgId();
+            }
+        } catch (Exception ignored) {
+        }
+
+        String weaponId = "";
+        if (attacker instanceof LivingEntity livingAttacker) {
+            net.minecraft.world.item.ItemStack held = livingAttacker.getMainHandItem();
+            if (held != null && !held.isEmpty()) {
+                try {
+                    net.minecraft.resources.Identifier itemKey = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(held.getItem());
+                    if (itemKey != null) weaponId = itemKey.toString();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        return new Snapshot(prevHealth, prevAbsorption, wasCrit, attackerId, srcX, srcY, srcZ, isProjectile,
+            amount, damageTypeId, weaponId);
     }
 
     /**
@@ -255,6 +285,8 @@ public class DamageTrackerHelper {
             pendingY = snap.srcY;
             pendingZ = snap.srcZ;
             pendingProjectile = snap.isProjectile;
+            pendingDamageTypeId = snap.damageTypeId;
+            pendingWeaponId = snap.weaponId;
         }
     }
 

@@ -45,6 +45,7 @@ repositories {
     mavenLocal()
     maven { url "https://maven.terraformersmc.com/releases/" }
     maven { url "https://maven.fabricmc.net/" }
+    maven { url "https://api.modrinth.com/maven" }
     maven { url "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/" }
     maven { url "https://maven.aliyun.com/repository/public" }
 }
@@ -52,6 +53,12 @@ repositories {
 loom {
     splitEnvironmentSourceSets()
     accessWidenerPath = file("src/main/resources/damage-engine.accesswidener")
+
+    runs {
+        client {
+            vmArgs "-Djava.awt.headless=false"
+        }
+    }
 
     mods {
         "damage-engine" {
@@ -104,6 +111,9 @@ dependencies {
         throw new GradleException("Mitama's Config Lib jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib-26.1.x 执行 ./gradlew build")
     }
     implementation files(configlibJar)
+
+    // Konkrete: gif 动图解码库（FancyMenu 的依赖），用于血条/跳字贴图的动态纹理
+    implementation "maven.modrinth:konkrete:1.10.2-26.1.1-fabric"
 
 }
 

@@ -1,10 +1,12 @@
 package damage.engine;
 
+import damage.engine.network.HandshakeAckPayload;
 import damage.engine.network.HandshakePayload;
 import damage.engine.util.DamageTrackerHelper;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,6 +27,11 @@ public class DamageEngine implements ModInitializer {
 		PayloadTypeRegistry.serverboundPlay().register(
 			HandshakePayload.TYPE,
 			HandshakePayload.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(
+			HandshakeAckPayload.TYPE,
+			HandshakeAckPayload.STREAM_CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(HandshakePayload.TYPE, (payload, context) ->
+			ServerPlayNetworking.send(context.player(), new HandshakeAckPayload()));
 
 		// Flush any pending (merged) damage payload at the end of each server tick
 		ServerTickEvents.END_SERVER_TICK.register(server ->

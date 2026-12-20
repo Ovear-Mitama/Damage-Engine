@@ -76,6 +76,11 @@ public class DamageEngineClient {
             serverModChecked = false;
             joinCheckTicks = 40;
             damage.engine.client.ClientDowngradeOverlay.reset();
+            net.minecraft.network.Connection connection = event.getConnection();
+            if (connection != null && connection.isConnected()) {
+                connection.send(new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(
+                    new damage.engine.network.HandshakePayload()));
+            }
         });
 
         // 离开世界时清掉降级警告，避免残留到下一次进入

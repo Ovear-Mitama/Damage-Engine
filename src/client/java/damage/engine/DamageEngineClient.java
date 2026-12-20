@@ -4,6 +4,8 @@ import damage.engine.hud.session.DamageSessionManager;
 import damage.engine.hud.indicator.DamageIndicator;
 import damage.engine.hud.rating.RatingManager;
 import damage.engine.network.DamagePayload;
+import damage.engine.network.HandshakeAckPayload;
+import damage.engine.network.HandshakePayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -31,6 +33,7 @@ public class DamageEngineClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        System.setProperty("java.awt.headless", "false");
         configKeyBinding = ClientKeybindings.configKeyBinding;
         toggleHudKeyBinding = ClientKeybindings.toggleHudKeyBinding;
         clearDamageKeyBinding = ClientKeybindings.clearDamageKeyBinding;
@@ -56,6 +59,13 @@ public class DamageEngineClient implements ClientModInitializer {
             serverModChecked = false;
             joinCheckTicks = 40;
             damage.engine.client.ClientDowngradeOverlay.reset();
+            ClientPlayNetworking.send(new HandshakePayload());
+        });
+
+        // 服务端装了本模组时会回一个 ack
+        ClientPlayNetworking.registerGlobalReceiver(HandshakeAckPayload.TYPE, (payload, context) -> {
+            serverHasMod = true;
+            serverModChecked = true;
         });
 
         // 离开世界时清掉降级警告，避免残留到下一次进入
@@ -87,7 +97,8 @@ public class DamageEngineClient implements ClientModInitializer {
                         Component.literal("[DE Debug] ").withColor(0xB3EDC4)
                             .append(Component.literal("伤害: " + String.format("%.1f", dp.amount()) 
                             + (dp.isCrit() ? " 暴击" : "") + " | 实体: " + dp.entityId()
-                            + " | 投射物: " + (dp.isProjectile() ? "是" : "否")).withColor(0xFFFFFF))
+                            + " | 投射物: " + (dp.isProjectile() ? "是" : "否")
+                            + " | 伤害类型: " + (dp.damageTypeId() != null && !dp.damageTypeId().isEmpty() ? dp.damageTypeId() : "-")).withColor(0xFFFFFF))
                     );
                 }
 
@@ -112,12 +123,12 @@ public class DamageEngineClient implements ClientModInitializer {
                         if (config.showDamageIndicator && dp.amount() > 0) {
                             Vec3 pos = blendIndicatorPos(dp.posX(), dp.posY(), dp.posZ(), dp.entityId());
                             DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z,
-                                dp.amount(), dp.isCrit(), false);
+                                dp.amount(), dp.isCrit(), false, false, dp.damageTypeId(), dp.weaponId());
                         }
                         if (config.showKillIndicator && dp.killed()) {
                             Vec3 pos = blendIndicatorPos(dp.posX(), dp.posY(), dp.posZ(), dp.entityId());
                             DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z,
-                                dp.amount(), false, true);
+                                dp.amount(), false, true, false, dp.damageTypeId(), dp.weaponId());
                         }
                     }
                 }
@@ -157,11 +168,11 @@ public class DamageEngineClient implements ClientModInitializer {
                     && (maxDist <= 0 || pos.distanceToSqr(mc.player.position()) <= maxDist * maxDist)) {
                     if (config.showDamageIndicator && dp.amount() > 0) {
                         DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z,
-                            dp.amount(), dp.isCrit(), false);
+                            dp.amount(), dp.isCrit(), false, false, dp.damageTypeId(), dp.weaponId());
                     }
                     if (config.showKillIndicator && dp.killed()) {
                         DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z,
-                            dp.amount(), false, true);
+                            dp.amount(), false, true, false, dp.damageTypeId(), dp.weaponId());
                     }
                 }
             });

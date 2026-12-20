@@ -48,7 +48,15 @@ public final class DummyDamageCompat {
 
             Vec3 pos = DamageEngineClient.blendIndicatorPos(
                 dummy.getX(), dummy.getY() + dummy.getEyeHeight() * 0.6, dummy.getZ(), entityId);
-            DamageIndicator.addIndicator(dummy, pos.x, pos.y, pos.z, amount, crit, false);
+            String weaponId = "";
+            net.minecraft.world.item.ItemStack stack = client.player.getMainHandItem();
+            if (stack != null && !stack.isEmpty()) {
+                net.minecraft.resources.Identifier key = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .getKey(stack.getItem());
+                if (key != null) weaponId = key.toString();
+            }
+            DamageIndicator.addIndicator(dummy, pos.x, pos.y, pos.z, amount, crit, false,
+                false, "", weaponId);
         });
     }
 }

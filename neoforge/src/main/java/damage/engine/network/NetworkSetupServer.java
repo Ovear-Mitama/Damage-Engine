@@ -20,10 +20,16 @@ public class NetworkSetupServer {
             (payload, ctx) -> {}
         );
 
+        registrar.optional().playToClient(
+            HandshakeAckPayload.TYPE,
+            HandshakeAckPayload.STREAM_CODEC,
+            (payload, ctx) -> {}
+        );
+
         registrar.optional().playToServer(
             HandshakePayload.TYPE,
             HandshakePayload.STREAM_CODEC,
-            (payload, ctx) -> {}
+            (payload, ctx) -> ctx.reply(new HandshakeAckPayload())
         );
     }
 }

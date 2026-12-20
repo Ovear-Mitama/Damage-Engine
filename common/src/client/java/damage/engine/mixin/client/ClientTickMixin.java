@@ -32,8 +32,6 @@ public class ClientTickMixin {
                     if (!DamageEngineClient.serverModChecked) {
                         if (client.getSingleplayerServer() != null) {
                             DamageEngineClient.serverHasMod = true;
-                        } else {
-                            DamageEngineClient.serverHasMod = false;
                         }
                         DamageEngineClient.serverModChecked = true;
                         // 服务端未安装本模组：进入世界后显示客户端降级警告

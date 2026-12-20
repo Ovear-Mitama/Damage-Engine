@@ -47,7 +47,8 @@
 		"minecraft": "26.1.x",
 		"java": ">=25",
 		"anima": ">=${anima_version}",
-		"mitama-config-lib": ">=${configlib_version}"
+		"mitama-config-lib": ">=${configlib_version}",
+		"konkrete": ">=1.10.2"
 	},
 	"jars": [
 		{

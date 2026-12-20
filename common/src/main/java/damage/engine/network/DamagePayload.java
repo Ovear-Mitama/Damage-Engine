@@ -6,7 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record DamagePayload(int entityId, float amount, boolean isCrit, int attackerId, String debugInfo, double posX, double posY, double posZ, boolean isProjectile, boolean killed) implements CustomPacketPayload {
+public record DamagePayload(int entityId, float amount, boolean isCrit, int attackerId, String debugInfo, double posX, double posY, double posZ, boolean isProjectile, boolean killed, String damageTypeId, String weaponId) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<DamagePayload> TYPE = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(DamageEngine.MOD_ID, "damage_packet"));
     
     public static final StreamCodec<RegistryFriendlyByteBuf, DamagePayload> STREAM_CODEC = StreamCodec.of(
@@ -21,6 +21,8 @@ public record DamagePayload(int entityId, float amount, boolean isCrit, int atta
             buf.writeDouble(value.posZ);
             buf.writeBoolean(value.isProjectile);
             buf.writeBoolean(value.killed);
+            buf.writeUtf(value.damageTypeId == null ? "" : value.damageTypeId);
+            buf.writeUtf(value.weaponId == null ? "" : value.weaponId);
         },
         buf -> new DamagePayload(
             buf.readVarInt(),
@@ -32,7 +34,9 @@ public record DamagePayload(int entityId, float amount, boolean isCrit, int atta
             buf.readDouble(),
             buf.readDouble(),
             buf.readBoolean(),
-            buf.readBoolean()
+            buf.readBoolean(),
+            buf.readUtf(),
+            buf.readUtf()
         )
     );
 
