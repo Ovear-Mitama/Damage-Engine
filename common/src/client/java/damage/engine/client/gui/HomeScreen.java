@@ -50,7 +50,7 @@ public class HomeScreen extends Screen {
         int buttonWidth = 100;
         int buttonHeight = 22;
         int buttonSpacing = 8;
-        int totalButtonsWidth = buttonWidth * 2 + buttonSpacing;
+        int totalButtonsWidth = buttonWidth * 3 + buttonSpacing * 2;
 
         // Buttons placed lower on screen
         int buttonY = this.height / 2 + 30;
@@ -65,9 +65,16 @@ public class HomeScreen extends Screen {
             () -> this.minecraft.setScreen(new DamageConfigScreen(this))
         ));
 
-        // Config Management button
         this.addRenderableWidget(new StyledButton(
             this.buttonsLeftX + buttonWidth + buttonSpacing, buttonY,
+            buttonWidth, buttonHeight,
+            Component.translatable("button.damage-engine.appearance"),
+            () -> this.minecraft.setScreen(new AppearanceScreen(this))
+        ));
+
+        // Config Management button
+        this.addRenderableWidget(new StyledButton(
+            this.buttonsLeftX + (buttonWidth + buttonSpacing) * 2, buttonY,
             buttonWidth, buttonHeight,
             Component.translatable("button.damage-engine.config_management"),
             () -> this.minecraft.setScreen(new ProfileManagerScreen(this))

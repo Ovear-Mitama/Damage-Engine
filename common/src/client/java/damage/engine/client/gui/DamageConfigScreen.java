@@ -1,11 +1,9 @@
 package damage.engine.client.gui;
 
-import anima.api.AnimaApi;
 import com.google.gson.GsonBuilder;
 import damage.engine.ClientKeybindings;
 import damage.engine.DamageEngineConfig;
 import damage.engine.hud.DamageHud;
-import damage.engine.hud.indicator.DamageIndicator;
 import mitama.configlib.client.gui.*;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -24,7 +22,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class DamageConfigScreen extends ConfigScreen {
-    private final DamageEngineConfig config;
+    protected final DamageEngineConfig config;
     private String configSnapshot;
 
     private static final String[] TAB_KEYS = {
@@ -38,7 +36,11 @@ public class DamageConfigScreen extends ConfigScreen {
     };
 
     public DamageConfigScreen(Screen parent) {
-        super(parent, Component.translatable("title.damage-engine.config"));
+        this(parent, Component.translatable("title.damage-engine.config"));
+    }
+
+    protected DamageConfigScreen(Screen parent, Component title) {
+        super(parent, title);
         this.config = DamageEngineConfig.getInstance();
         this.config.load();
         this.configSnapshot = snapshot();
@@ -129,13 +131,13 @@ public class DamageConfigScreen extends ConfigScreen {
         refreshOptions();
     }
 
-    private static Component modeText(String mode) {
+    static Component modeText(String mode) {
         boolean off = "off".equals(mode) || "block".equals(mode);
         return Component.translatable("option.damage-engine.mode." + mode)
             .withColor(off ? 0xFFFC887E : 0xFFB5F0C6);
     }
 
-    private static HexColorEntry colorEntry(String key, int initial, Consumer<Integer> onChange) {
+    static HexColorEntry colorEntry(String key, int initial, Consumer<Integer> onChange) {
         return new HexColorEntry(Component.translatable(key), initial,
             Component.translatable("title.damage-engine.color_picker"), onChange);
     }
@@ -179,37 +181,10 @@ public class DamageConfigScreen extends ConfigScreen {
             Component.translatable("hint.damage-engine.alignMode"),
             v -> { config.alignMode = v; markChanged(); }, DamageConfigScreen::modeText));
         addOption(new IntegerSliderEntry("option.damage-engine.decimalPlaces", config.decimalPlaces, 0, 10, v -> { config.decimalPlaces = v; markChanged(); }, true));
-        addOption(colorEntry("option.damage-engine.normalColor", config.normalColor, v -> { config.normalColor = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.critColor", config.critColor, v -> { config.critColor = v; markChanged(); }));
-        addOption(new ExpandableHeaderEntry("option.damage-engine.total_damage_colors", "total_damage_colors", v -> refreshOptions()));
-        if (isExpanded("total_damage_colors")) {
-            config.damageThresholds.sort((a, b) -> Float.compare(a.threshold, b.threshold));
-            if (config.damageThresholds.isEmpty()) {
-                addOption(new InfoEntry("text.damage-engine.empty_list"));
-            }
-            for (DamageEngineConfig.DamageThreshold dt : new ArrayList<>(config.damageThresholds)) {
-                addOption(new DamageThresholdEntry(dt, () -> {
-                    config.damageThresholds.remove(dt);
-                    markChanged();
-                    refreshOptions();
-                }));
-            }
-            addOption(new AddButtonEntry(() -> {
-                float nextVal = 0f;
-                if (!config.damageThresholds.isEmpty()) {
-                    nextVal = config.damageThresholds.get(config.damageThresholds.size() - 1).threshold + 50f;
-                }
-                config.damageThresholds.add(new DamageEngineConfig.DamageThreshold(nextVal, 0xFFFFFFFF));
-                markChanged();
-                refreshOptions();
-            }));
-        }
         addOption(new BooleanOptionEntry("option.damage-engine.resetEnabled", config.resetEnabled, v -> { config.resetEnabled = v; markChanged(); }));
         addOption(new NumericEntry("option.damage-engine.resetTime", config.resetTime, v -> { config.resetTime = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.showProgressBar", config.showProgressBar, v -> { config.showProgressBar = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.progressBarColor", config.progressBarColor, v -> { config.progressBarColor = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.showCombo", config.showCombo, v -> { config.showCombo = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.comboColor", config.comboColor, v -> { config.comboColor = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.showDamageHistory", config.showDamageHistory, v -> { config.showDamageHistory = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.recordOtherPlayers", config.recordOtherPlayers, v -> { config.recordOtherPlayers = v; markChanged(); }));
         addOption(new NumericEntry("option.damage-engine.historyDisappearanceTime", config.historyDisappearanceTime, v -> { config.historyDisappearanceTime = v; markChanged(); }));
@@ -234,31 +209,7 @@ public class DamageConfigScreen extends ConfigScreen {
             v -> { config.indicatorTrackMode = v; markChanged(); }, DamageConfigScreen::modeText));
         addOption(new IntegerSliderEntry("option.damage-engine.indicatorDecimalPlaces", config.indicatorDecimalPlaces, 0, 10, v -> { config.indicatorDecimalPlaces = v; markChanged(); }, true));
 
-        addOption(new ModeSelectorEntry("option.damage-engine.indicatorMode", config.indicatorMode,
-            new String[]{"enhanced", "cloud"},
-            Component.translatable("hint.damage-engine.indicatorMode"),
-            v -> { config.indicatorMode = v; markChanged(); }, DamageConfigScreen::modeText));
-
-        addOption(new ButtonActionEntry("option.damage-engine.animationEditor", "button.damage-engine.open", () -> {
-            playClickSound();
-            Minecraft mc = Minecraft.getInstance();
-            if (!AnimaApi.isConfigWorld() && mc.level == null) {
-                mc.setScreen(new ConfigWorldNeededScreen(this));
-                return;
-            }
-            AnimaApi.openClipEditor(this, DamageIndicator.charClipsJson(), DamageIndicator.textPropsJson(),
-                DamageIndicator.PREVIEW_TEXT, result -> {
-                    config.indicatorCharClips = result.clips().toString();
-                    config.indicatorTextProps = result.textProps().toString();
-                    markChanged();
-                });
-        }));
-
-        addOption(colorEntry("option.damage-engine.damageIndicatorNormalColor", config.damageIndicatorNormalColor, v -> { config.damageIndicatorNormalColor = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.damageIndicatorCritColor", config.damageIndicatorCritColor, v -> { config.damageIndicatorCritColor = v; markChanged(); }));
-        addOption(new BooleanOptionEntry("option.damage-engine.indicatorBold", config.indicatorBold, v -> { config.indicatorBold = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.showHealIndicator", config.showHealIndicator, v -> { config.showHealIndicator = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.healIndicatorColor", config.healIndicatorColor, v -> { config.healIndicatorColor = v; markChanged(); }));
 
         addOption(new ExpandableHeaderEntry("option.damage-engine.global_damage_numbers", "global_damage_numbers", v -> refreshOptions()));
         if (isExpanded("global_damage_numbers")) {
@@ -296,78 +247,6 @@ public class DamageConfigScreen extends ConfigScreen {
         }
         addOption(new BooleanOptionEntry("option.damage-engine.indicatorPrefixSign", config.indicatorPrefixSign, v -> { config.indicatorPrefixSign = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.showKillIndicator", config.showKillIndicator, v -> { config.showKillIndicator = v; markChanged(); }));
-        addOption(new ExpandableHeaderEntry("option.damage-engine.killText", "kill_texts", v -> refreshOptions(),
-            Component.translatable("hint.damage-engine.kill_texts")));
-        if (isExpanded("kill_texts")) {
-            if (config.killTexts == null) config.killTexts = new ArrayList<>();
-            if (config.killTexts.isEmpty()) {
-                addOption(new InfoEntry("text.damage-engine.empty_list"));
-            }
-            for (DamageEngineConfig.KillText kt : new ArrayList<>(config.killTexts)) {
-                if (kt == null) continue;
-                addOption(new KillTextEntry(kt, () -> {
-                    config.killTexts.remove(kt);
-                    markChanged();
-                    refreshOptions();
-                }));
-            }
-            addOption(new AddButtonEntry(() -> {
-                config.killTexts.add(new DamageEngineConfig.KillText("Kill!", 1f, config.killTextColor));
-                markChanged();
-                refreshOptions();
-            }));
-        }
-
-        addOption(new ExpandableHeaderEntry("option.damage-engine.damage_type_colors", "damage_type_colors", v -> refreshOptions(),
-            Component.translatable("hint.damage-engine.damage_type_colors")));
-        if (isExpanded("damage_type_colors")) {
-            addOption(new BooleanOptionEntry("option.damage-engine.damage_type_colors_enabled",
-                config.damageTypeColorsEnabled, v -> { config.damageTypeColorsEnabled = v; markChanged(); }));
-            if (config.damageTypeColors == null) config.damageTypeColors = new ArrayList<>();
-            if (config.damageTypeColors.isEmpty()) {
-                addOption(new InfoEntry("text.damage-engine.empty_list"));
-            }
-            for (DamageEngineConfig.DamageTypeColor entry : new ArrayList<>(config.damageTypeColors)) {
-                if (entry == null) continue;
-                addOption(new DamageTypeColorEntry(entry, () -> {
-                    config.damageTypeColors.remove(entry);
-                    markChanged();
-                    refreshOptions();
-                }));
-            }
-            addOption(new AddButtonEntry(() -> {
-                config.damageTypeColors.add(new DamageEngineConfig.DamageTypeColor("", 0xFFFFFFFF));
-                markChanged();
-                refreshOptions();
-            }));
-        }
-
-        addOption(new ExpandableHeaderEntry("option.damage-engine.unique_weapons", "unique_weapons", v -> refreshOptions(),
-            Component.translatable("hint.damage-engine.unique_weapons")));
-        if (isExpanded("unique_weapons")) {
-            if (config.uniqueWeapons == null) config.uniqueWeapons = new ArrayList<>();
-            if (config.uniqueWeapons.isEmpty()) {
-                addOption(new InfoEntry("text.damage-engine.empty_list"));
-            }
-            for (DamageEngineConfig.UniqueWeapon entry : new ArrayList<>(config.uniqueWeapons)) {
-                if (entry == null) continue;
-                addOption(new UniqueWeaponEntry(entry, () -> {
-                    config.uniqueWeapons.remove(entry);
-                    markChanged();
-                    refreshOptions();
-                }));
-            }
-            addOption(new AddButtonEntry(() -> {
-                config.uniqueWeapons.add(new DamageEngineConfig.UniqueWeapon("", 0, "", 0));
-                markChanged();
-                refreshOptions();
-            }));
-        }
-
-        addOption(new ButtonActionEntry("option.damage-engine.indicator_texture", Component.literal(">"), () -> {
-            playClickSound();
-            this.minecraft.setScreen(new IndicatorTextureScreen(this, config));
-        }));
     }
 
     private void initEntityInfoTab() {
@@ -375,59 +254,17 @@ public class DamageConfigScreen extends ConfigScreen {
         addOption(new NumericEntry("option.damage-engine.infoTrackTime", config.infoTrackTime, v -> { config.infoTrackTime = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.showInfoArmor", config.showInfoArmor,
             v -> { config.showInfoArmor = v; markChanged(); }));
-        addOption(new BooleanOptionEntry("option.damage-engine.entity_render", config.entityRenderEnabled,
-            v -> { config.entityRenderEnabled = v; markChanged(); },
-            Component.translatable("hint.damage-engine.entity_render")));
-        addOption(new ModeSelectorEntry("option.damage-engine.entity_render_rotation", config.entityRenderRotation,
-            new String[]{"follow", "custom"}, Component.translatable("hint.damage-engine.entity_render_rotation"),
-            v -> { config.entityRenderRotation = v; markChanged(); refreshOptions(); }, DamageConfigScreen::modeText));
-        if ("custom".equals(config.entityRenderRotation)) {
-            addOption(new IntegerSliderEntry("option.damage-engine.entity_render_rotation_angle", config.entityRenderRotationAngle,
-                0, 360, v -> { config.entityRenderRotationAngle = v; markChanged(); }, true));
-        }
-        addOption(new ExpandableHeaderEntry("option.damage-engine.entity_render_block", "entity_render_block",
-            v -> refreshOptions(), Component.translatable("hint.damage-engine.entity_registry_name")));
-        if (isExpanded("entity_render_block")) {
-            addOption(new BooleanOptionEntry("option.damage-engine.entity_render_block_mode", config.entityRenderBlockMode,
-                v -> { config.entityRenderBlockMode = v; markChanged(); },
-                Component.translatable("hint.damage-engine.entity_registry_name")));
-            if (config.entityRenderRules == null) config.entityRenderRules = new ArrayList<>();
-            for (DamageEngineConfig.GlobalEntityRule r : new ArrayList<>(config.entityRenderRules)) {
-                if (r == null) continue;
-                addOption(new EntityRenderRuleEntry(r, () -> {
-                    config.entityRenderRules.remove(r);
-                    markChanged();
-                    refreshOptions();
-                }));
-            }
-            addOption(new AddButtonEntry(() -> {
-                config.entityRenderRules.add(new DamageEngineConfig.GlobalEntityRule("", 0f));
-                markChanged();
-                refreshOptions();
-            }));
-        }
         addOption(new BooleanOptionEntry("option.damage-engine.crosshair_entity_info", config.crosshairEntityInfo,
             v -> { config.crosshairEntityInfo = v; markChanged(); },
             Component.translatable("hint.damage-engine.crosshair_entity_info")));
         addOption(new TextFieldEntry("option.damage-engine.crosshair_entity_distance", config.crosshairEntityInfoDistance,
             v -> { config.crosshairEntityInfoDistance = v; markChanged(); }));
-        addOption(new BooleanOptionEntry("option.damage-engine.infoNoRoundedBorder", config.infoNoRoundedBorder, v -> { config.infoNoRoundedBorder = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.infoBackgroundColor", config.infoBackgroundColor, v -> { config.infoBackgroundColor = v; markChanged(); }));
-        addOption(new IntegerSliderEntry("option.damage-engine.infoBackgroundOpacity", config.infoBackgroundOpacity, 0, 100, v -> { config.infoBackgroundOpacity = v; markChanged(); }, true));
-        addOption(colorEntry("option.damage-engine.infoBarColor", config.infoBarColor, v -> { config.infoBarColor = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.infoBarHealColor", config.infoBarHealColor, v -> { config.infoBarHealColor = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.infoBarDamageColor", config.infoBarDamageColor, v -> { config.infoBarDamageColor = v; markChanged(); }));
-        addOption(new ButtonActionEntry("option.damage-engine.info_customize", Component.literal(">"), () -> {
-            playClickSound();
-            this.minecraft.setScreen(new InfoConfigScreen(this, config));
-        }));
     }
 
     private void initRatingTab() {
         addOption(new BooleanOptionEntry("option.damage-engine.showRating", config.showRating, v -> { config.showRating = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.showRatingScore", config.showRatingScore, v -> { config.showRatingScore = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.showRatingScoreSource", config.showRatingScoreSource, v -> { config.showRatingScoreSource = v; markChanged(); }));
-        addOption(colorEntry("option.damage-engine.ratingScoreColor", config.ratingScoreColor, v -> { config.ratingScoreColor = v; markChanged(); }));
         addOption(new IntegerSliderEntry("option.damage-engine.ratingScoreMaxGains", config.ratingScoreMaxGains, 1, 10, v -> { config.ratingScoreMaxGains = v; markChanged(); }, true));
         addOption(new NumericEntry("option.damage-engine.ratingResetTime", config.ratingResetTime, v -> { config.ratingResetTime = v; markChanged(); }));
         addOption(new NumericEntry("option.damage-engine.comboResetTime", config.comboResetTime, v -> { config.comboResetTime = v; markChanged(); }));
@@ -437,45 +274,6 @@ public class DamageConfigScreen extends ConfigScreen {
             playClickSound();
             this.minecraft.setScreen(new BonusConfigScreen(this, config));
         }));
-
-        addOption(new ExpandableHeaderEntry("option.damage-engine.rating_grades", "rating_grades", v -> refreshOptions()));
-        if (isExpanded("rating_grades")) {
-            config.ratingGrades.sort((a, b) -> Float.compare(b.minScore, a.minScore));
-            for (int i = 0; i < config.ratingGrades.size(); i++) {
-                config.ratingGrades.get(i).index = i + 1;
-            }
-            if (config.ratingGrades.isEmpty()) {
-                addOption(new InfoEntry("text.damage-engine.empty_list"));
-            }
-            for (DamageEngineConfig.RatingGrade g : new ArrayList<>(config.ratingGrades)) {
-                addOption(new RatingGradeEntry(g, () -> {
-                    config.ratingGrades.remove(g);
-                    markChanged();
-                    refreshOptions();
-                }));
-            }
-            addOption(new AddButtonEntry(() -> {
-                int nextIndex = config.ratingGrades.size() + 1;
-                config.ratingGrades.add(new DamageEngineConfig.RatingGrade(0f, "F", 0xFFFFFFFF, nextIndex));
-                markChanged();
-                refreshOptions();
-            }));
-        }
-
-        addOption(new ExpandableHeaderEntry("option.damage-engine.rating_appearance", "rating_appearance", v -> refreshOptions()));
-        if (isExpanded("rating_appearance")) {
-            addOption(new BooleanOptionEntry("option.damage-engine.rating_use_images", config.ratingUseImages, v -> {
-                config.ratingUseImages = v;
-                markChanged();
-            }));
-            config.ratingGrades.sort((a, b) -> Float.compare(b.minScore, a.minScore));
-            for (int i = 0; i < config.ratingGrades.size(); i++) {
-                config.ratingGrades.get(i).index = i + 1;
-            }
-            for (DamageEngineConfig.RatingGrade g : new ArrayList<>(config.ratingGrades)) {
-                addOption(new RatingGradeAppearanceEntry(g, config));
-            }
-        }
     }
 
     private void initKeybindsTab() {
@@ -514,7 +312,7 @@ public class DamageConfigScreen extends ConfigScreen {
             }));
     }
 
-    private static class DamageThresholdEntry extends OptionEntry {
+    static class DamageThresholdEntry extends OptionEntry {
         private final EditBox valField, colField;
         private final PlainTextButton delBtn;
         private final DamageEngineConfig.DamageThreshold dt;
@@ -627,7 +425,7 @@ public class DamageConfigScreen extends ConfigScreen {
         }
     }
 
-    private static class GlobalEntityRuleEntry extends OptionEntry {
+    static class GlobalEntityRuleEntry extends OptionEntry {
         private final DamageEngineConfig.GlobalEntityRule rule;
         private final EditBox nameField, distField;
         private final PlainTextButton delBtn;
@@ -720,7 +518,7 @@ public class DamageConfigScreen extends ConfigScreen {
         }
     }
 
-    private class KillTextEntry extends OptionEntry {
+    class KillTextEntry extends OptionEntry {
         private final DamageEngineConfig.KillText entry;
         private final EditBox textField;
         private final EditBox weightField;
@@ -892,7 +690,7 @@ public class DamageConfigScreen extends ConfigScreen {
         }
     }
 
-    private static class RatingGradeEntry extends OptionEntry {
+    static class RatingGradeEntry extends OptionEntry {
         private final EditBox scoreField, textField;
         private final PlainTextButton delBtn;
 
@@ -960,7 +758,7 @@ public class DamageConfigScreen extends ConfigScreen {
         }
     }
 
-    private static class RatingGradeAppearanceEntry extends OptionEntry {
+    static class RatingGradeAppearanceEntry extends OptionEntry {
         private final DamageEngineConfig.RatingGrade grade;
         private final DamageEngineConfig config;
         private final EditBox colField;
@@ -1137,7 +935,7 @@ public class DamageConfigScreen extends ConfigScreen {
         }
     }
 
-    private static class TextFieldEntry extends OptionEntry {
+    static class TextFieldEntry extends OptionEntry {
         private final EditBox field;
 
         TextFieldEntry(String key, String initial, java.util.function.Consumer<String> onChange) {
@@ -1167,7 +965,7 @@ public class DamageConfigScreen extends ConfigScreen {
         }
     }
 
-    private class DamageTypeColorEntry extends OptionEntry {
+    class DamageTypeColorEntry extends OptionEntry {
         private final DamageEngineConfig.DamageTypeColor entry;
         private final EditBox idField;
         private final EditBox colorField;
@@ -1284,7 +1082,7 @@ public class DamageConfigScreen extends ConfigScreen {
         }
     }
 
-    private class UniqueWeaponEntry extends OptionEntry {
+    class UniqueWeaponEntry extends OptionEntry {
         private final DamageEngineConfig.UniqueWeapon entry;
         private final EditBox itemField;
         private final EditBox damageColorField;
@@ -1505,7 +1303,7 @@ public class DamageConfigScreen extends ConfigScreen {
         }
     }
 
-    private class EntityRenderRuleEntry extends OptionEntry {
+    class EntityRenderRuleEntry extends OptionEntry {
         private final EditBox nameField;
         private final PlainTextButton delBtn;
 
