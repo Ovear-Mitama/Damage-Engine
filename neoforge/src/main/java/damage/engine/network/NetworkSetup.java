@@ -159,5 +159,8 @@ public class NetworkSetup {
                 // Handler的存在本身表示服务端安装了本mod
             }
         );
+
+        damage.engine.util.DamageTrackerHelper.clientPayloadSupport = player ->
+            player.connection.hasChannel(DamagePayload.TYPE);
     }
 }

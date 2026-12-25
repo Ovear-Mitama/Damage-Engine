@@ -45,6 +45,8 @@ public class DamageTrackerHelper {
     private static String pendingDamageTypeId = "";
     private static String pendingWeaponId = "";
 
+    public static java.util.function.Predicate<ServerPlayer> clientPayloadSupport = player -> true;
+
     /**
      * Flushes the pending (merged) damage payload if any. Called from platform
      * server-tick hooks so the last hit of a session is never lost.
@@ -64,7 +66,9 @@ public class DamageTrackerHelper {
 
         ClientboundCustomPayloadPacket packet = new ClientboundCustomPayloadPacket(payload);
         for (ServerPlayer player : pendingLevel.players()) {
-            player.connection.send(packet);
+            if (clientPayloadSupport.test(player)) {
+                player.connection.send(packet);
+            }
         }
 
         pending = false;

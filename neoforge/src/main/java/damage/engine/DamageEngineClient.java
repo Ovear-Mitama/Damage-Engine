@@ -69,9 +69,16 @@ public class DamageEngineClient {
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.indicator.DamageIndicator::renderWorld);
 
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-            (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) ->
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                    new damage.engine.network.HandshakePayload()));
+            (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
+                net.minecraft.network.Connection connection = event.getConnection();
+                if (connection != null && connection.isConnected()
+                    && net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(
+                        connection, net.minecraft.network.ConnectionProtocol.PLAY,
+                        damage.engine.network.HandshakePayload.TYPE.id())) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new damage.engine.network.HandshakePayload());
+                }
+            });
     }
 
     @SubscribeEvent
