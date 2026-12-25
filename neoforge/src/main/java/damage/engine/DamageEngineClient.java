@@ -77,7 +77,10 @@ public class DamageEngineClient {
             joinCheckTicks = 40;
             damage.engine.client.ClientDowngradeOverlay.reset();
             net.minecraft.network.Connection connection = event.getConnection();
-            if (connection != null && connection.isConnected()) {
+            if (connection != null && connection.isConnected()
+                && net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(
+                    connection, net.minecraft.network.ConnectionProtocol.PLAY,
+                    damage.engine.network.HandshakePayload.TYPE.id())) {
                 connection.send(new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(
                     new damage.engine.network.HandshakePayload()));
             }

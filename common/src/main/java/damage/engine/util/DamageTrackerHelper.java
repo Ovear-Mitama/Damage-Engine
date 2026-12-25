@@ -46,6 +46,8 @@ public class DamageTrackerHelper {
     private static String pendingDamageTypeId = "";
     private static String pendingWeaponId = "";
 
+    public static java.util.function.Predicate<ServerPlayer> clientPayloadSupport = player -> true;
+
     private static Method criticalStrikeCritMethod;
     private static boolean criticalStrikeChecked;
 
@@ -84,7 +86,9 @@ public class DamageTrackerHelper {
 
         ClientboundCustomPayloadPacket packet = new ClientboundCustomPayloadPacket(payload);
         for (ServerPlayer player : pendingLevel.players()) {
-            player.connection.send(packet);
+            if (clientPayloadSupport.test(player)) {
+                player.connection.send(packet);
+            }
         }
 
         pending = false;

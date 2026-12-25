@@ -31,5 +31,8 @@ public class NetworkSetupServer {
             HandshakePayload.STREAM_CODEC,
             (payload, ctx) -> ctx.reply(new HandshakeAckPayload())
         );
+
+        damage.engine.util.DamageTrackerHelper.clientPayloadSupport = player ->
+            player.connection.hasChannel(DamagePayload.TYPE);
     }
 }
