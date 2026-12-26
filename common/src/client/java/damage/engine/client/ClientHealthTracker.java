@@ -58,28 +58,56 @@ public class ClientHealthTracker {
         DamageSessionManager.getInstance().addDamage(damageAmount, false, entity.getId(),
             preferSwitchTarget, killed, distance, unseen, true);
 
-        // Blend indicator position toward crosshair hit point, capped by the configured max distance
+        // Blend indicator position toward crosshair hit point
+        Vec3 pos = DamageEngineClient.blendIndicatorPos(
+            entity.getX(),
+            entity.getY() + entity.getEyeHeight() * 0.6,
+            entity.getZ(),
+            entity.getId()
+        );
+
+        // Add damage indicator using blended position, capped by the configured max distance
         if (client.player != null) {
-            Vec3 pos = DamageEngineClient.blendIndicatorPos(
-                entity.getX(),
-                entity.getY() + entity.getEyeHeight() * 0.6,
-                entity.getZ(),
-                entity.getId()
-            );
             double maxDist = config.globalIndicatorMaxDistance;
             // 黑名单命中(如训练假人)时不再显示自身伤害跳字
             if (!config.isEntityBlocked(entity)
                 && (maxDist <= 0 || pos.distanceToSqr(client.player.position()) <= maxDist * maxDist)) {
+                String weaponId = heldItemId(client);
                 if (config.showDamageIndicator && damageAmount > 0) {
                     DamageIndicator.addIndicator(entity, pos.x, pos.y, pos.z,
-                        damageAmount, false, false);
+                        damageAmount,
+                        false,  // Cannot detect crit in client-only mode
+                        false,
+                        false,
+                        "",
+                        weaponId
+                    );
                 }
 
                 if (config.showKillIndicator && killed) {
                     DamageIndicator.addIndicator(entity, pos.x, pos.y, pos.z,
-                        damageAmount, false, true);
+                        damageAmount,
+                        false,
+                        true,
+                        false,
+                        "",
+                        weaponId
+                    );
                 }
             }
+        }
+    }
+
+    private static String heldItemId(Minecraft client) {
+        if (client.player == null) return "";
+        net.minecraft.world.item.ItemStack stack = client.player.getMainHandItem();
+        if (stack == null || stack.isEmpty()) return "";
+        try {
+            net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem());
+            return key == null ? "" : key.toString();
+        } catch (Exception ignored) {
+            return "";
         }
     }
 

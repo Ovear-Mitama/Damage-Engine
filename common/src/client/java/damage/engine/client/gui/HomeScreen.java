@@ -50,7 +50,7 @@ public class HomeScreen extends Screen {
         int buttonWidth = 100;
         int buttonHeight = 22;
         int buttonSpacing = 8;
-        int totalButtonsWidth = buttonWidth * 2 + buttonSpacing;
+        int totalButtonsWidth = buttonWidth * 3 + buttonSpacing * 2;
 
         // Buttons placed lower on screen
         int buttonY = this.height / 2 + 30;
@@ -65,9 +65,16 @@ public class HomeScreen extends Screen {
             () -> this.minecraft.setScreen(new DamageConfigScreen(this))
         ));
 
-        // Config Management button
         this.addRenderableWidget(new StyledButton(
             this.buttonsLeftX + buttonWidth + buttonSpacing, buttonY,
+            buttonWidth, buttonHeight,
+            Component.translatable("button.damage-engine.appearance"),
+            () -> this.minecraft.setScreen(new AppearanceScreen(this))
+        ));
+
+        // Config Management button
+        this.addRenderableWidget(new StyledButton(
+            this.buttonsLeftX + (buttonWidth + buttonSpacing) * 2, buttonY,
             buttonWidth, buttonHeight,
             Component.translatable("button.damage-engine.config_management"),
             () -> this.minecraft.setScreen(new ProfileManagerScreen(this))
@@ -103,6 +110,7 @@ public class HomeScreen extends Screen {
                         for (int i = 0; i < array.size(); i++) {
                             JsonObject entry = array.get(i).getAsJsonObject();
                             if (!hasLoader(entry, DamageEngineMeta.PLATFORM)) continue;
+                            if (!hasGameVersion(entry, DamageEngineMeta.mcVersion())) continue;
                             if (entry.has("version_number") && !entry.get("version_number").isJsonNull()) {
                                 String v = entry.get("version_number").getAsString();
                                 if (latest == null || compareVersions(v, latest) > 0) {
@@ -133,12 +141,8 @@ public class HomeScreen extends Screen {
     }
 
     private static boolean hasLoader(JsonObject entry, String platform) {
-        // Strict: require explicit loader info - a release that does not declare
-        // its loaders must not be offered to any platform (Fabric/NeoForge versions
-        // share one Modrinth project, so a missing/unknown loader could leak a
-        // cross-platform update suggestion).
         if (!entry.has("loaders") || entry.get("loaders").isJsonNull()) {
-            return false;
+            return true;
         }
         JsonArray loaders = entry.get("loaders").getAsJsonArray();
         for (int i = 0; i < loaders.size(); i++) {
@@ -150,16 +154,29 @@ public class HomeScreen extends Screen {
         return false;
     }
 
+    private static boolean hasGameVersion(JsonObject entry, String gameVersion) {
+        if (!entry.has("game_versions") || entry.get("game_versions").isJsonNull()) {
+            return true;
+        }
+        JsonArray versions = entry.getAsJsonArray("game_versions");
+        for (int i = 0; i < versions.size(); i++) {
+            var el = versions.get(i);
+            if (el.isJsonPrimitive() && gameVersion.equals(el.getAsString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static int compareVersions(String a, String b) {
-        // Strip pre-release/build metadata suffixes (e.g. "1.4.3-fabric", "1.4.3+build5")
-        // so pure version numbers compare numerically
+        if (a == null) a = "";
+        if (b == null) b = "";
         String[] pa = stripSuffix(a).split("\\.");
         String[] pb = stripSuffix(b).split("\\.");
         int n = Math.max(pa.length, pb.length);
         for (int i = 0; i < n; i++) {
             String sa = i < pa.length ? pa[i] : "";
             String sb = i < pb.length ? pb[i] : "";
-            // Missing segments count as 0, so "1.4.3" == "1.4.3.0" and "1.4" == "1.4.0"
             Integer na = sa.isEmpty() ? 0 : parseNumOrNull(sa);
             Integer nb = sb.isEmpty() ? 0 : parseNumOrNull(sb);
             if (na != null && nb != null) {
@@ -173,9 +190,17 @@ public class HomeScreen extends Screen {
     }
 
     private static String stripSuffix(String s) {
-        int idx = s.indexOf('-');
-        if (idx < 0) idx = s.indexOf('+');
-        return idx < 0 ? s : s.substring(0, idx);
+        String value = s.trim();
+        if (value.startsWith("v") || value.startsWith("V")) {
+            value = value.substring(1);
+        }
+        int dash = value.indexOf('-');
+        int plus = value.indexOf('+');
+        int idx;
+        if (dash < 0) idx = plus;
+        else if (plus < 0) idx = dash;
+        else idx = Math.min(dash, plus);
+        return idx < 0 ? value : value.substring(0, idx);
     }
 
     private static Integer parseNumOrNull(String s) {
@@ -196,20 +221,42 @@ public class HomeScreen extends Screen {
         // Title left-aligned to the left edge of the centered button row below
         int titleLeftX = this.buttonsLeftX;
 
-        // Bigger "Damage Engine" title with scale + scan overlay on top
+        // Bigger "Damage Engine" title with a moving highlight sweep (Jade-style logo sheen)
         guiGraphics.pose().pushPose();
         float titleScale = 2.0f;
         guiGraphics.pose().scale(titleScale, titleScale, 1.0f);
         String titleText = Component.translatable("title.damage-engine.home").getString();
-        int scaledX = (int)(titleLeftX / titleScale);
-        int scaledY = (int)(titleY / titleScale);
-        guiGraphics.drawString(this.font, titleText, scaledX, scaledY, 0xFFFFFFFF);
+        float titleXf = titleLeftX / titleScale;
+        float titleYf = titleY / titleScale;
+        long now = System.currentTimeMillis();
+        float cycle = (now % 3000L) / 3000f;
+        float sweep = cycle * (titleText.length() + 8f) - 4f;
+        float cursor = 0f;
+        for (int i = 0; i < titleText.length(); i++) {
+            String ch = String.valueOf(titleText.charAt(i));
+            float d = Math.abs(i + 0.5f - sweep);
+            float glow = Math.max(0f, 1f - d / 2.6f);
+            glow *= glow;
+            int r = Math.round(212 + 43 * glow);
+            int g = Math.round(235 + 20 * glow);
+            int b = Math.round(219 + 36 * glow);
+            int col = 0xFF000000 | (r << 16) | (g << 8) | b;
+            guiGraphics.drawString(this.font, ch, Math.round(titleXf + cursor), Math.round(titleYf), col, false);
+            cursor += this.font.width(ch);
+        }
         guiGraphics.pose().popPose();
 
         // "Developed by mitama" - left aligned below title
         String devText = Component.translatable("text.damage-engine.developed_by").getString();
         int greenColor = 0xFFB5F0C6;
-        guiGraphics.drawString(this.font, devText, titleLeftX, titleY + (int)(this.font.lineHeight * titleScale) + 6, greenColor);
+        int devY = titleY + (int)(this.font.lineHeight * titleScale) + 6;
+        guiGraphics.drawString(this.font, devText, titleLeftX, devY, greenColor);
+
+        java.time.LocalDate today = java.time.LocalDate.now();
+        if (today.getMonthValue() == 1 && today.getDayOfMonth() == 1) {
+            String newYearText = Component.translatable("text.damage-engine.new_year").getString();
+            guiGraphics.drawString(this.font, newYearText, titleLeftX, devY + 11, 0xFFFFD166);
+        }
 
         // Update status text at the bottom of the screen
         if (updateState != UpdateState.IDLE) {

@@ -3,17 +3,18 @@ package damage.engine;
 import damage.engine.hud.session.DamageSessionManager;
 import damage.engine.hud.indicator.DamageIndicator;
 import damage.engine.hud.rating.RatingManager;
+import damage.engine.network.DamagePayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.chat.Component;
 
 import io.netty.buffer.Unpooled;
 
@@ -24,23 +25,23 @@ public class DamageEngineClient implements ClientModInitializer {
     public static KeyMapping configKeyBinding;
     public static KeyMapping toggleHudKeyBinding;
     public static KeyMapping clearDamageKeyBinding;
-    
+
     public static volatile boolean serverHasMod = false;
     public static volatile boolean serverModChecked = false;
     public static int joinCheckTicks = -1;
-    /** Platform-specific handshake sender, called by ClientTickMixin. */
-    public static Runnable handshakeSender = null;
-    
+
     public static final Logger LOGGER = LoggerFactory.getLogger("damage-engine");
 
     @Override
     public void onInitializeClient() {
+        System.setProperty("java.awt.headless", "false");
         configKeyBinding = ClientKeybindings.configKeyBinding;
         toggleHudKeyBinding = ClientKeybindings.toggleHudKeyBinding;
         clearDamageKeyBinding = ClientKeybindings.clearDamageKeyBinding;
         KeyMapping.resetMapping();
 
-        // 客户端命令：/damage_engine clear 清空当前伤害与评分数据
+        anima.api.AnimaApi.onWorldRender(DamageIndicator::renderWorld);
+
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommandManager.literal("damage_engine")
                 .then(ClientCommandManager.literal("clear").executes(ctx -> {
@@ -51,25 +52,19 @@ public class DamageEngineClient implements ClientModInitializer {
                     return 1;
                 }))));
 
-        // Set up handshake sender for multiplayer server mod detection
-        handshakeSender = () -> {
-            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-            ClientPlayNetworking.send(DamageEngine.HANDSHAKE_PACKET_ID, buf);
-        };
-
-        // Capture the game's real view+projection matrices right before entities are
-        // drawn (BEFORE_ENTITIES). The fabric API guarantees matrixStack holds the
-        // camera view matrix at this point, so the damage floats project exactly like
-        // the world. Earlier capture points (e.g. inside renderLevel) grab a stale
-        // modelview which collapses all floats to one screen position.
-        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.BEFORE_ENTITIES.register(ctx -> {
-            org.joml.Matrix4f proj = ctx.projectionMatrix();
-            org.joml.Matrix4f view = new org.joml.Matrix4f(ctx.matrixStack().last().pose());
-            damage.engine.hud.indicator.DamageIndicator.captureMatrices(
-                proj != null ? new org.joml.Matrix4f(proj) : null, view);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (client.getSingleplayerServer() == null
+                && ClientPlayNetworking.canSend(DamageEngine.HANDSHAKE_PACKET_ID)) {
+                ClientPlayNetworking.send(DamageEngine.HANDSHAKE_PACKET_ID, new FriendlyByteBuf(Unpooled.buffer()));
+            }
         });
 
-        // Register S2C damage packet handler
+        ClientPlayNetworking.registerGlobalReceiver(DamageEngine.HANDSHAKE_ACK_PACKET_ID,
+            (client, handler, buf, responseSender) -> {
+                serverHasMod = true;
+                serverModChecked = true;
+            });
+
         ClientPlayNetworking.registerGlobalReceiver(DamageEngine.DAMAGE_PACKET_ID,
             (client, handler, buf, responseSender) -> {
                 int entityId = buf.readVarInt();
@@ -82,113 +77,114 @@ public class DamageEngineClient implements ClientModInitializer {
                 double posZ = buf.readDouble();
                 boolean isProjectile = buf.readBoolean();
                 boolean killed = buf.readBoolean();
+                String damageTypeId = buf.readUtf();
+                String weaponId = buf.readUtf();
+                DamagePayload dp = new DamagePayload(entityId, amount, isCrit, attackerId, debugInfo,
+                    posX, posY, posZ, isProjectile, killed, damageTypeId, weaponId);
 
                 if (!serverHasMod) {
                     serverHasMod = true;
                     serverModChecked = true;
-                    // 服务端确实装了本模组：撤掉可能已显示的降级警告
                     damage.engine.client.ClientDowngradeOverlay.reset();
                 }
 
-                client.execute(() -> {
-                    if (client.level == null || client.player == null) return;
-
-                    DamageEngineConfig config = DamageEngineConfig.getInstance();
-
-                    if (config.debugShowDamageInfo) {
-                        if (debugInfo != null && !debugInfo.isEmpty()) {
-                            client.player.displayClientMessage(
-                                Component.literal("[DE Debug] ").withStyle(s -> s.withColor(TextColor.fromRgb(0xB3EDC4)))
-                                    .append(Component.literal(debugInfo).withStyle(s -> s.withColor(TextColor.fromRgb(0xFFFFFF)))),
-                                false
-                            );
-                        }
-                        client.player.displayClientMessage(
-                            Component.literal("[DE Debug] ").withStyle(s -> s.withColor(TextColor.fromRgb(0xB3EDC4)))
-                                .append(Component.literal("Dmg: " + String.format("%.1f", amount)
-                                + (isCrit ? " Crit" : "") + " | Entity: " + entityId
-                                + " | Projectile: " + (isProjectile ? "Yes" : "No")).withStyle(s -> s.withColor(TextColor.fromRgb(0xFFFFFF)))),
-                            false
-                        );
-                    }
-
-                    boolean isSelfDamage = attackerId == client.player.getId();
-
-                    if (!isSelfDamage && config.showGlobalDamageIndicator) {
-                        // Damage floats on other entities (victim isn't me) follow the "record other players" toggle.
-                        // Only filter when an attacker was actually resolved (attackerId > 0): unresolved
-                        // attackers (e.g. TACZ bullets whose owner can't be resolved) may still be our own damage.
-                        if (attackerId > 0 && entityId != client.player.getId() && !config.recordOtherPlayers) return;
-                        if (attackerId > 0 && client.level != null) {
-                            net.minecraft.world.entity.Entity ae = client.level.getEntity(attackerId);
-                            if (ae instanceof net.minecraft.world.entity.LivingEntity le && le.isInvisible()) {
-                                return;
-                            }
-                        }
-
-                        // 分项设置:玩家使用玩家显示距离,非玩家实体按实体规则(注册名/All);
-                        // 智能隐藏开启时,由视觉(看不见则隐藏)决定
-                        net.minecraft.world.entity.Entity victim = entityId > 0 && client.level != null
-                            ? client.level.getEntity(entityId) : null;
-                        if (damage.engine.client.GlobalDamageFilter.shouldShow(config, client, victim, posX, posY, posZ)) {
-                            if (config.showDamageIndicator && amount > 0) {
-                                Vec3 pos = blendIndicatorPos(posX, posY, posZ, entityId);
-                                DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z, amount, isCrit, false);
-                            }
-                            if (config.showKillIndicator && killed) {
-                                Vec3 pos = blendIndicatorPos(posX, posY, posZ, entityId);
-                                DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z, amount, false, true);
-                            }
-                        }
-                    }
-
-                    if (!isSelfDamage) {
-                        if (config.recordOtherPlayers) {
-                            DamageSessionManager.getInstance().addOtherPlayerDamage(amount, isCrit, attackerId);
-                        }
-                        return;
-                    }
-
-                    boolean preferSwitchTarget = false;
-                    try {
-                        if (client.hitResult instanceof EntityHitResult ehr) {
-                            preferSwitchTarget = ehr.getEntity() != null && ehr.getEntity().getId() == entityId;
-                        }
-                    } catch (Exception ignored) {}
-                    // 远程命中通常超出准心拾取距离，准心命中的不是受害实体；
-                    // 这类伤害直接切换信息面板目标，否则第二箭会一直停留在第一个目标上。
-                    if (isProjectile) {
-                        preferSwitchTarget = true;
-                    }
-
-                    net.minecraft.world.entity.Entity selfVictim = entityId > 0 && client.level != null
-                        ? client.level.getEntity(entityId) : null;
-                    float distance = (selfVictim != null && client.player != null)
-                        ? (float) Math.sqrt(client.player.distanceToSqr(selfVictim)) : 0f;
-                    boolean unseen = killed && selfVictim != null && client.player != null
-                        && damage.engine.hud.rating.CombatContext.isHiddenFromPlayer(selfVictim, client.player);
-
-                    DamageSessionManager.getInstance().addDamage(amount, isCrit, entityId,
-                        preferSwitchTarget, killed, distance, unseen);
-
-                    Vec3 pos = blendIndicatorPos(posX, posY, posZ, entityId);
-                    double maxDist = config.globalIndicatorMaxDistance;
-                    // 黑名单命中(如训练假人)时不再显示自身伤害跳字
-                    if (!config.isEntityBlocked(selfVictim)
-                        && (maxDist <= 0 || pos.distanceToSqr(client.player.position()) <= maxDist * maxDist)) {
-                        if (config.showDamageIndicator && amount > 0) {
-                            DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z, amount, isCrit, false);
-                        }
-                        if (config.showKillIndicator && killed) {
-                            DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z, amount, false, true);
-                        }
-                    }
-                });
+                client.execute(() -> handleDamage(dp));
             });
+    }
+
+    private static void handleDamage(DamagePayload dp) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+
+        DamageEngineConfig config = DamageEngineConfig.getInstance();
+
+        if (config.debugShowDamageInfo) {
+            if (dp.debugInfo() != null && !dp.debugInfo().isEmpty()) {
+                mc.player.displayClientMessage(
+                    Component.literal("[DE Debug] ").withStyle(s -> s.withColor(0xB3EDC4))
+                        .append(Component.literal(dp.debugInfo()).withStyle(s -> s.withColor(0xFFFFFF))),
+                    false
+                );
+            }
+            mc.player.displayClientMessage(
+                Component.literal("[DE Debug] ").withStyle(s -> s.withColor(0xB3EDC4))
+                    .append(Component.literal("伤害: " + String.format("%.1f", dp.amount())
+                    + (dp.isCrit() ? " 暴击" : "") + " | 实体: " + dp.entityId()
+                    + " | 投射物: " + (dp.isProjectile() ? "是" : "否")
+                    + " | 伤害类型: " + (dp.damageTypeId() != null && !dp.damageTypeId().isEmpty() ? dp.damageTypeId() : "-")).withStyle(s -> s.withColor(0xFFFFFF))),
+                false
+            );
+        }
+
+        boolean isSelfDamage = dp.attackerId() == mc.player.getId();
+
+        if (!isSelfDamage && config.showGlobalDamageIndicator) {
+            if (dp.attackerId() > 0 && mc.level != null) {
+                net.minecraft.world.entity.Entity attackerEntity = mc.level.getEntity(dp.attackerId());
+                if (attackerEntity instanceof net.minecraft.world.entity.LivingEntity le && le.isInvisible()) {
+                    return;
+                }
+            }
+
+            net.minecraft.world.entity.Entity victim = dp.entityId() > 0 && mc.level != null
+                ? mc.level.getEntity(dp.entityId()) : null;
+            if (damage.engine.client.GlobalDamageFilter.shouldShow(config, mc, victim, dp.posX(), dp.posY(), dp.posZ())) {
+                if (config.showDamageIndicator && dp.amount() > 0) {
+                    Vec3 pos = blendIndicatorPos(dp.posX(), dp.posY(), dp.posZ(), dp.entityId());
+                    DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z,
+                        dp.amount(), dp.isCrit(), false, false, dp.damageTypeId(), dp.weaponId());
+                }
+                if (config.showKillIndicator && dp.killed()) {
+                    Vec3 pos = blendIndicatorPos(dp.posX(), dp.posY(), dp.posZ(), dp.entityId());
+                    DamageIndicator.addIndicator(victim, pos.x, pos.y, pos.z,
+                        dp.amount(), false, true, false, dp.damageTypeId(), dp.weaponId());
+                }
+            }
+        }
+
+        if (!isSelfDamage) {
+            if (config.recordOtherPlayers) {
+                DamageSessionManager.getInstance().addOtherPlayerDamage(dp.amount(), dp.isCrit(), dp.attackerId());
+            }
+            return;
+        }
+
+        boolean preferSwitchTarget = false;
+        try {
+            if (mc.hitResult instanceof EntityHitResult ehr) {
+                preferSwitchTarget = ehr.getEntity() != null && ehr.getEntity().getId() == dp.entityId();
+            }
+        } catch (Exception ignored) {}
+        if (dp.isProjectile()) {
+            preferSwitchTarget = true;
+        }
+
+        net.minecraft.world.entity.Entity selfVictim = dp.entityId() > 0 && mc.level != null
+            ? mc.level.getEntity(dp.entityId()) : null;
+        float distance = (selfVictim != null && mc.player != null)
+            ? (float) Math.sqrt(mc.player.distanceToSqr(selfVictim)) : 0f;
+        boolean unseen = dp.killed() && selfVictim != null && mc.player != null
+            && damage.engine.hud.rating.CombatContext.isHiddenFromPlayer(selfVictim, mc.player);
+
+        DamageSessionManager.getInstance().addDamage(dp.amount(), dp.isCrit(), dp.entityId(),
+            preferSwitchTarget, dp.killed(), distance, unseen);
+
+        Vec3 pos = blendIndicatorPos(dp.posX(), dp.posY(), dp.posZ(), dp.entityId());
+        double maxDist = config.globalIndicatorMaxDistance;
+        if (!config.isEntityBlocked(selfVictim)
+            && (maxDist <= 0 || pos.distanceToSqr(mc.player.position()) <= maxDist * maxDist)) {
+            if (config.showDamageIndicator && dp.amount() > 0) {
+                DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z,
+                    dp.amount(), dp.isCrit(), false, false, dp.damageTypeId(), dp.weaponId());
+            }
+            if (config.showKillIndicator && dp.killed()) {
+                DamageIndicator.addIndicator(selfVictim, pos.x, pos.y, pos.z,
+                    dp.amount(), false, true, false, dp.damageTypeId(), dp.weaponId());
+            }
+        }
     }
 
     public static Vec3 blendIndicatorPos(double baseX, double baseY, double baseZ, int entityId) {
         return damage.engine.client.IndicatorPos.blend(baseX, baseY, baseZ, entityId);
     }
-    
 }

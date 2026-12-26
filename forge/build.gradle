@@ -16,14 +16,12 @@ base {
     archivesName = mod_id
 }
 
-// 产物命名:damage-engine-<版本号>-<加载器>-<MC版本号>.jar
 tasks.named('jar') {
     archiveFileName = "damage-engine-${mod_version}-Forge-${minecraft_version}.jar"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-// Include common shared sources
 sourceSets {
     main {
         java {
@@ -41,18 +39,9 @@ minecraft {
     runs {
         configureEach {
             workingDirectory project.file('run')
-
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
-
             jvmArg '-Xmx2G'
-
-            // Dev runtime is mapped_official (mojmap). Third-party mod jars (e.g.
-            // TaCZ) ship mixins with mojmap method names + a refmap that maps them
-            // to SRG for the *release* runtime; in dev the refmap wrongly remaps
-            // them to SRG and the injection fails. Disabling the refmap lets the
-            // mojmap names in the mixin annotations match the dev runtime directly.
-            // refMap left at default (no TaCZ at runtime).
 
             mods {
                 "${mod_id}" {
@@ -101,18 +90,42 @@ repositories {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     compileOnly fg.deobf("curse.maven:timeless-and-classics-zero-1028108:${tacz_file_id}")
-    // MmmMmmMmmMmm (dummmmmmy): compile-only target for the optional dummy damage
-    // mixin. Not a runtime dependency - the mixin is skipped when the mod is absent.
-    // Raw jar without fg.deobf: only the class name/primitive shadow fields are used
-    // at compile time, so no SRG remapping is needed.
     compileOnly "maven.modrinth:mmmmmmmmmmmm:1.20-2.0.12-forge"
-    // Run TaCZ from the classpath in dev (deobfuscated, matches the dev mojmap
-    // environment) instead of the raw mods/ jar - the raw release jar's mixins
-    // use SRG names and fail to apply in the forge dev (mapped_official) runtime.
-    // TaCZ not loaded at runtime in dev (compileOnly only).
+
+    def animaJar = file("../../texture-animation-library/forge/build/libs/anima-${anima_version}-Forge-${minecraft_version}.jar")
+    if (!animaJar.exists()) {
+        throw new GradleException("Anima Forge jar 不存在: ${animaJar}\n请先在 texture-animation-library/forge 执行 ./gradlew build")
+    }
+    implementation files("../../texture-animation-library/forge/build/classes/java/main",
+        "../../texture-animation-library/forge/build/resources/main")
+
+    def configlibJar = file("../../Mitama-s-Config-Lib/forge/build/libs/mitama-config-lib-${configlib_version}-Forge-${minecraft_version}.jar")
+    if (!configlibJar.exists()) {
+        throw new GradleException("Mitama's Config Lib Forge jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib/forge 执行 ./gradlew build")
+    }
+    implementation files("../../Mitama-s-Config-Lib/forge/build/classes/java/main",
+        "../../Mitama-s-Config-Lib/forge/build/resources/main")
 }
 
 tasks.withType(ProcessResources).configureEach {
+    def animaProdJar = file("../../texture-animation-library/forge/build/libs/anima-${anima_version}-Forge-${minecraft_version}.jar")
+    if (!animaProdJar.exists()) {
+        throw new GradleException("Anima Forge jar 不存在: ${animaProdJar}\n请先在 texture-animation-library/forge 执行 ./gradlew build")
+    }
+    from(animaProdJar) {
+        into 'META-INF/jarjar'
+        rename { "anima-${anima_version}.jar" }
+    }
+
+    def configlibProdJar = file("../../Mitama-s-Config-Lib/forge/build/libs/mitama-config-lib-${configlib_version}-Forge-${minecraft_version}.jar")
+    if (!configlibProdJar.exists()) {
+        throw new GradleException("Mitama's Config Lib Forge jar 不存在: ${configlibProdJar}\n请先在 Mitama-s-Config-Lib/forge 执行 ./gradlew build")
+    }
+    from(configlibProdJar) {
+        into 'META-INF/jarjar'
+        rename { "mitama-config-lib-${configlib_version}.jar" }
+    }
+
     var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
@@ -122,10 +135,15 @@ tasks.withType(ProcessResources).configureEach {
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            anima_version          : anima_version,
+            configlib_version      : configlib_version,
     ]
     inputs.properties replaceProperties
 
     filesMatching(['META-INF/mods.toml']) {
+        expand replaceProperties
+    }
+    filesMatching(['META-INF/jarjar/metadata.json']) {
         expand replaceProperties
     }
 }

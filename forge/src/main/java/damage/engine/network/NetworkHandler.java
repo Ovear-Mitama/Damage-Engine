@@ -25,45 +25,39 @@ public class NetworkHandler {
 
     private static int packetId = 0;
 
-    /**
-     * 客户端伤害包处理器。仅由客户端侧的 {@code DamageEngineClient} 注入；
-     * 服务端保持为 null，从而保证本类（服务端也会加载）不引用任何客户端类。
-     */
     public static Consumer<DamagePayload> clientPacketHandler = null;
+    public static Runnable clientAckHandler = null;
 
     public static void init() {
-        // S2C: Damage packet
         CHANNEL.registerMessage(packetId++, DamagePacket.class, DamagePacket::encode, DamagePacket::decode, DamagePacket::handle);
-
-        // C2S: Handshake packet
         CHANNEL.registerMessage(packetId++, HandshakePacket.class, HandshakePacket::encode, HandshakePacket::decode, HandshakePacket::handle);
+        CHANNEL.registerMessage(packetId++, HandshakeAckPacket.class, HandshakeAckPacket::encode, HandshakeAckPacket::decode, HandshakeAckPacket::handle);
 
-        // Register the damage broadcaster
         DamageTrackerHelper.setBroadcaster(NetworkHandler::broadcastDamage);
     }
 
     public static void broadcastDamage(DamagePayload payload, ServerLevel level) {
         DamagePacket packet = new DamagePacket(payload);
         for (ServerPlayer player : level.players()) {
-            CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+            if (CHANNEL.isRemotePresent(player.connection.connection)) {
+                CHANNEL.sendTo(packet, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+            }
         }
     }
 
-    /** 发送握手包到服务端。仅客户端调用，由 {@link ClientPacketHandler} 转发。 */
     public static void sendHandshake() {
         CHANNEL.sendToServer(new HandshakePacket());
     }
 
-    // --- S2C Damage Packet Wrapper ---
+    public static boolean isRemotePresent(net.minecraft.network.Connection connection) {
+        return connection != null && CHANNEL.isRemotePresent(connection);
+    }
+
     public static class DamagePacket {
         private final DamagePayload payload;
 
         public DamagePacket(DamagePayload payload) {
             this.payload = payload;
-        }
-
-        public DamagePayload getPayload() {
-            return payload;
         }
 
         public static void encode(DamagePacket msg, FriendlyByteBuf buf) {
@@ -77,6 +71,8 @@ public class NetworkHandler {
             buf.writeDouble(msg.payload.posZ());
             buf.writeBoolean(msg.payload.isProjectile());
             buf.writeBoolean(msg.payload.killed());
+            buf.writeUtf(msg.payload.damageTypeId() != null ? msg.payload.damageTypeId() : "");
+            buf.writeUtf(msg.payload.weaponId() != null ? msg.payload.weaponId() : "");
         }
 
         public static DamagePacket decode(FriendlyByteBuf buf) {
@@ -84,25 +80,23 @@ public class NetworkHandler {
                 buf.readVarInt(), buf.readFloat(), buf.readBoolean(),
                 buf.readVarInt(), buf.readUtf(),
                 buf.readDouble(), buf.readDouble(), buf.readDouble(),
-                buf.readBoolean(), buf.readBoolean()
+                buf.readBoolean(), buf.readBoolean(),
+                buf.readUtf(), buf.readUtf()
             );
             return new DamagePacket(payload);
         }
 
         public static void handle(DamagePacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
-                // 该包只发给客户端；处理器由客户端在构造时注入，
-                // 服务端为 null，因此不会触发任何客户端类的加载。
                 Consumer<DamagePayload> handler = clientPacketHandler;
                 if (handler != null) {
-                    handler.accept(msg.getPayload());
+                    handler.accept(msg.payload);
                 }
             });
             ctx.get().setPacketHandled(true);
         }
     }
 
-    // --- C2S Handshake Packet Wrapper ---
     public static class HandshakePacket {
         public HandshakePacket() {}
 
@@ -114,8 +108,30 @@ public class NetworkHandler {
 
         public static void handle(HandshakePacket msg, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
-                // The presence of a handler means the server has the mod installed.
-                // No action needed on server side - the client detects this via the handshake response.
+                ServerPlayer sender = ctx.get().getSender();
+                if (sender != null && CHANNEL.isRemotePresent(sender.connection.connection)) {
+                    CHANNEL.sendTo(new HandshakeAckPacket(), sender.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+                }
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static class HandshakeAckPacket {
+        public HandshakeAckPacket() {}
+
+        public static void encode(HandshakeAckPacket msg, FriendlyByteBuf buf) {}
+
+        public static HandshakeAckPacket decode(FriendlyByteBuf buf) {
+            return new HandshakeAckPacket();
+        }
+
+        public static void handle(HandshakeAckPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                Runnable handler = clientAckHandler;
+                if (handler != null) {
+                    handler.run();
+                }
             });
             ctx.get().setPacketHandled(true);
         }

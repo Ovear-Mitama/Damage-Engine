@@ -13,9 +13,9 @@ import net.minecraft.world.phys.Vec3;
  * Client-only fallback for MmmMmmMmmMmm (dummmmmmy) target dummies.
  *
  * <p>Dummies recharge their health before the value is synced to the client, so the
- * health-diff based client-only tracker never observes any damage on them. The dummy
- * mod itself broadcasts a damage-number message to clients; we hook that message and
- * feed the normal indicator/session pipeline.</p>
+ * health-diff based client-only tracker ({@code ClientHealthMonitor}) never observes
+ * any damage on them. The dummy mod itself broadcasts a damage-number message to
+ * clients; we hook that message and feed the normal indicator/session pipeline.</p>
  *
  * <p>Only active when the server does NOT have Damage Engine installed, otherwise
  * the server payload already covers the same hit.</p>
@@ -48,7 +48,15 @@ public final class DummyDamageCompat {
 
             Vec3 pos = DamageEngineClient.blendIndicatorPos(
                 dummy.getX(), dummy.getY() + dummy.getEyeHeight() * 0.6, dummy.getZ(), entityId);
-            DamageIndicator.addIndicator(dummy, pos.x, pos.y, pos.z, amount, crit, false);
+            String weaponId = "";
+            net.minecraft.world.item.ItemStack stack = client.player.getMainHandItem();
+            if (stack != null && !stack.isEmpty()) {
+                net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .getKey(stack.getItem());
+                if (key != null) weaponId = key.toString();
+            }
+            DamageIndicator.addIndicator(dummy, pos.x, pos.y, pos.z, amount, crit, false,
+                false, "", weaponId);
         });
     }
 }

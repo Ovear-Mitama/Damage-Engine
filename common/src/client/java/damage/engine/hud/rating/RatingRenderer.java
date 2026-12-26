@@ -531,8 +531,7 @@ public final class RatingRenderer {
                 throw new Exception("Failed to read native image");
             }
 
-            ResourceLocation id = new ResourceLocation(
-                "damage-engine", "rating_" + imagePath);
+            ResourceLocation id = new ResourceLocation("damage-engine", "rating_" + imagePath);
             client.getTextureManager().register(id, new DynamicTexture(image));
             RatingTexture texture = new RatingTexture(id, image.getWidth(), image.getHeight());
             TEXTURES.put(imagePath, texture);

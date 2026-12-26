@@ -38,11 +38,21 @@
 		}
 	],
 	"depends": {
-		"fabricloader": ">=0.15.0",
+		"fabricloader": ">=0.15.11",
 		"fabric-api": "*",
-		"minecraft": ">=1.20 <1.20.2",
-		"java": ">=17"
+		"minecraft": "~1.20.1",
+		"java": ">=17",
+		"anima": ">=${anima_version}",
+		"mitama-config-lib": ">=${configlib_version}"
 	},
+	"jars": [
+		{
+			"file": "META-INF/jars/anima-${anima_version}.jar"
+		},
+		{
+			"file": "META-INF/jars/mitama-config-lib-${configlib_version}.jar"
+		}
+	],
 	"suggests": {
 		"modmenu": ">=7.2.0"
 	}

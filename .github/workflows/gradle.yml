@@ -14,7 +14,14 @@ jobs:
       contents: read
 
     steps:
-    - uses: actions/checkout@v4
+    - name: Checkout Damage-Engine
+      uses: actions/checkout@v4
+
+    - name: Checkout Anima library
+      run: git clone --depth 1 --branch 1.20.1 https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library
+
+    - name: Checkout Config Lib
+      run: git clone --depth 1 --branch 1.20.1 https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib
 
     - name: Set up JDK 17
       id: jdk17
@@ -32,10 +39,28 @@ jobs:
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@af1da67850ed9a4cedd57bfd976089dd991e2582 # v4.0.0
 
-    - name: Build with Gradle Wrapper
+    - name: Build Anima library
+      run: |
+        chmod +x ../texture-animation-library/gradlew
+        cd ../texture-animation-library
+        ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME" -Porg.gradle.java.installations.paths="${{ steps.jdk17.outputs.path }}"
+        ./gradlew -p forge build -Dorg.gradle.java.home="${{ steps.jdk17.outputs.path }}"
+
+    - name: Build Config Lib
+      run: |
+        chmod +x ../Mitama-s-Config-Lib/gradlew
+        cd ../Mitama-s-Config-Lib
+        ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME" -Porg.gradle.java.installations.paths="${{ steps.jdk17.outputs.path }}"
+        ./gradlew -p forge build -Dorg.gradle.java.home="${{ steps.jdk17.outputs.path }}"
+
+    - name: Build Fabric with Gradle Wrapper
       run: |
         chmod +x gradlew
         ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME" -Porg.gradle.java.installations.paths="${{ steps.jdk17.outputs.path }}"
+
+    - name: Build Forge with Gradle Wrapper
+      run: |
+        ./gradlew -p forge build -Dorg.gradle.java.home="${{ steps.jdk17.outputs.path }}"
 
   dependency-submission:
 
@@ -44,7 +69,14 @@ jobs:
       contents: write
 
     steps:
-    - uses: actions/checkout@v4
+    - name: Checkout Damage-Engine
+      uses: actions/checkout@v4
+
+    - name: Checkout Anima library
+      run: git clone --depth 1 --branch 1.20.1 https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library
+
+    - name: Checkout Config Lib
+      run: git clone --depth 1 --branch 1.20.1 https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib
 
     - name: Set up JDK 17
       id: jdk17
@@ -58,6 +90,18 @@ jobs:
       with:
         java-version: '21'
         distribution: 'temurin'
+
+    - name: Build Anima library
+      run: |
+        chmod +x ../texture-animation-library/gradlew
+        cd ../texture-animation-library
+        ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME" -Porg.gradle.java.installations.paths="${{ steps.jdk17.outputs.path }}"
+
+    - name: Build Config Lib
+      run: |
+        chmod +x ../Mitama-s-Config-Lib/gradlew
+        cd ../Mitama-s-Config-Lib
+        ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME" -Porg.gradle.java.installations.paths="${{ steps.jdk17.outputs.path }}"
 
     - name: Generate and submit dependency graph
       uses: gradle/actions/dependency-submission@af1da67850ed9a4cedd57bfd976089dd991e2582 # v4.0.0

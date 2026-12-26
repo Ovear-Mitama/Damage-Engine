@@ -14,10 +14,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * entity's health each tick, then feeds the client-side damage tracker (which
  * spawns damage floats when the server does NOT have Damage Engine installed).
  *
- * <p>Driven by {@code LivingEntityClientMixin} on Fabric and by the Forge
- * {@code LivingTickEvent} on Forge (Forge 1.20.1 cannot mix into LivingEntity -
- * it is loaded too early), so the per-entity state lives in a static map instead
- * of {@code @Unique} mixin fields.</p>
+ * <p>Driven by {@code LivingEntityClientMixin} on both loaders, with per-entity
+ * state kept in a static map so the same logic stays usable outside the mixin if
+ * needed.</p>
  */
 public final class ClientHealthMonitor {
     // Per-entity state: [lastHealth, lastAbsorption, lastDamageTimeMs, initialized]

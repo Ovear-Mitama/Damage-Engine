@@ -10,8 +10,6 @@ base {
 	archivesName = project.archives_base_name
 }
 
-// 产物命名:damage-engine-<版本号>-<加载器>-<MC版本号>.jar
-// Fabric 与 Quilt 共用同一份产物,故统一标为 Fabric
 tasks.named('remapJar') {
 	archiveFileName = "${project.archives_base_name}-${project.mod_version}-Fabric-${project.minecraft_version}.jar"
 }
@@ -50,7 +48,6 @@ loom {
     }
 }
 
-// Include common shared sources
 sourceSets {
     main {
         java {
@@ -65,39 +62,63 @@ sourceSets {
 }
 
 dependencies {
-    // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-    // Fabric API (required for networking)
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    // ModMenu (optional, for config screen integration)
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     modLocalRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
 
-    // TaCZ: Refabricated - Fabric port of Timeless and Classics Zero (compileOnly, optional at runtime)
-    // Synced with Forge-side TACZ 1.1.8-hotfix. Compile-only: TACZ is NOT loaded in
-    // the dev runtime (jar-in-jar deps are not unpacked on the dev classpath and the
-    // dependency chain is heavy). Headshot->crit compatibility activates only when the
-    // player has TaCZ installed in their own game.
     modCompileOnly "curse.maven:tacz-refabricated-1334246:${project.tacz_refabricated_file_id}"
 
-    // MmmMmmMmmMmm (dummmmmmy): compile-only target for the optional dummy damage
-    // mixin. Runtime-only opt-in - no dependency is declared, and the mixin is
-    // skipped entirely when the dummy mod is not installed.
-    // Compiled against the raw Modrinth jar (plain compileOnly, not modCompileOnly):
-    // Loom rejects the jar because it was built with a newer Loom. Only the class
-    // name/primitive shadow fields are used at compile time, so no remap is needed.
     compileOnly "maven.modrinth:mmmmmmmmmmmm:1.20-2.0.12-fabric"
+
+    def animaJar = file("../texture-animation-library/build/devlibs/anima-${anima_version}-dev.jar")
+    if (!animaJar.exists()) {
+        throw new GradleException("Anima dev jar 不存在: ${animaJar}\n请先在 texture-animation-library 执行 ./gradlew build")
+    }
+    modImplementation files(animaJar)
+
+    def configlibJar = file("../Mitama-s-Config-Lib/build/devlibs/mitama-config-lib-${configlib_version}-dev.jar")
+    if (!configlibJar.exists()) {
+        throw new GradleException("Mitama's Config Lib dev jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib 执行 ./gradlew build")
+    }
+    modImplementation files(configlibJar)
+}
+
+tasks.named('jar') {
+    def animaProdJar = file("../texture-animation-library/build/libs/anima-${anima_version}-Fabric-${project.minecraft_version}.jar")
+    if (!animaProdJar.exists()) {
+        throw new GradleException("Anima 正式 jar 不存在: ${animaProdJar}\n请先在 texture-animation-library 执行 ./gradlew build")
+    }
+    def animaNestedName = "anima-${anima_version}.jar"
+    from(animaProdJar) {
+        into 'META-INF/jars'
+        rename { animaNestedName }
+    }
+
+    def configlibProdJar = file("../Mitama-s-Config-Lib/build/libs/mitama-config-lib-${configlib_version}-Fabric-${project.minecraft_version}.jar")
+    if (!configlibProdJar.exists()) {
+        throw new GradleException("Mitama's Config Lib 正式 jar 不存在: ${configlibProdJar}\n请先在 Mitama-s-Config-Lib 执行 ./gradlew build")
+    }
+    def configlibNestedName = "mitama-config-lib-${configlib_version}.jar"
+    from(configlibProdJar) {
+        into 'META-INF/jars'
+        rename { configlibNestedName }
+    }
 }
 
 processResources {
 	inputs.property "version", project.version
+	inputs.property "anima_version", project.anima_version
+	inputs.property "configlib_version", project.configlib_version
 
 	filesMatching("fabric.mod.json") {
-		expand "version": inputs.properties.version
+		expand "version": inputs.properties.version,
+		       "anima_version": inputs.properties.anima_version,
+		       "configlib_version": inputs.properties.configlib_version
 	}
 }
 
@@ -105,7 +126,6 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.release = 17
 }
 
-// MC 1.20.1 / LWJGL 3.3.1 must run on Java 17 (JDK 21 crashes runClient with "Unsupported JNI version")
 tasks.named('runClient', JavaExec) {
     javaLauncher = javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(17)
@@ -133,7 +153,6 @@ jar {
 	}
 }
 
-// configure the maven publication
 publishing {
 	publications {
 		create("mavenJava", MavenPublication) {
@@ -143,6 +162,5 @@ publishing {
 	}
 
 	repositories {
-		// Add repositories to publish to here.
 	}
 }

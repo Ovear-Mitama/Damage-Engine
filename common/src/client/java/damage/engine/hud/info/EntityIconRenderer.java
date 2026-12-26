@@ -15,10 +15,9 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.WaterAnimal;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -42,6 +41,9 @@ import java.util.Map;
  * 这样幼年生物(幼年变换发生在 {@code renderToBuffer} 内部)、幻翼等
  * "模型尺寸与碰撞箱差异较大"的情况都能正确取景。
  * <p>
+ * 模型几何按"渲染器实际施加的总缩放"换算(见 {@link #renderScale}):
+ * 史莱姆 / 岩浆怪这类体积会改变模型大小的生物,不会因为体积变大就撑爆头像框。
+ * <p>
  * 关键点:几何范围按<b>初始(未动画)姿态</b>测量并按实体类型缓存,
  * 否则走路时四肢摆动会让取景尺寸逐帧变化,头像就会跟着一胀一缩地抖动。
  */
@@ -50,6 +52,7 @@ public final class EntityIconRenderer {
 
     /** 原版 GUI 深度:实体画在 z=50(比面板背景 z=0 更靠近观察者,因此覆盖在面板之上)。 */
     private static final double GUI_Z = 50.0;
+
     /**
      * 换算基准:多少格高度对应"刚好填满头像槽"。
      * <p>
@@ -67,9 +70,6 @@ public final class EntityIconRenderer {
 
     /** 模型几何缓存(按实体类型 + 是否幼年);几何是静态的,缓存后取景比例不随行走摆动而抖动。 */
     private static final Map<CacheKey, float[]> MODEL_CACHE = new HashMap<>();
-
-    /** 诊断用:上次打印取景信息的实体 id(避免刷屏) */
-    private static int lastLogId = -1;
 
     private EntityIconRenderer() {
     }
@@ -89,6 +89,11 @@ public final class EntityIconRenderer {
      */
     public static void render(GuiGraphics guiGraphics, LivingEntity entity, int x, int y, int size,
                               float alpha, boolean followRotation, int customAngle) {
+        render(guiGraphics, entity, x, y, size, 0f, 0f, alpha, followRotation, customAngle);
+    }
+
+    public static void render(GuiGraphics guiGraphics, LivingEntity entity, int x, int y, int size,
+                              float subPixelX, float subPixelY, float alpha, boolean followRotation, int customAngle) {
         if (guiGraphics == null || entity == null || alpha <= 0.01f) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
@@ -128,13 +133,10 @@ public final class EntityIconRenderer {
 
             // 真实体型:1 格 = 头像槽边长 / 1.8(玩家身高)。实体多大就画多大,
             // 不再按"填满头像槽"反推缩放,也不对模型缩放做归一化或上限限制
-            // (史莱姆/岩浆怪这类按大小属性放大的生物,放大由渲染器自己施加)。
+            // (史莱姆/岩浆怪这类按体积放大的生物,放大由渲染器自己施加)。
             float scale = size / PLAYER_HEIGHT_BLOCKS;
-            // 渲染器内部施加的体型缩放:它连同模型一起缩放,居中基准必须按它换算,
-            // 否则个体越大越往上飘。取不到按 1 处理。
-            float bodyScale = rendererBodyScale(entity);
             // 用模型真实几何做垂直居中(比碰撞箱中心更贴合实际绘制范围)
-            float[] bounds = computeModelBounds(entity, savedBodyRot + yawOffset, bodyScale);
+            float[] bounds = computeModelBounds(entity, savedBodyRot + yawOffset);
             float focusX;
             float focusY;
             if (bounds != null) {
@@ -148,32 +150,20 @@ public final class EntityIconRenderer {
                 focusY = height * 0.5f;
             }
 
-            if (entity.getId() != lastLogId) {
-                lastLogId = entity.getId();
-                LOGGER.info("[DE] icon: 取景 id={} 类型={} yaw={} 模型={} 碰撞箱高={} 体型缩放={} 每格像素={}",
-                    entity.getId(), entity.getType().getDescription().getString(),
-                    String.format("%.1f", savedBodyRot + yawOffset),
-                    bounds == null ? "无(退化)"
-                        : String.format("center=(%.3f,%.3f)", bounds[0], bounds[1]),
-                    String.format("%.3f", entity.getBbHeight()),
-                    String.format("%.2f", bodyScale),
-                    String.format("%.2f", scale));
-            }
-
             // 与原版一致:基础角度为绕 Z 轴 180°,配合 z 轴负缩放修正朝向
             Quaternionf angle = new Quaternionf().rotateZ((float) Math.PI);
 
             PoseStack pose = guiGraphics.pose();
             pose.pushPose();
-            pose.translate(x + size / 2.0f, y + size / 2.0f, GUI_Z);
+            pose.translate(x + size / 2.0f + subPixelX, y + size / 2.0f + subPixelY, GUI_Z);
             pose.scale(scale, scale, -scale);
             pose.translate(focusX, focusY, 0.0f);
             pose.mulPose(angle);
 
             Lighting.setupForEntityInInventory();
-            // 覆盖相机朝向:1.20.1 的 renderFlame 直接把它当作公告板旋转(mulPose)。
-            // 不能传 pose 的逆——那是绕 Z 轴 180°,会把火焰面片翻到背面(被面剔除)导致完全不显示;
-            // 这里改传一个合法的 Y 轴 180°:水平旋转不歪斜,且让面片朝向 GUI 观察者。
+            // 覆盖相机朝向:火焰等公告板元素只取该四元数的 Y 轴分量(Mth.rotationAroundAxis)。
+            // 不能传 pose 的逆——那是绕 Z 轴 180°,Y 分量为 0,归一化后会得到 NaN,
+            // 火焰顶点全变 NaN 从而完全不显示。这里改传一个合法的 Y 轴 180°:非退化,且朝向观察者。
             dispatcher.overrideCameraOrientation(new Quaternionf().rotateY((float) Math.PI));
 
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
@@ -211,9 +201,8 @@ public final class EntityIconRenderer {
      * @return {centerX, centerY, extent},单位:块,位于实体本地空间(脚底约 y=0、+Y 向上);
      *         无法取到几何时返回 null
      * @param renderedBodyRot 渲染时使用的身体朝向,用于把模型内的偏移一起旋转
-     * @param bodyScale 渲染器实际施加的体型缩放(史莱姆/岩浆怪按大小属性放大等)
      */
-    private static float[] computeModelBounds(LivingEntity entity, float renderedBodyRot, float bodyScale) {
+    private static float[] computeModelBounds(LivingEntity entity, float renderedBodyRot) {
         float[] raw = rawBounds(entity);
         if (raw == null) return null;
 
@@ -223,41 +212,43 @@ public final class EntityIconRenderer {
         float extent = raw[3];
 
         // 模型渲染空间 -> 实体本地空间:
-        // 原版 LivingEntityRenderer 依次执行 scale(-1,-1,1) / scale(entityScale) / translate(0,-1.501,0)
+        // 原版 LivingEntityRenderer 依次执行 scale(-1,-1,1) / scale(总缩放) / translate(0,-1.501,0)
         // / 按身体朝向绕 Y 旋转,PoseStack 后置相乘,因此点先被旋转、再平移、最后缩放:
         //   x' = -s * xr,  y' = 1.501 * s - s * y,  z' = s * zr
-        // s 必须取渲染器实际的体型缩放:居中基准要跟着一起放大,否则个体越大越往上飘。
-        float s = Math.max(bodyScale, 0.01f);
+        // 总缩放 s 同时乘在几何和那 1.501 的位移上(平移先施加到顶点、缩放后施加),所以取景尺寸
+        // extent 也必须一起乘 s:否则"渲染器按体积放大"的生物(史莱姆 / 岩浆怪)会按放大倍数撑爆头像
+        // (体积 4 的史莱姆被放大 4 倍,这就是之前史莱姆过大的原因)。
+        float s = renderScale(entity);
         float rotDeg = 180.0f - renderedBodyRot;
         Vector3f rotated = new Vector3f(px, py, pz)
             .rotate(new Quaternionf().rotateY((float) Math.toRadians(rotDeg)));
         float cx = -s * rotated.x();
         float cy = 1.501f * s - s * rotated.y();
         float cz = s * rotated.z();
-        return new float[]{cx, cy, cz, extent};
+        return new float[]{cx, cy, cz, extent * s};
     }
 
     /**
-     * 读出渲染器内部施加的体型缩放。
+     * 渲染管线对模型施加的总缩放 = 实体自身缩放 × 渲染器的额外缩放。
      * <p>
-     * 史莱姆/岩浆怪这类"同一个实体按大小属性放大"的缩放是在 {@code LivingEntityRenderer#scale} 里做的,
-     * 既不在碰撞箱里、也不改变模型几何各自的比例。这里给它一个空 {@link PoseStack} 当探针,从结果矩阵
-     * 里读出缩放值,用于换算垂直居中基准。取不到就按 1 处理。
+     * 渲染器的额外缩放(史莱姆 / 岩浆怪按体积、幻翼按体型……)发生在
+     * {@link LivingEntityRenderer#scale} 里,不在 {@link ModelPart} 树上,量取模型几何时拿不到,
+     * 但它同样作用在包围箱上,可用"当前包围箱 ÷ 类型基准包围箱"反推:
+     * {@code LivingEntity#getDimensions} 的实现是 {@code getDefaultDimensions(pose).scale(getScale())},
+     * 而史莱姆等又把基准包围箱按体积放大,所以这个比值就是总缩放(史莱姆 = 体积,含 SCALE 属性的 = 属性值)。
+     * <p>
+     * 取 {@code max(getScale, 包围箱比值)} 且不低于 1:趴下、睡觉、幼年等姿态会让包围箱变小,
+     * 那并不代表渲染器把模型缩小了,跟着缩小取景只会让头像忽大忽小,所以这里只放大、不缩小。
      */
-    private static float rendererBodyScale(LivingEntity entity) {
+    private static float renderScale(LivingEntity entity) {
+        float selfScale = Math.max(entity.getScale(), 0.01f);
         try {
-            EntityRenderer<?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
-            if (!(renderer instanceof LivingEntityRenderer<?, ?> living)) return 1.0f;
-            java.lang.reflect.Method m = LivingEntityRenderer.class
-                .getDeclaredMethod("scale", LivingEntity.class, PoseStack.class, float.class);
-            m.setAccessible(true);
-            PoseStack probe = new PoseStack();
-            m.invoke(living, entity, probe, 1.0f);
-            Vector3f scale = probe.last().pose().getScale(new Vector3f());
-            float s = Math.abs(scale.y());
-            return s > 0.001f ? s : 1.0f;
+            EntityDimensions base = entity.getType().getDimensions();
+            float ratioH = entity.getBbHeight() / Math.max(base.height, 0.01f);
+            float ratioW = entity.getBbWidth() / Math.max(base.width, 0.01f);
+            return Math.max(selfScale, Math.max(ratioH, ratioW));
         } catch (Throwable t) {
-            return 1.0f;
+            return selfScale; // 取不到类型基准尺寸时退回实体自身缩放
         }
     }
 

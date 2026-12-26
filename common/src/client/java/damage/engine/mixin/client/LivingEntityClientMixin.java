@@ -11,8 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Client-side mixin that monitors LivingEntity health changes.
  * Runs on every tick for living entities in the client world.
  * Only feeds data to ClientHealthTracker when in client-only mode.
- * Per-entity state lives in {@link ClientHealthMonitor} so the same logic can be
- * driven by Forge's LivingTickEvent (Forge 1.20.1 cannot mix into LivingEntity).
+ * Per-entity state lives in {@link ClientHealthMonitor}.
  */
 @Mixin(LivingEntity.class)
 public class LivingEntityClientMixin {

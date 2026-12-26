@@ -2,7 +2,7 @@ package damage.engine.client.gui;
 
 import damage.engine.DamageEngineConfig;
 import damage.engine.hud.DamageHud;
-import damage.engine.client.gui.config.StyledButton;
+import mitama.configlib.client.gui.*;
 import damage.engine.hud.session.DamageSessionManager;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-public class HudEditorScreen extends Screen {
+public class HudEditorScreen extends Screen implements ClickSoundHost {
     private final Screen parent;
     private final DamageEngineConfig config;
     private final DamageHud damageHud;
@@ -80,7 +80,7 @@ public class HudEditorScreen extends Screen {
         
         redoBtn = new StyledButton(btnX + 40 + spacing, btnY, 40, 20, Component.translatable("hud.editor.redo"), this::redo);
             
-        resetBtn = new StyledButton(btnX + 40 + spacing + 40 + spacing, btnY, 40, 20, Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFFC887E & 0xFFFFFF))), this::handleResetClick);
+        resetBtn = new StyledButton(btnX + 40 + spacing + 40 + spacing, btnY, 40, 20, Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(0xFFFC887E)), this::handleResetClick);
             
         this.addRenderableWidget(undoBtn);
         this.addRenderableWidget(redoBtn);
@@ -92,13 +92,13 @@ public class HudEditorScreen extends Screen {
     private void handleResetClick() {
         if (resetButtonState == 0) {
             resetButtonState = 1;
-            resetBtn.setMessage(Component.translatable("gui.confirm").append("?").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFFC887E & 0xFFFFFF))));
+            resetBtn.setMessage(Component.translatable("gui.confirm").append("?").withStyle(s -> s.withColor(0xFFFC887E)));
             resetButtonActionTime = System.currentTimeMillis();
         } else if (resetButtonState == 1) {
             resetButtonState = 2;
             resetButtonActionTime = System.currentTimeMillis();
             resetAllModules();
-            resetBtn.setMessage(Component.translatable("text.damage-engine.reset_done").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFB5F0C6 & 0xFFFFFF))));
+            resetBtn.setMessage(Component.translatable("text.damage-engine.reset_done").withStyle(s -> s.withColor(0xFFB5F0C6)));
         }
     }
     
@@ -109,12 +109,12 @@ public class HudEditorScreen extends Screen {
         if (resetButtonState == 2) {
             if (System.currentTimeMillis() - resetButtonActionTime > 3000) {
                 resetButtonState = 0;
-                resetBtn.setMessage(Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFFC887E & 0xFFFFFF))));
+                resetBtn.setMessage(Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(0xFFFC887E)));
             }
         } else if (resetButtonState == 1) {
              if (System.currentTimeMillis() - resetButtonActionTime > 5000) {
                  resetButtonState = 0;
-                 resetBtn.setMessage(Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFFC887E & 0xFFFFFF))));
+                 resetBtn.setMessage(Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(0xFFFC887E)));
              }
         }
     }

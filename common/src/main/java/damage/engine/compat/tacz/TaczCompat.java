@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 /**
  * TACZ (Timeless and Classics Zero) compatibility helper.
  * Uses reflection since TACZ is a compileOnly dependency and must work on both
- * Forge and Fabric without hard class references.
+ * NeoForge and Fabric without hard class references.
  */
 public class TaczCompat {
 

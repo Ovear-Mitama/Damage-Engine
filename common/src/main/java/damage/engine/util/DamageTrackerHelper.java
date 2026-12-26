@@ -2,7 +2,9 @@ package damage.engine.util;
 
 import damage.engine.DamageEngineConfig;
 import damage.engine.network.DamagePayload;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -22,33 +24,7 @@ public class DamageTrackerHelper {
 
     public record Snapshot(float prevHealth, float prevAbsorption, boolean wasCrit,
                            int attackerId, double srcX, double srcY, double srcZ, boolean isProjectile,
-                           float sourceAmount) {
-        /**
-         * Returns a copy with a new sourceAmount. Used by Epic Fight compat: Epic Fight
-         * recalculates the damage amount at NORMAL priority in LivingHurtEvent (armor
-         * penetration, damage modifiers, etc.), so the final amount captured at LOWEST
-         * is used as the fallback display value for entities that accept the hit but
-         * do not lose health (e.g. test dummies intercepting setHealth).
-         */
-        public Snapshot withSourceAmount(float newAmount) {
-            return new Snapshot(prevHealth, prevAbsorption, wasCrit, attackerId,
-                srcX, srcY, srcZ, isProjectile, newAmount);
-        }
-    }
-
-    /**
-     * Functional interface for sending damage payloads. Each platform (Forge/Fabric) provides its own implementation.
-     */
-    @FunctionalInterface
-    public interface DamageBroadcaster {
-        void broadcast(DamagePayload payload, ServerLevel level);
-    }
-
-    private static DamageBroadcaster broadcaster = null;
-
-    public static void setBroadcaster(DamageBroadcaster b) {
-        broadcaster = b;
-    }
+                           float sourceAmount, String damageTypeId, String weaponId) {}
 
     // ---- Pending-damage merge (TACZ fires hurt() twice per hit: armor + non-armor
     // ---- sources). Same tick + same direct source + same target => merge into one
@@ -65,23 +41,41 @@ public class DamageTrackerHelper {
     private static String pendingDebug = "";
     private static double pendingX, pendingY, pendingZ;
     private static boolean pendingProjectile = false;
+    private static String pendingDamageTypeId = "";
+    private static String pendingWeaponId = "";
+
+    @FunctionalInterface
+    public interface Broadcaster {
+        void broadcast(DamagePayload payload, ServerLevel level);
+    }
+
+    private static Broadcaster broadcaster;
+
+    public static void setBroadcaster(Broadcaster b) {
+        broadcaster = b;
+    }
 
     /**
      * Flushes the pending (merged) damage payload if any. Called from platform
      * server-tick hooks so the last hit of a session is never lost.
      */
     public static void flushPendingDamage() {
-        if (!pending || broadcaster == null || pendingLevel == null) return;
-        // TaCZ headshot: the conditional mixin marks the victim when TaCZ
-        // constructs ServerMessageGunHurt (right after hurt(), before the tick-end
-        // flush). Consume the mark here so the crit flag rides this exact payload.
+        if (!pending || pendingLevel == null) return;
+        // TaCZ headshot: the Fabric event hook (EntityHurtByGunEvent.PRE) marks
+        // the victim just before hurt(); we consume it here at the tick-end flush
+        // so the crit flag travels inside this exact payload.
         if (damage.engine.compat.tacz.TaczServerHeadshotTracker.consumeHeadshot(pendingTarget)) {
             pendingCrit = true;
         }
         DamagePayload payload = new DamagePayload(pendingTarget, pendingDamage, pendingCrit,
             pendingAttackerId, pendingDebug,
-            pendingX, pendingY, pendingZ, pendingProjectile, pendingKilled);
-        broadcaster.broadcast(payload, pendingLevel);
+            pendingX, pendingY, pendingZ, pendingProjectile, pendingKilled,
+            pendingDamageTypeId, pendingWeaponId);
+
+        if (broadcaster != null) {
+            broadcaster.broadcast(payload, pendingLevel);
+        }
+
         pending = false;
         pendingLevel = null;
     }
@@ -188,7 +182,32 @@ public class DamageTrackerHelper {
             srcZ = self.getZ();
         }
 
-        return new Snapshot(prevHealth, prevAbsorption, wasCrit, attackerId, srcX, srcY, srcZ, isProjectile, amount);
+        String damageTypeId = "";
+        try {
+            java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType>> key =
+                source.typeHolder().unwrapKey();
+            if (key.isPresent()) {
+                damageTypeId = key.get().location().toString();
+            } else {
+                damageTypeId = source.type().msgId();
+            }
+        } catch (Exception ignored) {
+        }
+
+        String weaponId = "";
+        if (attacker instanceof LivingEntity livingAttacker) {
+            net.minecraft.world.item.ItemStack held = livingAttacker.getMainHandItem();
+            if (held != null && !held.isEmpty()) {
+                try {
+                    net.minecraft.resources.ResourceLocation itemKey = BuiltInRegistries.ITEM.getKey(held.getItem());
+                    if (itemKey != null) weaponId = itemKey.toString();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        return new Snapshot(prevHealth, prevAbsorption, wasCrit, attackerId, srcX, srcY, srcZ, isProjectile,
+            amount, damageTypeId, weaponId);
     }
 
     /**
@@ -201,6 +220,8 @@ public class DamageTrackerHelper {
 
     /**
      * @param effectiveDamage 结算后的最终伤害（护甲/附魔/药水/减伤均已扣完，但未被剩余生命截断）。
+     *                        NeoForge 传入 LivingDamageEvent.Post#getNewDamage()；
+     *                        Fabric mixin 路径没有该事件，保持传 hurt() 的入伤以维持旧行为。
      */
     public static void broadcastPostDamage(LivingEntity self, DamageSource source, Snapshot snap, Logger logger,
                                            boolean hurtAccepted, float effectiveDamage) {
@@ -218,16 +239,22 @@ public class DamageTrackerHelper {
             actualDamage = effectiveDamage;
         }
 
+        // 原版会把伤害截断到目标剩余生命,所以满血打死一只 20 血的怪永远只显示 20。
+        // 开启"伤害溢出显示"后改用结算后的最终伤害：不能用 hurt() 的原始入伤，
+        // 否则护甲/附魔/药水/韧性等减伤尚未生效，显示值会虚高。
+        if (actualDamage > 0f && DamageEngineConfig.getInstance().showDamageOverflow) {
+            actualDamage = Math.max(effectiveDamage, actualDamage);
+        }
+
         // Crit is determined server-side (melee crit). TaCZ headshots are consumed
-        // in flushPendingDamage() - TaCZ marks them when it constructs
-        // ServerMessageGunHurt (after hurt(), before the tick-end flush), so the
-        // mark is available exactly when we send our payload.
+        // in flushPendingDamage() - the Fabric event hook marks them right before
+        // hurt() (EntityHurtByGunEvent.PRE), and we consume at the tick-end flush.
         boolean crit = snap.wasCrit;
 
         String debugInfo = "";
         if (DamageEngineConfig.getInstance().debugMode) {
-            String attackerName = source != null ? source.type().msgId() : "unknown";
-            if (snap.attackerId != 0 && self.level() instanceof ServerLevel serverWorld) {
+            String attackerName = source.type().msgId();
+            if (snap.attackerId != -1 && self.level() instanceof ServerLevel serverWorld) {
                 Entity attacker = serverWorld.getEntity(snap.attackerId);
                 if (attacker != null) {
                     attackerName = attacker.getName().getString();
@@ -240,23 +267,17 @@ public class DamageTrackerHelper {
 
         boolean killed = (!self.isAlive() || self.getHealth() <= 0f) && snap.prevHealth > 0f;
 
-        // 原版会把伤害截断到目标剩余生命,所以满血打死一只 20 血的怪永远只显示 20。
-        // 开启"伤害溢出显示"后改用结算后的最终伤害，避免护甲/附魔/药水等减伤尚未
-        // 生效时显示虚高的原始入伤。
-        if ((actualDamage > 0 || killed) && DamageEngineConfig.getInstance().showDamageOverflow) {
-            actualDamage = Math.max(effectiveDamage, actualDamage);
-        }
-
-        if ((actualDamage > 0 || killed) && broadcaster != null && self.level() instanceof ServerLevel sw) {
+        if ((actualDamage > 0 || killed) && self.level() instanceof ServerLevel sw) {
             int tick = (int) sw.getGameTime();
-            int directId = source != null && source.getDirectEntity() != null ? source.getDirectEntity().getId() : -1;
+            int directId = source.getDirectEntity() != null ? source.getDirectEntity().getId() : -1;
             int targetId = self.getId();
 
-            // Same tick + same direct source + same target: this is the second (or
-            // later) hurt() of the same hit (TACZ armor/non-armor double-hit).
+            // Same tick + same level + same direct source + same target: this is the
+            // second (or later) hurt() of the same hit (TACZ armor/non-armor double-hit).
             // Merge the damage into the pending payload instead of broadcasting
-            // duplicates.
-            if (pending && pendingTick == tick && pendingTarget == targetId && pendingDirect == directId) {
+            // duplicates. pendingLevel identity guards against cross-dimension id reuse.
+            if (pending && pendingTick == tick && pendingLevel == sw
+                && pendingTarget == targetId && pendingDirect == directId) {
                 pendingDamage += actualDamage;
                 pendingCrit |= crit;
                 pendingKilled |= killed;
@@ -279,6 +300,8 @@ public class DamageTrackerHelper {
             pendingY = snap.srcY;
             pendingZ = snap.srcZ;
             pendingProjectile = snap.isProjectile;
+            pendingDamageTypeId = snap.damageTypeId;
+            pendingWeaponId = snap.weaponId;
         }
     }
 

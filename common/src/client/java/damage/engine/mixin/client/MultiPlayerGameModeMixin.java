@@ -18,8 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * MultiPlayerGameMode#attack} is the CLIENT-side entry point that runs every
  * time the local player swings at an entity (both in singleplayer and on a
  * remote server), so it reliably marks the target as recently attacked.
- * (1.20.1 / 1.21.x {@code MultiPlayerGameMode.attack} returns void ->
- * {@link CallbackInfo}.)</p>
+ * (1.21.x {@code MultiPlayerGameMode.attack} returns void -> {@link CallbackInfo}.)</p>
  */
 @Mixin(MultiPlayerGameMode.class)
 public class MultiPlayerGameModeMixin {

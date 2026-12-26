@@ -1,10 +1,7 @@
 package damage.engine.client.gui;
 
 import damage.engine.DamageEngineConfig;
-import damage.engine.client.gui.config.OptionEntry;
-import damage.engine.client.gui.config.OptionListWidget;
-import damage.engine.client.gui.config.PlainTextButton;
-import damage.engine.client.gui.config.StyledButton;
+import mitama.configlib.client.gui.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -60,7 +57,7 @@ public class BonusConfigScreen extends Screen {
             Component.translatable("text.damage-engine.search"));
         searchBox.setBordered(false);
         searchBox.setMaxLength(50);
-        searchBox.setHint(Component.translatable("text.damage-engine.search").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFF808080 & 0xFFFFFF))));
+        searchBox.setHint(Component.translatable("text.damage-engine.search").withStyle(s -> s.withColor(0xFF808080)));
         searchBox.setValue(searchQuery);
         searchBox.setResponder(text -> {
             searchQuery = text == null ? "" : text.trim();
@@ -71,7 +68,7 @@ public class BonusConfigScreen extends Screen {
         buildEntries();
 
         this.addRenderableWidget(new StyledButton(this.width - 90, footerY + 5, 80, 20,
-            Component.translatable("gui.done").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFB7F3C8 & 0xFFFFFF))), this::close));
+            Component.translatable("gui.done").withStyle(s -> s.withColor(0xFFB7F3C8)), this::close));
     }
 
     private void buildEntries() {
@@ -186,7 +183,7 @@ public class BonusConfigScreen extends Screen {
             if (tip != null) {
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(0f, 0f, 400f);
-                damage.engine.client.gui.config.ConfigTooltips.draw(
+                ConfigTooltips.draw(
                     guiGraphics, this.font, tip, mouseX, mouseY, this.width, this.height);
                 guiGraphics.pose().popPose();
             }
@@ -309,10 +306,10 @@ public class BonusConfigScreen extends Screen {
         BonusRuleEntry(DamageEngineConfig.BonusRule rule, Runnable onReset, Runnable onDelete) {
             this.rule = rule;
             this.nameField = createField(displayName(rule), 64, value -> rule.name = value);
-            this.nameField.setHint(Component.translatable("text.damage-engine.bonus_name").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFF808080 & 0xFFFFFF))));
+            this.nameField.setHint(Component.translatable("text.damage-engine.bonus_name").withStyle(s -> s.withColor(0xFF808080)));
             this.expressionField = createField(rule.expression == null ? "" : rule.expression, 200,
                 value -> rule.expression = value);
-            this.expressionField.setHint(Component.translatable("text.damage-engine.bonus_expression").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFF808080 & 0xFFFFFF))));
+            this.expressionField.setHint(Component.translatable("text.damage-engine.bonus_expression").withStyle(s -> s.withColor(0xFF808080)));
 
             final StyledButton[] ref = new StyledButton[1];
             ref[0] = new StyledButton(0, 0, BUTTON_W, 20, enabledLabel(rule.enabled), () -> {
@@ -339,7 +336,7 @@ public class BonusConfigScreen extends Screen {
             this.resetButton = resetRef[0];
             this.deleteButton = rule.builtin ? null
                 : new StyledButton(0, 0, BUTTON_W, 20,
-                    Component.translatable("button.damage-engine.delete").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFFC887E & 0xFFFFFF))), onDelete);
+                    Component.translatable("button.damage-engine.delete").withStyle(s -> s.withColor(0xFFFC887E)), onDelete);
         }
 
         private static EditBox createField(String value, int maxLength, java.util.function.Consumer<String> responder) {
@@ -354,19 +351,19 @@ public class BonusConfigScreen extends Screen {
         }
         private static Component enabledLabel(boolean enabled) {
             return Component.translatable(enabled ? "options.on" : "options.off")
-                .withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(enabled ? 0xFFB5F0C6 : 0xFFFC887E & 0xFFFFFF)));
+                .withStyle(s -> s.withColor(enabled ? 0xFFB5F0C6 : 0xFFFC887E));
         }
 
         private static Component resetLabel() {
-            return Component.translatable("gui.reset").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFFC887E & 0xFFFFFF)));
+            return Component.translatable("gui.reset").withStyle(s -> s.withColor(0xFFFC887E));
         }
 
         private static Component confirmLabel() {
-            return Component.translatable("gui.confirm").append("?").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFFC887E & 0xFFFFFF)));
+            return Component.translatable("gui.confirm").append("?").withStyle(s -> s.withColor(0xFFFC887E));
         }
 
         private static Component doneLabel() {
-            return Component.translatable("text.damage-engine.reset_done").withStyle(s -> s.withColor(net.minecraft.network.chat.TextColor.fromRgb(0xFFB5F0C6 & 0xFFFFFF)));
+            return Component.translatable("text.damage-engine.reset_done").withStyle(s -> s.withColor(0xFFB5F0C6));
         }
 
         private void syncFromRule() {
@@ -399,6 +396,7 @@ public class BonusConfigScreen extends Screen {
             nameField.setX(x + 4);
             nameField.setY(y + 7);
             nameField.setWidth(NAME_BOX_W - 8);
+            nameField.height = 12;
             nameField.render(g, mx, my, dt);
 
             int exprX = x + EXPR_X;
@@ -406,6 +404,7 @@ public class BonusConfigScreen extends Screen {
             expressionField.setX(exprX + 4);
             expressionField.setY(y + 7);
             expressionField.setWidth(exprWidth - 8);
+            expressionField.height = 12;
             expressionField.render(g, mx, my, dt);
 
             enabledButton.setX(custom ? leftX : middleX);
