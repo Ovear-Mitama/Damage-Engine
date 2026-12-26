@@ -59,3 +59,10 @@ clientOnly=true
     versionRange="[1.0.0,)"
     ordering="NONE"
     side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="konkrete"
+    type="required"
+    versionRange="[1.9.9,)"
+    ordering="NONE"
+    side="CLIENT"
