@@ -84,18 +84,6 @@ public class DamageHud {
     private boolean infoIsPlayer = false;
     private ResourceLocation infoPlayerSkin = null;
     private ResourceLocation infoPrevPlayerSkin = null;
-    private String infoPrevName = "";
-    private boolean infoPrevIsPlayer = false;
-    private float infoPrevHealth = 0f;
-    private float infoPrevMaxHealth = 1f;
-    private float infoPrevAbsorption = 0f;
-    private int infoPrevArmor = 0;
-    private LivingEntity infoPrevAvatarEntity = null;
-    private float infoPrevAvatarFactor = 0f;
-    private float infoPrevAvatarAlpha = 0f;
-    private boolean infoPrevHasSnapshot = false;
-    private boolean infoSwitchGhost = false;
-    private float infoEntityAvatarGlobalAlpha = -1f;
     private float infoHealth = 0f;
     private float infoMaxHealth = 1f;
     private float infoAbsorption = 0f;
@@ -262,7 +250,7 @@ public class DamageHud {
                 if (config.showInfo && infoAlpha > 0.01f) {
                     float a = infoAlpha;
                     renderModule(guiGraphics, config.infoConfig, client, a, () -> {
-                        renderInfoWithSwitch(guiGraphics, session, a, client);
+                        renderInfo(guiGraphics, session, false, a, client);
                     });
                 }
             });
@@ -1038,16 +1026,6 @@ public class DamageHud {
                     infoPrevHealRatio = infoHealRatio;
                     infoPrevDamageTailActive = infoDamageTailActive;
                     infoPrevPlayerSkin = infoPlayerSkin;
-                    infoPrevName = infoName;
-                    infoPrevIsPlayer = infoIsPlayer;
-                    infoPrevHealth = infoHealth;
-                    infoPrevMaxHealth = infoMaxHealth;
-                    infoPrevAbsorption = infoAbsorption;
-                    infoPrevArmor = infoArmor;
-                    infoPrevAvatarEntity = infoAvatarEntity;
-                    infoPrevAvatarFactor = infoAvatarFactor;
-                    infoPrevAvatarAlpha = infoAvatarAlpha;
-                    infoPrevHasSnapshot = infoHasSnapshot;
                     infoSwitching = true;
                     infoSwitchStartMs = now;
                 }
@@ -1201,118 +1179,6 @@ public class DamageHud {
             }
         }
         return null;
-    }
-
-    private void renderInfoWithSwitch(GuiGraphics guiGraphics, DamageSessionManager session, float globalAlpha, Minecraft client) {
-        updateHudTime();
-        if (!infoSwitching || !infoPrevHasSnapshot
-            || DamageEngineConfig.getInstance().reduceAnimations) {
-            infoSwitching = false;
-            renderInfo(guiGraphics, session, false, globalAlpha, client);
-            return;
-        }
-        float t = Mth.clamp((hudTimeMs - infoSwitchStartMs) / (float) INFO_SWITCH_MS, 0f, 1f);
-        if (t >= 1f) {
-            infoSwitching = false;
-            infoPrevPlayerSkin = null;
-            renderInfo(guiGraphics, session, false, globalAlpha, client);
-            return;
-        }
-        float ease = t * t * (3f - 2f * t);
-
-        long sLayoutLastUpdateMs = infoLayoutLastUpdateMs;
-        LivingEntity sAvatarEntity = infoAvatarEntity;
-        float sAvatarFactor = infoAvatarFactor;
-        float sAvatarAlpha = infoAvatarAlpha;
-        float sSmoothRatio = infoSmoothRatio;
-        float sLagRatio = infoLagRatio;
-        float sHealRatio = infoHealRatio;
-        boolean sLagHold = infoLagHold;
-        boolean sHealHold = infoHealHold;
-        boolean sDamageTailActive = infoDamageTailActive;
-        boolean sDamageTailPending = infoDamageTailPending;
-        long sHealthLastUpdateMs = infoHealthLastUpdateMs;
-        float sBoundsMinX = infoBoundsMinX;
-        float sBoundsMinY = infoBoundsMinY;
-        float sBoundsMaxX = infoBoundsMaxX;
-        float sBoundsMaxY = infoBoundsMaxY;
-        String sName = infoName;
-        boolean sIsPlayer = infoIsPlayer;
-        ResourceLocation sSkin = infoPlayerSkin;
-        float sHealth = infoHealth;
-        float sMaxHealth = infoMaxHealth;
-        float sAbsorption = infoAbsorption;
-        int sArmor = infoArmor;
-        boolean sHasSnapshot = infoHasSnapshot;
-
-        try {
-            if (ease < 0.995f) {
-                infoSwitchGhost = true;
-                infoName = infoPrevName;
-                infoIsPlayer = infoPrevIsPlayer;
-                infoPlayerSkin = infoPrevPlayerSkin;
-                infoHealth = infoPrevHealth;
-                infoMaxHealth = infoPrevMaxHealth;
-                infoAbsorption = infoPrevAbsorption;
-                infoArmor = infoPrevArmor;
-                infoAvatarEntity = infoPrevAvatarEntity;
-                infoAvatarFactor = infoPrevAvatarFactor;
-                infoAvatarAlpha = infoPrevAvatarAlpha;
-                infoSmoothRatio = infoPrevSmoothRatio;
-                infoLagRatio = infoPrevLagRatio;
-                infoHealRatio = infoPrevHealRatio;
-                infoLagHold = false;
-                infoHealHold = false;
-                infoDamageTailActive = infoPrevDamageTailActive;
-                infoDamageTailPending = false;
-                infoHealthLastUpdateMs = 0;
-                infoHasSnapshot = true;
-                infoFading = false;
-                infoAlpha = 1f;
-                infoDeathDrain = false;
-                infoSwitching = false;
-                renderInfo(guiGraphics, session, false, globalAlpha * (1f - ease), client);
-            }
-        } finally {
-            infoLayoutLastUpdateMs = sLayoutLastUpdateMs;
-            infoAvatarEntity = sAvatarEntity;
-            infoAvatarFactor = sAvatarFactor;
-            infoAvatarAlpha = sAvatarAlpha;
-            infoSmoothRatio = sSmoothRatio;
-            infoLagRatio = sLagRatio;
-            infoHealRatio = sHealRatio;
-            infoLagHold = sLagHold;
-            infoHealHold = sHealHold;
-            infoDamageTailActive = sDamageTailActive;
-            infoDamageTailPending = sDamageTailPending;
-            infoHealthLastUpdateMs = sHealthLastUpdateMs;
-            infoBoundsMinX = sBoundsMinX;
-            infoBoundsMinY = sBoundsMinY;
-            infoBoundsMaxX = sBoundsMaxX;
-            infoBoundsMaxY = sBoundsMaxY;
-            infoName = sName;
-            infoIsPlayer = sIsPlayer;
-            infoPlayerSkin = sSkin;
-            infoHealth = sHealth;
-            infoMaxHealth = sMaxHealth;
-            infoAbsorption = sAbsorption;
-            infoArmor = sArmor;
-            infoHasSnapshot = sHasSnapshot;
-            infoFading = false;
-            infoAlpha = 1f;
-            infoDeathDrain = false;
-            infoSwitching = false;
-            infoSwitchGhost = false;
-        }
-        if (ease > 0.005f) {
-            infoEntityAvatarGlobalAlpha = globalAlpha;
-            try {
-                renderInfo(guiGraphics, session, false, globalAlpha * ease, client);
-            } finally {
-                infoEntityAvatarGlobalAlpha = -1f;
-            }
-        }
-        infoSwitching = true;
     }
 
     public void renderInfo(GuiGraphics guiGraphics, DamageSessionManager session, boolean isPreview, float globalAlpha, Minecraft client) {
@@ -1549,7 +1415,7 @@ public class DamageHud {
                     }
                     guiGraphics.pose().popPose();
                 });
-            } else if (!infoSwitchGhost && infoAvatarEntity != null && entityRenderEnabled
+            } else if (infoAvatarEntity != null && entityRenderEnabled
                 && !isEntityRenderBlocked(infoAvatarEntity)
                 && infoAvatarEntity.level() == client.level) {
                 float desiredX = moduleScreenX + avatarDrawX * moduleScreenScaleX;
@@ -1561,8 +1427,7 @@ public class DamageHud {
                 int slotSize = Math.round(avatarSize * Math.min(moduleScreenScaleX, moduleScreenScaleY)
                     * DamageEngineConfig.getInstance().infoAvatar.width);
                 if (slotSize > 0) {
-                    float fade = infoAvatarAlpha * (infoEntityAvatarGlobalAlpha >= 0f
-                        ? infoEntityAvatarGlobalAlpha : globalAlpha);
+                    float fade = infoAvatarAlpha * globalAlpha;
                     boolean followRotation = "follow".equals(DamageEngineConfig.getInstance().entityRenderRotation);
                     int rotationAngle = DamageEngineConfig.getInstance().entityRenderRotationAngle;
                     guiGraphics.flush();
