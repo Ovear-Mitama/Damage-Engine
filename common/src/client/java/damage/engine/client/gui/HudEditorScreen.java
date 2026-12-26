@@ -66,7 +66,7 @@ public class HudEditorScreen extends Screen {
 
     public void playClickSound() {
         try {
-             net.minecraft.client.resources.sounds.SimpleSoundInstance sound = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 1.0F);
+             net.minecraft.client.resources.sounds.SimpleSoundInstance sound = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F);
 
              Minecraft.getInstance().getSoundManager().play(sound);
         } catch (Exception e) {

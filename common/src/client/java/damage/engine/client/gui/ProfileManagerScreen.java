@@ -74,7 +74,7 @@ public class ProfileManagerScreen extends Screen {
                 selectedProfile = name;
                 minecraft.getSoundManager().play(
                     net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 1.0F));
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
                 buildEntries();
             }));
         }

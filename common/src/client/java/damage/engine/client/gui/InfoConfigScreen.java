@@ -703,7 +703,7 @@ public class InfoConfigScreen extends Screen {
         try {
             this.minecraft.getSoundManager().play(
                 net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                    net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 1.0F));
+                    net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
         } catch (Exception ignored) {
         }
     }
