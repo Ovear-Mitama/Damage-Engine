@@ -49,6 +49,33 @@ jobs:
         chmod +x gradlew
         ./gradlew build
 
+    - name: Build Anima NeoForge library
+      run: |
+        chmod +x ../texture-animation-library/neoforge/gradlew
+        cd ../texture-animation-library/neoforge
+        ./gradlew build
+
+    - name: Build Config Lib NeoForge
+      run: |
+        chmod +x ../Mitama-s-Config-Lib/neoforge/gradlew
+        cd ../Mitama-s-Config-Lib/neoforge
+        ./gradlew build
+
+    - name: Build NeoForge with Gradle Wrapper
+      run: |
+        chmod +x neoforge/gradlew
+        cd neoforge
+        ./gradlew build
+
+    - name: Upload mod artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: damage-engine-1.21.1-artifacts
+        path: |
+          build/libs/damage-engine-*-Fabric-*.jar
+          neoforge/build/libs/damage-engine-*-NeoForge-*.jar
+        if-no-files-found: error
+
   dependency-submission:
 
     runs-on: ubuntu-latest
