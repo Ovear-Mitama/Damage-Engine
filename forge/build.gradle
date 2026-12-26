@@ -16,8 +16,40 @@ base {
     archivesName = mod_id
 }
 
-tasks.named('jar') {
+tasks.named('jar', Jar) {
     archiveFileName = "damage-engine-${mod_version}-Forge-${minecraft_version}.jar"
+
+    def animaProdJar = file("../../texture-animation-library/forge/build/libs/anima-${anima_version}-Forge-${minecraft_version}.jar")
+    if (!animaProdJar.exists()) {
+        throw new GradleException("Anima Forge jar 不存在: ${animaProdJar}\n请先在 texture-animation-library/forge 执行 ./gradlew build")
+    }
+    from(animaProdJar) {
+        into 'META-INF/jarjar'
+        rename { "anima-${anima_version}.jar" }
+    }
+
+    def configlibProdJar = file("../../Mitama-s-Config-Lib/forge/build/libs/mitama-config-lib-${configlib_version}-Forge-${minecraft_version}.jar")
+    if (!configlibProdJar.exists()) {
+        throw new GradleException("Mitama's Config Lib Forge jar 不存在: ${configlibProdJar}\n请先在 Mitama-s-Config-Lib/forge 执行 ./gradlew build")
+    }
+    from(configlibProdJar) {
+        into 'META-INF/jarjar'
+        rename { "mitama-config-lib-${configlib_version}.jar" }
+    }
+
+    from('src/main/resources/META-INF/jarjar/metadata.json') {
+        into 'META-INF/jarjar'
+        expand([anima_version: anima_version, configlib_version: configlib_version])
+    }
+}
+
+// ForgeGradle 6 的 reobfJar（RenameJarInPlace）会把 build/libs 的 jar 原地
+// 重映射为 SRG 正式 jar。Forge 运行时使用 SRG 名，若只跑 jar 任务而不 reobf，
+// 产物仍是 mojmap 开发版，加载即 NoSuchMethodError。故让 jar 完成后立即 reobf。
+// 注意：内嵌的 Anima/ConfigLib jar 取自各自 build/libs，须先在其 forge 目录
+// 执行 build 使其成为 SRG 版，本任务再 reobf DE 自身类。
+tasks.named('jar') {
+    finalizedBy 'reobfJar'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -42,6 +74,14 @@ minecraft {
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
             jvmArg '-Xmx2G'
+            environment 'MOD_CLASSES', [
+                    "damageengine%%${sourceSets.main.output.resourcesDir}",
+                    "damageengine%%${sourceSets.main.output.classesDirs.singleFile}",
+                    "anima%%${file('../../texture-animation-library/forge/build/resources/main')}",
+                    "anima%%${file('../../texture-animation-library/forge/build/classes/java/main')}",
+                    "mitama_configlib%%${file('../../Mitama-s-Config-Lib/forge/build/resources/main')}",
+                    "mitama_configlib%%${file('../../Mitama-s-Config-Lib/forge/build/classes/java/main')}"
+            ].join(File.pathSeparator)
 
             mods {
                 "${mod_id}" {
@@ -108,23 +148,7 @@ dependencies {
 }
 
 tasks.withType(ProcessResources).configureEach {
-    def animaProdJar = file("../../texture-animation-library/forge/build/libs/anima-${anima_version}-Forge-${minecraft_version}.jar")
-    if (!animaProdJar.exists()) {
-        throw new GradleException("Anima Forge jar 不存在: ${animaProdJar}\n请先在 texture-animation-library/forge 执行 ./gradlew build")
-    }
-    from(animaProdJar) {
-        into 'META-INF/jarjar'
-        rename { "anima-${anima_version}.jar" }
-    }
-
-    def configlibProdJar = file("../../Mitama-s-Config-Lib/forge/build/libs/mitama-config-lib-${configlib_version}-Forge-${minecraft_version}.jar")
-    if (!configlibProdJar.exists()) {
-        throw new GradleException("Mitama's Config Lib Forge jar 不存在: ${configlibProdJar}\n请先在 Mitama-s-Config-Lib/forge 执行 ./gradlew build")
-    }
-    from(configlibProdJar) {
-        into 'META-INF/jarjar'
-        rename { "mitama-config-lib-${configlib_version}.jar" }
-    }
+    exclude 'META-INF/jarjar/metadata.json'
 
     var replaceProperties = [
             minecraft_version      : minecraft_version,
@@ -141,9 +165,6 @@ tasks.withType(ProcessResources).configureEach {
     inputs.properties replaceProperties
 
     filesMatching(['META-INF/mods.toml']) {
-        expand replaceProperties
-    }
-    filesMatching(['META-INF/jarjar/metadata.json']) {
         expand replaceProperties
     }
 }

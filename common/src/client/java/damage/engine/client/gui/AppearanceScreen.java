@@ -111,7 +111,7 @@ public class AppearanceScreen extends DamageConfigScreen {
         addOption(new ButtonActionEntry("option.damage-engine.animationEditor", "button.damage-engine.open", () -> {
             playClickSound();
             Minecraft mc = Minecraft.getInstance();
-            if (!AnimaApi.isConfigWorld() && mc.level == null) {
+            if (!AnimaApi.isConfigWorld()) {
                 mc.setScreen(new ConfigWorldNeededScreen(this));
                 return;
             }

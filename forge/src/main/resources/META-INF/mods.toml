@@ -43,3 +43,10 @@ Display damage info on the UI.
     versionRange="[1.0.0,)"
     ordering="NONE"
     side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="konkrete"
+    mandatory=true
+    versionRange="[1.8.0,)"
+    ordering="NONE"
+    side="CLIENT"

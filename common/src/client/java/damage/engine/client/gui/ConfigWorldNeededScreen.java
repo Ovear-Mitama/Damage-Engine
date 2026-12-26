@@ -38,7 +38,12 @@ public class ConfigWorldNeededScreen extends Screen {
         // Confirm (right) — enter the dedicated preview world
         this.addRenderableWidget(new StyledButton(centerX + 5, buttonY, 100, 20,
             Component.translatable("button.damage-engine.enter_config_world").withStyle(s -> s.withColor(0xFFB7F3C8)),
-            () -> AnimaApi.enterConfigWorld(settingsScreen)));
+            () -> {
+                if (mcl.level != null) {
+                    mcl.clearLevel(new net.minecraft.client.gui.screens.TitleScreen());
+                }
+                AnimaApi.enterConfigWorld(settingsScreen);
+            }));
     }
 
     @Override

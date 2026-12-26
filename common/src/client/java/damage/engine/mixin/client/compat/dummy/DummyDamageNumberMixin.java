@@ -3,6 +3,7 @@ package damage.engine.mixin.client.compat.dummy;
 import damage.engine.compat.dummy.DummyDamageCompat;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 检测到伤害。目标类用字符串指定,没装假人模组时该 mixin 不会被应用;
  * 注入非致命且配置 {@code required: false},假人模组改了内部结构也只是失效,不会崩游戏。
  */
+@Pseudo
 @Mixin(targets = "net.mehvahdjukaar.dummmmmmy.network.ClientBoundDamageNumberMessage", remap = false)
 public abstract class DummyDamageNumberMixin {
 

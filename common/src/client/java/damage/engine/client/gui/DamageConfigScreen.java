@@ -2,6 +2,7 @@ package damage.engine.client.gui;
 
 import com.google.gson.GsonBuilder;
 import damage.engine.ClientKeybindings;
+import damage.engine.DamageEngineClient;
 import damage.engine.DamageEngineConfig;
 import damage.engine.hud.DamageHud;
 import mitama.configlib.client.gui.*;
@@ -121,6 +122,15 @@ public class DamageConfigScreen extends ConfigScreen {
 
     @Override
     protected void renderFooterOverlay(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
+        int footerY = this.height - 35;
+        if (DamageEngineClient.serverModChecked && !DamageEngineClient.serverHasMod) {
+            String[] lines = Component.translatable("text.damage-engine.client_mode_hint").getString().split("\n");
+            int hintX = 5;
+            int hintY = footerY - 30;
+            for (int i = 0; i < lines.length; i++) {
+                guiGraphics.drawString(this.font, Component.literal(lines[i]).withStyle(s -> s.withColor(0xFFFC887E)), hintX, hintY + i * 12, 0xFFFC887E);
+            }
+        }
         if (config.previewEnabled) {
             new DamageHud().renderPreview(guiGraphics, 30, this.height - 30);
         }
@@ -138,8 +148,7 @@ public class DamageConfigScreen extends ConfigScreen {
     }
 
     static HexColorEntry colorEntry(String key, int initial, Consumer<Integer> onChange) {
-        return new HexColorEntry(Component.translatable(key), initial,
-            Component.translatable("title.damage-engine.color_picker"), onChange);
+        return new HexColorEntry(key, initial, onChange);
     }
 
     private void initGeneralTab() {
@@ -389,16 +398,13 @@ public class DamageConfigScreen extends ConfigScreen {
             if (btn == 0 && swatchSize > 0
                 && mx >= swatchX && mx <= swatchX + swatchSize
                 && my >= swatchY && my <= swatchY + swatchSize) {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
-                Screen screen = mc.screen;
-                if (screen != null) {
-                    mc.setScreen(new ColorPickerScreen(screen,
-                        Component.translatable("title.damage-engine.color_picker"), currentColor, c -> {
+                if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                    s.playClickSound();
+                    s.openColorPicker(swatchX, swatchY, currentColor, c -> {
                         currentColor = c | 0xFF000000;
                         dt.color = currentColor;
                         colField.setValue(String.format("%06X", currentColor & 0xFFFFFF));
-                    }));
+                    });
                 }
                 return true;
             }
@@ -647,17 +653,14 @@ public class DamageConfigScreen extends ConfigScreen {
             if (btn == 0 && swatchSize > 0
                 && mx >= swatchX && mx <= swatchX + swatchSize
                 && my >= swatchY && my <= swatchY + swatchSize) {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
-                Screen screen = mc.screen;
-                if (screen != null) {
-                    mc.setScreen(new ColorPickerScreen(screen,
-                        Component.translatable("title.damage-engine.color_picker"), currentColor, c -> {
+                if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                    s.playClickSound();
+                    s.openColorPicker(swatchX, swatchY, currentColor, c -> {
                         currentColor = c | 0xFF000000;
                         entry.color = currentColor;
                         colorField.setValue(String.format("%06X", currentColor & 0xFFFFFF));
                         markChanged();
-                    }));
+                    });
                 }
                 return true;
             }
@@ -885,16 +888,13 @@ public class DamageConfigScreen extends ConfigScreen {
             if (!config.ratingUseImages && btn == 0 && swatchSize > 0
                 && mx >= swatchX && mx <= swatchX + swatchSize
                 && my >= swatchY && my <= swatchY + swatchSize) {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
-                Screen screen = mc.screen;
-                if (screen != null) {
-                    mc.setScreen(new ColorPickerScreen(screen,
-                        Component.translatable("title.damage-engine.color_picker"), currentColor, c -> {
+                if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                    s.playClickSound();
+                    s.openColorPicker(swatchX, swatchY, currentColor, c -> {
                         currentColor = c | 0xFF000000;
                         grade.color = currentColor;
                         colField.setValue(String.format("%06X", currentColor & 0xFFFFFF));
-                    }));
+                    });
                 }
                 return true;
             }
@@ -1054,17 +1054,14 @@ public class DamageConfigScreen extends ConfigScreen {
             if (btn == 0 && swatchSize > 0
                 && mx >= swatchX && mx <= swatchX + swatchSize
                 && my >= swatchY && my <= swatchY + swatchSize) {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
-                Screen screen = mc.screen;
-                if (screen != null) {
-                    mc.setScreen(new ColorPickerScreen(screen,
-                        Component.translatable("title.damage-engine.color_picker"), currentColor, c -> {
+                if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                    s.playClickSound();
+                    s.openColorPicker(swatchX, swatchY, currentColor, c -> {
                         currentColor = c | 0xFF000000;
                         entry.color = currentColor;
                         colorField.setValue(String.format("%06X", currentColor & 0xFFFFFF));
                         markChanged();
-                    }));
+                    });
                 }
                 return true;
             }
@@ -1235,35 +1232,27 @@ public class DamageConfigScreen extends ConfigScreen {
             if (btn == 0) {
                 if (damageSwatchSize > 0 && mx >= damageSwatchX && mx <= damageSwatchX + damageSwatchSize
                     && my >= damageSwatchY && my <= damageSwatchY + damageSwatchSize) {
-                    Minecraft mc = Minecraft.getInstance();
-                    if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
-                    Screen screen = mc.screen;
-                    if (screen != null) {
-                        mc.setScreen(new ColorPickerScreen(screen,
-                            Component.translatable("title.damage-engine.color_picker"),
-                            damageColor != 0 ? damageColor : 0xFFFFFFFF, c -> {
+                    if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                        s.playClickSound();
+                        s.openColorPicker(damageSwatchX, damageSwatchY, damageColor != 0 ? damageColor : 0xFFFFFFFF, c -> {
                             damageColor = c | 0xFF000000;
                             entry.damageColor = damageColor;
                             damageColorField.setValue(String.format("%06X", damageColor & 0xFFFFFF));
                             markChanged();
-                        }));
+                        });
                     }
                     return true;
                 }
                 if (killSwatchSize > 0 && mx >= killSwatchX && mx <= killSwatchX + killSwatchSize
                     && my >= killSwatchY && my <= killSwatchY + killSwatchSize) {
-                    Minecraft mc = Minecraft.getInstance();
-                    if (mc.screen instanceof ClickSoundHost host) host.playClickSound();
-                    Screen screen = mc.screen;
-                    if (screen != null) {
-                        mc.setScreen(new ColorPickerScreen(screen,
-                            Component.translatable("title.damage-engine.color_picker"),
-                            killColor != 0 ? killColor : 0xFFFC887E, c -> {
+                    if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                        s.playClickSound();
+                        s.openColorPicker(killSwatchX, killSwatchY, killColor != 0 ? killColor : 0xFFFC887E, c -> {
                             killColor = c | 0xFF000000;
                             entry.killColor = killColor;
                             killColorField.setValue(String.format("%06X", killColor & 0xFFFFFF));
                             markChanged();
-                        }));
+                        });
                     }
                     return true;
                 }

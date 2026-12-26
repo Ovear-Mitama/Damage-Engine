@@ -3,7 +3,7 @@ package damage.engine.client.gui;
 import damage.engine.DamageEngineConfig;
 import damage.engine.hud.DamageHud;
 
-import damage.engine.client.gui.config.ResizeHandles;
+import mitama.configlib.client.gui.ResizeHandles;
 import mitama.configlib.client.gui.StyledButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

@@ -2,13 +2,16 @@ package damage.engine.client.gui;
 
 import damage.engine.DamageEngineConfig;
 import damage.engine.hud.DamageHud;
-import mitama.configlib.client.gui.*;
 import damage.engine.hud.session.DamageSessionManager;
+import mitama.configlib.client.gui.ClickSoundHost;
+import mitama.configlib.client.gui.ResizeHandles;
+import mitama.configlib.client.gui.StyledButton;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -18,44 +21,55 @@ public class HudEditorScreen extends Screen implements ClickSoundHost {
     private final Screen parent;
     private final DamageEngineConfig config;
     private final DamageHud damageHud;
-    
+
     private EditorModule selectedModule = null;
     private boolean dragging = false;
     private boolean resizing = false;
     private float dragOffsetX, dragOffsetY;
-    
+
+    private ResizeHandles.Handle resizeHandle = null;
+    private ResizeHandles.Rect resizeStartRect = null;
+    private float resizeStartOriginX;
+    private float resizeStartOriginY;
+    private float resizeStartScreenScaleX;
+    private float resizeStartScreenScaleY;
+    private double resizeMouseStartX;
+    private double resizeMouseStartY;
+    private float[] resizeLocalBounds = null;
+
     private final List<EditorModule> modules = new ArrayList<>();
-    
+
     private final Deque<Runnable> undoStack = new ArrayDeque<>();
     private final Deque<Runnable> redoStack = new ArrayDeque<>();
-    
+
     private int resetButtonState = 0;
     private long resetButtonActionTime = 0;
-    
+
     private long lastKeyboardAdjustTime = 0;
-    
+
     private StyledButton undoBtn;
     private StyledButton redoBtn;
     private StyledButton resetBtn;
-
 
     public HudEditorScreen(Screen parent) {
         super(Component.translatable("title.damage-engine.hud_editor"));
         this.parent = parent;
         this.config = DamageEngineConfig.getInstance();
         this.damageHud = new DamageHud();
-        
+
         modules.add(new EditorModule(config.totalDamageConfig, ModuleType.TOTAL));
         modules.add(new EditorModule(config.ratingConfig, ModuleType.RATING));
         modules.add(new EditorModule(config.ratingScoreConfig, ModuleType.RATING_SCORE));
         modules.add(new EditorModule(config.infoConfig, ModuleType.INFO));
     }
-    
+
+    @Override
     public void playClickSound() {
         try {
-             net.minecraft.client.resources.sounds.SimpleSoundInstance sound = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F);
-             
-             Minecraft.getInstance().getSoundManager().play(sound);
+            net.minecraft.client.resources.sounds.SimpleSoundInstance sound =
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                    net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F);
+            Minecraft.getInstance().getSoundManager().play(sound);
         } catch (Exception e) {
         }
     }
@@ -64,28 +78,25 @@ public class HudEditorScreen extends Screen implements ClickSoundHost {
     public boolean isPauseScreen() {
         return false;
     }
-    
+
     @Override
     protected void init() {
-        // 预览与关闭后的实际渲染共用同一布局基准：否则编辑器里看到的是按旧基准缩放的位置，
-        // 关闭时基准被改成当前窗口，实际位置就会和预览对不上。
         this.config.hudLayoutBaseWidth = this.width;
         this.config.hudLayoutBaseHeight = this.height;
 
         int btnY = 10;
         int btnX = 10;
         int spacing = 5;
-        
+
         undoBtn = new StyledButton(btnX, btnY, 40, 20, Component.translatable("hud.editor.undo"), this::undo);
-        
         redoBtn = new StyledButton(btnX + 40 + spacing, btnY, 40, 20, Component.translatable("hud.editor.redo"), this::redo);
-            
-        resetBtn = new StyledButton(btnX + 40 + spacing + 40 + spacing, btnY, 40, 20, Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(0xFFFC887E)), this::handleResetClick);
-            
+        resetBtn = new StyledButton(btnX + 40 + spacing + 40 + spacing, btnY, 40, 20,
+            Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(0xFFFC887E)), this::handleResetClick);
+
         this.addRenderableWidget(undoBtn);
         this.addRenderableWidget(redoBtn);
         this.addRenderableWidget(resetBtn);
-        
+
         updateButtons();
     }
 
@@ -101,83 +112,76 @@ public class HudEditorScreen extends Screen implements ClickSoundHost {
             resetBtn.setMessage(Component.translatable("text.damage-engine.reset_done").withStyle(s -> s.withColor(0xFFB5F0C6)));
         }
     }
-    
+
     private void updateButtons() {
         undoBtn.active = !undoStack.isEmpty();
         redoBtn.active = !redoStack.isEmpty();
-        
+
         if (resetButtonState == 2) {
             if (System.currentTimeMillis() - resetButtonActionTime > 3000) {
                 resetButtonState = 0;
                 resetBtn.setMessage(Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(0xFFFC887E)));
             }
         } else if (resetButtonState == 1) {
-             if (System.currentTimeMillis() - resetButtonActionTime > 5000) {
-                 resetButtonState = 0;
-                 resetBtn.setMessage(Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(0xFFFC887E)));
-             }
+            if (System.currentTimeMillis() - resetButtonActionTime > 5000) {
+                resetButtonState = 0;
+                resetBtn.setMessage(Component.translatable("hud.editor.reset").withStyle(s -> s.withColor(0xFFFC887E)));
+            }
         }
     }
-    
+
     @Override
     public void tick() {
         super.tick();
         updateButtons();
     }
-    
+
     private void saveStateForUndo() {
-        final List<ModuleSnapshot> snapshot = captureState();
+        final EditorState snapshot = captureState();
         undoStack.push(() -> restoreState(snapshot, true));
         redoStack.clear();
         updateButtons();
     }
-    
-    private void restoreState(List<ModuleSnapshot> stateToRestore, boolean isUndo) {
-        final List<ModuleSnapshot> currentState = captureState();
-        
+
+    private void restoreState(EditorState stateToRestore, boolean isUndo) {
+        final EditorState currentState = captureState();
         if (isUndo) {
             redoStack.push(() -> restoreState(currentState, false));
         } else {
             undoStack.push(() -> restoreState(currentState, true));
         }
-        
-        for (int i = 0; i < modules.size(); i++) {
-             if (i < stateToRestore.size()) {
-                 stateToRestore.get(i).apply(modules.get(i).config);
-             }
-        }
+        stateToRestore.apply(config, modules);
         updateButtons();
     }
-    
+
     private void undo() {
         if (undoStack.isEmpty()) return;
         undoStack.pop().run();
     }
-    
+
     private void redo() {
         if (redoStack.isEmpty()) return;
         redoStack.pop().run();
     }
-    
-    private List<ModuleSnapshot> captureState() {
+
+    private EditorState captureState() {
         List<ModuleSnapshot> list = new ArrayList<>();
         for (EditorModule m : modules) list.add(new ModuleSnapshot(m.config));
-        return list;
+        return new EditorState(list, config.infoBarWidth);
     }
 
     private void resetAllModules() {
         saveStateForUndo();
-        // 重置后按当前窗口作为布局基准，避免旧基准让整套 HUD 被缩放
         config.hudLayoutBaseWidth = this.width;
         config.hudLayoutBaseHeight = this.height;
         config.totalDamageConfig.x = 0.8160156f;
         config.totalDamageConfig.y = 0.37278107f;
         config.totalDamageConfig.scale = 0.95652175f;
-        
+
         config.infoConfig.x = 0.61875f;
         config.infoConfig.y = 0.59909815f;
         config.infoConfig.scale = 0.5539445f;
-        
+
         config.ratingConfig.x = 0.7867187f;
         config.ratingConfig.y = 0.31508327f;
         config.ratingConfig.scale = 1.4066461f;
@@ -185,35 +189,35 @@ public class HudEditorScreen extends Screen implements ClickSoundHost {
         config.ratingScoreConfig.x = 0.7867187f;
         config.ratingScoreConfig.y = 0.365f;
         config.ratingScoreConfig.scale = 1.0f;
+
+        for (EditorModule m : modules) {
+            m.config.widthScale = 1f;
+            m.config.heightScale = 1f;
+        }
         config.save();
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
         this.renderBackground(guiGraphics);
-        
+
         for (EditorModule m : modules) {
             renderModule(guiGraphics, m);
         }
-        
+
         if (selectedModule != null) {
             drawSelection(guiGraphics, selectedModule);
         }
-        
+
         for (net.minecraft.client.gui.components.events.GuiEventListener element : this.children()) {
             if (element instanceof net.minecraft.client.gui.components.Renderable) {
                 ((net.minecraft.client.gui.components.Renderable) element).render(guiGraphics, mouseX, mouseY, delta);
             }
         }
-        
-        // 左上角三个按钮(撤回/重做/重置)右侧的操作引导
-        // 按钮终点 x=140,y=10..30;引导文字垂直居中对齐到按钮中心
+
         guiGraphics.drawString(this.font, Component.translatable("hud.editor.guide"), 148, 16, 0xFFA0A0A0);
     }
-    
 
-
-    
     private void renderModule(GuiGraphics guiGraphics, EditorModule m) {
         damageHud.renderModule(guiGraphics, m.config, this.minecraft, 1.0f, () -> {
             switch (m.type) {
@@ -243,128 +247,138 @@ public class HudEditorScreen extends Screen implements ClickSoundHost {
             }
         });
     }
-    
+
     private void drawSelection(GuiGraphics guiGraphics, EditorModule m) {
         int[] b = getBounds(m);
         int greenColor = 0xFFB5F0C6;
-        
         drawBorder(guiGraphics, b[0], b[1], b[2], b[3], greenColor);
-        
-        int handleSize = 5;
-        int hx = b[0] + b[2] - handleSize;
-        int hy = b[1] + b[3] - handleSize;
-        guiGraphics.fill(hx, hy, hx + handleSize, hy + handleSize, greenColor);
+        ResizeHandles.render(guiGraphics, getScreenRect(m), greenColor);
     }
-    
+
     private void drawBorder(GuiGraphics guiGraphics, int x, int y, int width, int height, int color) {
-        guiGraphics.fill(x, y, x + width, y + 1, color);
-        guiGraphics.fill(x, y + height - 1, x + width, y + height, color);
-        guiGraphics.fill(x, y + 1, x + 1, y + height - 1, color);
-        guiGraphics.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
+        guiGraphics.fill(x, y, x + width + 1, y + 1, color);
+        guiGraphics.fill(x, y + height, x + width + 1, y + height + 1, color);
+        guiGraphics.fill(x, y, x + 1, y + height + 1, color);
+        guiGraphics.fill(x + width, y, x + width + 1, y + height + 1, color);
     }
-    
-    private int[] getBounds(EditorModule m) {
-        DamageEngineConfig cfg = DamageEngineConfig.getInstance();
-        int cx = cfg.resolveHudX(m.config, width, height);
-        int cy = cfg.resolveHudY(m.config, height);
-        float s = cfg.resolveHudScale(m.config, height);
-        
-        int w = 0, h = 0;
-        int ox = 0, oy = 0;
-        
+
+    private float[] getLocalBounds(EditorModule m) {
         switch (m.type) {
-            case TOTAL:
-                w = (int)(80 * s); h = (int)(55 * s);
-                
-                ox = (int)(-w/2 + 2 * s);
-                oy = (int)(-h/2 + 12 * s);
-                break;
+            case TOTAL: {
+                float[] tb = DamageHud.getLastTotalBounds();
+                if (tb != null && tb[2] > 0) {
+                    return tb;
+                }
+                return new float[]{-40f, -15f, 80f, 40f};
+            }
             case RATING:
                 float[] gradeBounds = damage.engine.hud.rating.RatingRenderer.getLastGradeBounds();
-                if (gradeBounds != null) {
-                    w = Math.round(gradeBounds[2] * s);
-                    h = Math.round(gradeBounds[3] * s);
-                    ox = Math.round(gradeBounds[0] * s);
-                    oy = Math.round(gradeBounds[1] * s);
-                } else {
-                    w = (int)(60 * s); h = (int)(20 * s);
-                    ox = -w/2; oy = -h/2;
+                if (gradeBounds != null && gradeBounds[2] > 0) {
+                    return gradeBounds;
                 }
-                break;
+                return new float[]{-30f, -10f, 60f, 20f};
             case RATING_SCORE:
                 float[] scoreBounds = damage.engine.hud.rating.RatingRenderer.getLastScoreBounds();
-                if (scoreBounds != null) {
-                    w = Math.round(scoreBounds[2] * s);
-                    h = Math.round(scoreBounds[3] * s);
-                    ox = Math.round(scoreBounds[0] * s);
-                    oy = Math.round(scoreBounds[1] * s);
-                } else {
-                    w = (int)(80 * s); h = (int)(26 * s);
-                    ox = -w/2; oy = -4;
+                if (scoreBounds != null && scoreBounds[2] > 0) {
+                    return scoreBounds;
                 }
-                break;
-            case INFO:
-                // 与 renderInfo 的实际面板一致:头像槽 27 + 左内边距 2 + 血条 80 + 右内边距 2
-                // (共 113 宽、30 高,左上角相对中心 -71,-15);写小了会框不住左侧。
-                w = (int)(113 * s); h = (int)(30 * s);
-                ox = (int)(-71 * s); oy = (int)(-15 * s);
-                break;
+                return new float[]{-40f, -4f, 80f, 26f};
+            case INFO: {
+                float[] ib = DamageHud.getLastInfoBounds();
+                if (ib != null && ib[2] > 0) {
+                    return ib;
+                }
+                return new float[]{-73f, -17f, 117f, 34f};
+            }
+            default:
+                return new float[]{-10f, -10f, 20f, 20f};
         }
-        return new int[]{cx + ox - 2, cy + oy - 2, w + 4, h + 4};
     }
-    
-    private boolean isOverHandle(double mx, double my, EditorModule m) {
+
+    private float[] getOrigin(EditorModule m) {
+        int cx = config.resolveHudX(m.config, width, height);
+        int cy = config.resolveHudY(m.config, height);
+        return new float[]{cx, cy};
+    }
+
+    private float[] getLocalWithScale(EditorModule m) {
+        float[] local = getLocalBounds(m);
+        float sx = config.resolveHudScaleX(m.config, height);
+        float sy = config.resolveHudScaleY(m.config, height);
+        float[] origin = getOrigin(m);
+        return new float[]{origin[0] + local[0] * sx, origin[1] + local[1] * sy,
+            local[2] * sx, local[3] * sy};
+    }
+
+    private ResizeHandles.Rect getScreenRect(EditorModule m) {
         int[] b = getBounds(m);
-        int handleSize = 5;
-        int hx = b[0] + b[2] - handleSize;
-        int hy = b[1] + b[3] - handleSize;
-        return mx >= hx && mx <= hx + handleSize && my >= hy && my <= hy + handleSize;
+        return new ResizeHandles.Rect(b[0], b[1], b[2], b[3]);
     }
-    
+
+    private int[] getBounds(EditorModule m) {
+        float[] r = getLocalWithScale(m);
+        int x0 = Math.round(r[0]);
+        int y0 = Math.round(r[1]);
+        int x1 = Math.round(r[0] + r[2]);
+        int y1 = Math.round(r[1] + r[3]);
+        return new int[]{x0, y0, x1 - x0, y1 - y0};
+    }
+
     private boolean isOverModule(double mx, double my, EditorModule m) {
-        int[] b = getBounds(m);
+        float[] b = getLocalWithScale(m);
         return mx >= b[0] && mx <= b[0] + b[2] && my >= b[1] && my <= b[1] + b[3];
     }
-    
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
-        
+
         this.setFocused(null);
-        
+
         if (button == 0) {
-            double mx = minecraft.mouseHandler.xpos() * (double)minecraft.getWindow().getGuiScaledWidth() / (double)minecraft.getWindow().getWidth();
-            double my = minecraft.mouseHandler.ypos() * (double)minecraft.getWindow().getGuiScaledHeight() / (double)minecraft.getWindow().getHeight();
-            
-            if (selectedModule != null && isOverHandle(mx, my, selectedModule)) {
-                saveStateForUndo();
-                resizing = true;
-                dragOffsetX = (float)mx;
-                dragOffsetY = (float)my;
-                return true;
+            double mx = mouseX;
+            double my = mouseY;
+
+            if (selectedModule != null) {
+                ResizeHandles.Handle handle = ResizeHandles.hitTest(getScreenRect(selectedModule), mx, my);
+                if (handle != null) {
+                    saveStateForUndo();
+                    resizing = true;
+                    dragging = false;
+                    resizeHandle = handle;
+                    resizeStartRect = getScreenRect(selectedModule);
+                    float[] origin = getOrigin(selectedModule);
+                    resizeStartOriginX = origin[0];
+                    resizeStartOriginY = origin[1];
+                    resizeStartScreenScaleX = config.resolveHudScaleX(selectedModule.config, height);
+                    resizeStartScreenScaleY = config.resolveHudScaleY(selectedModule.config, height);
+                    resizeMouseStartX = mx;
+                    resizeMouseStartY = my;
+                    resizeLocalBounds = getLocalBounds(selectedModule);
+                    return true;
+                }
             }
-            
-            // 从后往前命中检测：后绘制的模块在上层，先响应点击，
-            // 避免评分模块被体积更大的伤害模块挡住而无法选中。
+
             for (int i = modules.size() - 1; i >= 0; i--) {
                 EditorModule m = modules.get(i);
                 if (isOverModule(mx, my, m)) {
                     if (selectedModule != m) {
-                         selectedModule = m;
-                         updateButtons();
+                        selectedModule = m;
+                        updateButtons();
                     }
                     saveStateForUndo();
                     dragging = true;
-                    
+                    resizing = false;
+
                     int cx = config.resolveHudX(m.config, this.width, this.height);
                     int cy = config.resolveHudY(m.config, this.height);
-                    
-                    dragOffsetX = (float)mx - cx;
-                    dragOffsetY = (float)my - cy;
+
+                    dragOffsetX = (float) mx - cx;
+                    dragOffsetY = (float) my - cy;
                     return true;
                 }
             }
-            
+
             if (selectedModule != null) {
                 selectedModule = null;
                 updateButtons();
@@ -377,40 +391,105 @@ public class HudEditorScreen extends Screen implements ClickSoundHost {
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (super.mouseReleased(mouseX, mouseY, button)) return true;
-        
+
         dragging = false;
         resizing = false;
+        resizeHandle = null;
         config.save();
         return false;
     }
-    
+
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (resizing && selectedModule != null) {
-            float sensitivity = 0.01f;
-            selectedModule.config.scale += (float)(deltaX + deltaY) * sensitivity; 
-            if (selectedModule.config.scale < 0.1f) selectedModule.config.scale = 0.1f;
-            if (selectedModule.config.scale > 5.0f) selectedModule.config.scale = 5.0f;
+        if (resizing && selectedModule != null && resizeHandle != null && resizeStartRect != null) {
+            ResizeHandles.Rect dragged = ResizeHandles.drag(resizeStartRect, resizeHandle,
+                mouseX - resizeMouseStartX, mouseY - resizeMouseStartY, 12f, 12f);
+            applyResize(selectedModule, dragged);
             return true;
         }
-        
+
         if (dragging && selectedModule != null) {
-            // 位置按「布局基准坐标」保存：渲染时再乘布局缩放，窗口变化不会破坏相对位置
             float baseW = config.hudBaseWidth(width);
             float layoutScale = config.hudLayoutScale(height);
-            float newX = ((float)mouseX - dragOffsetX) / (baseW * layoutScale);
-            float newY = ((float)mouseY - dragOffsetY) / (float)height;
-            
+            float newX = ((float) mouseX - dragOffsetX) / (baseW * layoutScale);
+            float newY = ((float) mouseY - dragOffsetY) / (float) height;
+
             selectedModule.config.x = newX;
             selectedModule.config.y = newY;
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY); 
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
-    /**
-     * 键盘微调:选中模块后,用 + / - 细微缩放,用方向键微调位置。
-     */
+    private void applyResize(EditorModule m, ResizeHandles.Rect dragged) {
+        if (resizeStartRect == null || resizeLocalBounds == null) return;
+
+        boolean hasLeft = resizeHandle == ResizeHandles.Handle.TOP_LEFT
+            || resizeHandle == ResizeHandles.Handle.LEFT
+            || resizeHandle == ResizeHandles.Handle.BOTTOM_LEFT;
+        boolean hasRight = resizeHandle == ResizeHandles.Handle.TOP_RIGHT
+            || resizeHandle == ResizeHandles.Handle.RIGHT
+            || resizeHandle == ResizeHandles.Handle.BOTTOM_RIGHT;
+        boolean hasTop = resizeHandle == ResizeHandles.Handle.TOP_LEFT
+            || resizeHandle == ResizeHandles.Handle.TOP
+            || resizeHandle == ResizeHandles.Handle.TOP_RIGHT;
+        boolean hasBottom = resizeHandle == ResizeHandles.Handle.BOTTOM_LEFT
+            || resizeHandle == ResizeHandles.Handle.BOTTOM
+            || resizeHandle == ResizeHandles.Handle.BOTTOM_RIGHT;
+
+        float wRatio = dragged.w() / Math.max(1f, resizeStartRect.w());
+        float hRatio = dragged.h() / Math.max(1f, resizeStartRect.h());
+        boolean horizontalOnly = resizeHandle == ResizeHandles.Handle.LEFT
+            || resizeHandle == ResizeHandles.Handle.RIGHT;
+        boolean verticalOnly = resizeHandle == ResizeHandles.Handle.TOP
+            || resizeHandle == ResizeHandles.Handle.BOTTOM;
+        float ratio;
+        if (horizontalOnly) {
+            ratio = wRatio;
+        } else if (verticalOnly) {
+            ratio = hRatio;
+        } else {
+            ratio = Math.abs(wRatio - 1f) > Math.abs(hRatio - 1f) ? wRatio : hRatio;
+        }
+
+        float layoutScale = config.hudLayoutScale(height);
+        float userScale = m.config.scale <= 0f ? 0.01f : m.config.scale;
+        float baseX = userScale * layoutScale;
+
+        float newScale = resizeStartScreenScaleX * ratio;
+        newScale = Math.max(baseX * 0.1f, Math.min(baseX * 5f, newScale));
+
+        float localLeft = resizeLocalBounds[0];
+        float localTop = resizeLocalBounds[1];
+        float localRight = localLeft + resizeLocalBounds[2];
+        float localBottom = localTop + resizeLocalBounds[3];
+
+        float newOriginX;
+        if (hasLeft) {
+            newOriginX = resizeStartOriginX + localRight * (resizeStartScreenScaleX - newScale);
+        } else if (hasRight) {
+            newOriginX = resizeStartOriginX + localLeft * (resizeStartScreenScaleX - newScale);
+        } else {
+            newOriginX = resizeStartOriginX;
+        }
+
+        float newOriginY;
+        if (hasTop) {
+            newOriginY = resizeStartOriginY + localBottom * (resizeStartScreenScaleY - newScale);
+        } else if (hasBottom) {
+            newOriginY = resizeStartOriginY + localTop * (resizeStartScreenScaleY - newScale);
+        } else {
+            newOriginY = resizeStartOriginY;
+        }
+
+        m.config.widthScale = Math.max(0.1f, Math.min(5f, newScale / baseX));
+        m.config.heightScale = m.config.widthScale;
+
+        float baseW = config.hudBaseWidth(width);
+        m.config.x = newOriginX / (baseW * layoutScale);
+        m.config.y = newOriginY / (float) height;
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (selectedModule != null) {
@@ -436,7 +515,6 @@ public class HudEditorScreen extends Screen implements ClickSoundHost {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    /** 连续键盘微调合并为一次撤销记录,避免撤销栈被快速刷屏 */
     private void saveKeyboardUndo() {
         long now = System.currentTimeMillis();
         if (now - lastKeyboardAdjustTime > 1000) {
@@ -454,34 +532,57 @@ public class HudEditorScreen extends Screen implements ClickSoundHost {
 
     private void nudgeModule(int dx, int dy) {
         saveKeyboardUndo();
-        // -1 表示居中,先落到屏幕中心对应的实际坐标再微调
         if (selectedModule.config.x == -1.0f) selectedModule.config.x = 0.5f;
         if (selectedModule.config.y == -1.0f) selectedModule.config.y = 0.5f;
         float baseW = config.hudBaseWidth(width);
         float layoutScale = config.hudLayoutScale(height);
         selectedModule.config.x += dx / (baseW * layoutScale);
-        selectedModule.config.y += dy / (float)height;
+        selectedModule.config.y += dy / (float) height;
     }
-    
+
     @Override
     public void onClose() {
-        // 以关闭编辑器时的窗口尺寸作为新的布局基准，之后缩放窗口整套 HUD 等比缩放
         config.hudLayoutBaseWidth = this.width;
         config.hudLayoutBaseHeight = this.height;
         config.save();
         minecraft.setScreen(parent);
     }
-    
+
     private static class EditorModule {
         DamageEngineConfig.ModuleConfig config;
         ModuleType type;
-        public EditorModule(DamageEngineConfig.ModuleConfig c, ModuleType t) { this.config = c; this.type = t; }
+
+        public EditorModule(DamageEngineConfig.ModuleConfig c, ModuleType t) {
+            this.config = c;
+            this.type = t;
+        }
     }
-    
+
     private enum ModuleType { TOTAL, RATING, RATING_SCORE, INFO }
-    
-    private record ModuleSnapshot(float x, float y, float scale, boolean enabled) {
-        public ModuleSnapshot(DamageEngineConfig.ModuleConfig c) { this(c.x, c.y, c.scale, c.enabled); }
-        public void apply(DamageEngineConfig.ModuleConfig c) { c.x = x; c.y = y; c.scale = scale; c.enabled = enabled; }
+
+    private record EditorState(List<ModuleSnapshot> modules, int infoBarWidth) {
+        public void apply(DamageEngineConfig config, List<EditorModule> mods) {
+            for (int i = 0; i < mods.size(); i++) {
+                if (i < modules.size()) {
+                    modules.get(i).apply(mods.get(i).config);
+                }
+            }
+            config.infoBarWidth = infoBarWidth;
+        }
+    }
+
+    private record ModuleSnapshot(float x, float y, float scale, float widthScale, float heightScale, boolean enabled) {
+        public ModuleSnapshot(DamageEngineConfig.ModuleConfig c) {
+            this(c.x, c.y, c.scale, c.widthScale, c.heightScale, c.enabled);
+        }
+
+        public void apply(DamageEngineConfig.ModuleConfig c) {
+            c.x = x;
+            c.y = y;
+            c.scale = scale;
+            c.widthScale = widthScale;
+            c.heightScale = heightScale;
+            c.enabled = enabled;
+        }
     }
 }

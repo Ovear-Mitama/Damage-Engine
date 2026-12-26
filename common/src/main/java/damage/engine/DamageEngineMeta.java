@@ -41,8 +41,8 @@ public final class DamageEngineMeta {
         } catch (Throwable ignored) {
         }
         try {
-            Class<?> modListClass = Class.forName("net.neoforged.fml.ModList");
-            Class<?> containerClass = Class.forName("net.neoforged.fml.ModContainer");
+            Class<?> modListClass = Class.forName("net.minecraftforge.fml.ModList");
+            Class<?> containerClass = Class.forName("net.minecraftforge.fml.ModContainer");
             Object modList = modListClass.getMethod("get").invoke(null);
             Object optional = modListClass.getMethod("getModContainerById", String.class)
                 .invoke(modList, "damageengine");
@@ -60,12 +60,11 @@ public final class DamageEngineMeta {
     }
 
     static {
-        String platform = "neoforge";
+        String platform = "forge";
         try {
             Class.forName("net.fabricmc.loader.api.FabricLoader");
             platform = "fabric";
         } catch (ClassNotFoundException ignored) {
-            // NeoForge: fabric-loader is not present
         }
         PLATFORM = platform;
     }
