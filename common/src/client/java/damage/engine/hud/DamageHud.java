@@ -94,6 +94,8 @@ public class DamageHud {
     private float infoPrevAvatarFactor = 0f;
     private float infoPrevAvatarAlpha = 0f;
     private boolean infoPrevHasSnapshot = false;
+    private boolean infoSwitchGhost = false;
+    private float infoEntityAvatarGlobalAlpha = -1f;
     private float infoHealth = 0f;
     private float infoMaxHealth = 1f;
     private float infoAbsorption = 0f;
@@ -1245,6 +1247,7 @@ public class DamageHud {
 
         try {
             if (ease < 0.995f) {
+                infoSwitchGhost = true;
                 infoName = infoPrevName;
                 infoIsPlayer = infoPrevIsPlayer;
                 infoPlayerSkin = infoPrevPlayerSkin;
@@ -1299,9 +1302,15 @@ public class DamageHud {
             infoAlpha = 1f;
             infoDeathDrain = false;
             infoSwitching = false;
+            infoSwitchGhost = false;
         }
         if (ease > 0.005f) {
-            renderInfo(guiGraphics, session, false, globalAlpha * ease, client);
+            infoEntityAvatarGlobalAlpha = globalAlpha;
+            try {
+                renderInfo(guiGraphics, session, false, globalAlpha * ease, client);
+            } finally {
+                infoEntityAvatarGlobalAlpha = -1f;
+            }
         }
         infoSwitching = true;
     }
@@ -1540,7 +1549,7 @@ public class DamageHud {
                     }
                     guiGraphics.pose().popPose();
                 });
-            } else if (infoAvatarEntity != null && entityRenderEnabled
+            } else if (!infoSwitchGhost && infoAvatarEntity != null && entityRenderEnabled
                 && !isEntityRenderBlocked(infoAvatarEntity)
                 && infoAvatarEntity.level() == client.level) {
                 float desiredX = moduleScreenX + avatarDrawX * moduleScreenScaleX;
@@ -1552,7 +1561,8 @@ public class DamageHud {
                 int slotSize = Math.round(avatarSize * Math.min(moduleScreenScaleX, moduleScreenScaleY)
                     * DamageEngineConfig.getInstance().infoAvatar.width);
                 if (slotSize > 0) {
-                    float fade = infoAvatarAlpha * globalAlpha;
+                    float fade = infoAvatarAlpha * (infoEntityAvatarGlobalAlpha >= 0f
+                        ? infoEntityAvatarGlobalAlpha : globalAlpha);
                     boolean followRotation = "follow".equals(DamageEngineConfig.getInstance().entityRenderRotation);
                     int rotationAngle = DamageEngineConfig.getInstance().entityRenderRotationAngle;
                     guiGraphics.flush();
