@@ -93,7 +93,7 @@ public class BonusConfigScreen extends Screen {
                 buildEntries();
             }));
         }
-        optionList.addEntryPublic(new AddBonusEntry(() -> {
+        optionList.addEntryPublic(new AddButtonEntry(() -> {
             DamageEngineConfig.BonusRule rule = new DamageEngineConfig.BonusRule();
             rule.id = "custom_" + System.nanoTime();
             rule.name = Component.translatable("text.damage-engine.custom_bonus").getString();
@@ -258,37 +258,6 @@ public class BonusConfigScreen extends Screen {
         public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh,
                                   int mx, int my, boolean hovered, float dt) {
             g.drawString(Minecraft.getInstance().font, text, x + 10, y + 8, 0xFFA0A0A0);
-        }
-    }
-
-    /** 添加按钮：与重置按钮右对齐、同宽。 */
-    private static class AddBonusEntry extends OptionEntry {
-        private final StyledButton button;
-        private final Component label = Component.translatable("text.damage-engine.add_bonus");
-
-        AddBonusEntry(Runnable onAdd) {
-            this.button = new StyledButton(0, 0, BUTTON_W, 20, Component.literal("+"), onAdd);
-            setSearchText(label);
-        }
-
-        @Override
-        public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh,
-                                  int mx, int my, boolean hovered, float dt) {
-            g.drawString(Minecraft.getInstance().font, label, x, y + 8, 0xFFFFFFFF);
-            button.setX(x + ew - (BUTTON_W + 2));
-            button.setY(y + 2);
-            button.setFocused(false);
-            button.render(g, mx, my, dt);
-        }
-
-        @Override
-        public List<? extends GuiEventListener> children() {
-            return Collections.singletonList(button);
-        }
-
-        @Override
-        public List<? extends NarratableEntry> narratables() {
-            return Collections.emptyList();
         }
     }
 

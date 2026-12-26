@@ -6,6 +6,7 @@ import anima.api.AnimaApi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -38,7 +39,12 @@ public class ConfigWorldNeededScreen extends Screen {
         // Confirm (right) — enter the dedicated preview world
         this.addRenderableWidget(new StyledButton(centerX + 5, buttonY, 100, 20,
             Component.translatable("button.damage-engine.enter_config_world").withColor(0xFFB7F3C8),
-            () -> AnimaApi.enterConfigWorld(settingsScreen)));
+            () -> {
+                if (mcl.level != null) {
+                    mcl.clearClientLevel(new TitleScreen());
+                }
+                AnimaApi.enterConfigWorld(settingsScreen);
+            }));
     }
 
     @Override

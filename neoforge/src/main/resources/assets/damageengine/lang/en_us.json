@@ -187,7 +187,7 @@
   "hud.editor.undo": "Undo",
   "hud.editor.redo": "Redo",
   "hud.editor.reset": "Reset",
-  "hud.editor.guide": "Drag to move · Corner to resize · +/- fine scale · Arrow keys nudge",
+  "hud.editor.guide": "Drag to move · Drag the 8 handles to resize · +/- fine scale · Arrow keys nudge",
   "modmenu.nameTranslation.damage-engine": "Damage Engine",
   "modmenu.descriptionTranslation.damage-engine": "Display damage info on the UI.",
   "modmenu.summaryTranslation.damage-engine": "Display damage info on the UI.",

@@ -12,7 +12,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class IndicatorTextureScreen extends Screen {
@@ -330,7 +329,7 @@ public class IndicatorTextureScreen extends Screen {
         String ch = entry.character == null ? "" : entry.character.trim();
         String mapped = ch.equals(",") ? "comma" : ch.replaceAll("[^a-zA-Z0-9_.-]", "_");
         String destName = "indicator_" + (mapped.isEmpty() ? "char" : mapped);
-        pickImageFile(destName, ok -> {
+        AppearanceScreen.pickImageFile(destName, ok -> {
             if (ok) {
                 entry.imageFile = destName;
                 config.indicatorTextureEnabled = true;
@@ -358,112 +357,6 @@ public class IndicatorTextureScreen extends Screen {
                     net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
         } catch (Exception ignored) {
         }
-    }
-
-    private static void pickImageFile(String destName, Consumer<Boolean> onDone) {
-        Thread thread = new Thread(() -> {
-            boolean ok = pickImageFileBlocking(destName);
-            net.minecraft.client.Minecraft.getInstance().execute(() -> onDone.accept(ok));
-        }, "DE-ImagePicker");
-        thread.setDaemon(true);
-        thread.start();
-    }
-
-    private static java.io.File showAwtImageDialog(java.io.File imagesDir) throws Exception {
-        if (java.awt.GraphicsEnvironment.isHeadless()) {
-            throw new IllegalStateException("headless");
-        }
-        final java.io.File[] result = new java.io.File[1];
-        java.awt.EventQueue.invokeAndWait(() -> {
-            java.awt.Frame frame = new java.awt.Frame();
-            java.awt.FileDialog dialog = new java.awt.FileDialog(frame, "Choose Image", java.awt.FileDialog.LOAD);
-            dialog.setDirectory(imagesDir.getAbsolutePath());
-            dialog.setFile("*.png;*.gif");
-            dialog.setMultipleMode(false);
-            dialog.setAlwaysOnTop(true);
-            dialog.setVisible(true);
-            String file = dialog.getFile();
-            String dir = dialog.getDirectory();
-            if (file != null && dir != null) {
-                result[0] = new java.io.File(dir, file);
-            }
-            dialog.dispose();
-            frame.dispose();
-        });
-        return result[0];
-    }
-
-    private static java.io.File showPowerShellImageDialog(java.io.File imagesDir) throws Exception {
-        String script =
-            "try { Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class DE_DPI { [DllImport(\"user32.dll\")] public static extern bool SetProcessDPIAware(); }'; [DE_DPI]::SetProcessDPIAware() | Out-Null } catch {};" +
-            "[System.Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms') | Out-Null;" +
-            "$dlg = New-Object System.Windows.Forms.OpenFileDialog;" +
-            "$dlg.InitialDirectory = '" + imagesDir.getAbsolutePath().replace("'", "''") + "';" +
-            "$dlg.Filter = 'Images (*.png;*.gif)|*.png;*.gif|All Files (*.*)|*.*';" +
-            "$dlg.Title = 'Choose Image';" +
-            "$dlg.ShowDialog() | Out-Null;" +
-            "'DE_PATH:' + $dlg.FileName";
-        String encoded = java.util.Base64.getEncoder().encodeToString(
-            script.getBytes(java.nio.charset.StandardCharsets.UTF_16LE));
-        ProcessBuilder pb = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded);
-        pb.redirectErrorStream(true);
-        Process process = pb.start();
-        java.io.BufferedReader reader = new java.io.BufferedReader(
-            new java.io.InputStreamReader(process.getInputStream(), java.nio.charset.StandardCharsets.UTF_8));
-        String selectedPath = null;
-        String line;
-        while ((line = reader.readLine()) != null) {
-            if (line.trim().isEmpty()) continue;
-            if (line.startsWith("DE_PATH:")) {
-                selectedPath = line.substring("DE_PATH:".length()).trim();
-            } else {
-                damage.engine.DamageEngineClient.LOGGER.info("[DE picker] {}", line);
-            }
-        }
-        process.waitFor();
-        return selectedPath == null || selectedPath.isEmpty() ? null : new java.io.File(selectedPath);
-    }
-
-    private static boolean importImage(java.io.File selectedFile, java.io.File imagesDir, String destName) {
-        if (selectedFile == null || !selectedFile.exists()) return false;
-        try {
-            String lower = selectedFile.getName().toLowerCase();
-            String ext = lower.endsWith(".gif") ? ".gif" : ".png";
-            String otherExt = ext.equals(".gif") ? ".png" : ".gif";
-            java.io.File destFile = new java.io.File(imagesDir, destName + ext);
-            java.nio.file.Files.copy(selectedFile.toPath(), destFile.toPath(),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            java.nio.file.Files.deleteIfExists(new java.io.File(imagesDir, destName + otherExt).toPath());
-            damage.engine.DamageEngineClient.LOGGER.info("[DE] image imported: {} -> {}", selectedFile, destFile);
-            return true;
-        } catch (Exception e) {
-            damage.engine.DamageEngineClient.LOGGER.error("[DE] image import failed: {}", e.toString());
-            return false;
-        }
-    }
-
-    private static boolean pickImageFileBlocking(String destName) {
-        java.io.File imagesDir = new java.io.File(net.minecraft.client.Minecraft.getInstance().gameDirectory,
-            DamageEngineConfig.getImagesDir().toString());
-        if (!imagesDir.exists()) imagesDir.mkdirs();
-        java.io.File selectedFile = null;
-        if (System.getProperty("os.name").toLowerCase().startsWith("windows")) {
-            boolean dialogShown = false;
-            try {
-                selectedFile = showAwtImageDialog(imagesDir);
-                dialogShown = true;
-            } catch (Throwable t) {
-                damage.engine.DamageEngineClient.LOGGER.warn("[DE picker] awt dialog unavailable: {}", t.toString());
-            }
-            if (!dialogShown) {
-                try {
-                    selectedFile = showPowerShellImageDialog(imagesDir);
-                } catch (Throwable t) {
-                    damage.engine.DamageEngineClient.LOGGER.warn("[DE picker] powershell dialog failed: {}", t.toString());
-                }
-            }
-        }
-        return importImage(selectedFile, imagesDir, destName);
     }
 
     private void openInlineEditor(int kind, int index, int atX, int atY) {

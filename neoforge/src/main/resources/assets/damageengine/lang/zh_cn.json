@@ -187,7 +187,7 @@
   "hud.editor.undo": "撤回",
   "hud.editor.redo": "重做",
   "hud.editor.reset": "重置",
-  "hud.editor.guide": "拖拽移动 · 方块缩放 · +/- 微调缩放 · 方向键微调位置",
+  "hud.editor.guide": "拖拽移动 · 拖拽 8 个调整点缩放长宽 · +/- 微调缩放 · 方向键微调位置",
   "modmenu.nameTranslation.damage-engine": "伤害引擎",
   "modmenu.descriptionTranslation.damage-engine": "在UI上显示伤害信息。",
   "modmenu.summaryTranslation.damage-engine": "在UI上显示伤害信息。",
