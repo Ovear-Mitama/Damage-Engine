@@ -195,20 +195,20 @@ public class DamageEngineConfig {
     public boolean hasShownWelcomeMessage = false;
     
     // ========== Module Configs ==========
-    public ModuleConfig totalDamageConfig = new ModuleConfig(0.8171875f, 0.38462415f, 0.95652175f);
+    public ModuleConfig totalDamageConfig = new ModuleConfig(0.8160156f, 0.37278107f, 0.95652175f);
     public ModuleConfig comboConfig = new ModuleConfig(0.8828125f, 0.2611276f, 0.95652175f);
     public ModuleConfig historyConfig = new ModuleConfig(0.9359375f, 0.3305973f, 0.95652175f);
-    public ModuleConfig infoConfig = new ModuleConfig(0.6359375f, 0.38017642f, 0.5539445f);
-    public ModuleConfig ratingConfig = new ModuleConfig(0.7867187f, 0.31508327f, 1.4066461f);
-    public ModuleConfig ratingScoreConfig = new ModuleConfig(0.5953125f, 0.43195266f, 1.0f);
+    public ModuleConfig infoConfig = new ModuleConfig(0.64023435f, 0.4140899f, 0.5539445f);
+    public ModuleConfig ratingConfig = new ModuleConfig(0.78688526f, 0.28333333f, 1.4066461f);
+    public ModuleConfig ratingScoreConfig = new ModuleConfig(0.5972656f, 0.49591255f, 1.0f);
 
     /**
      * HUD 布局基准尺寸（GUI 像素），在 HUD 编辑器保存时记录。
      * 窗口缩放时整套 HUD（位置 + 尺寸）按同一比例缩放，控件之间的相对位置保持不变。
      * 0 = 尚未记录，按当前窗口 1:1 处理。
      */
-    public float hudLayoutBaseWidth = 0f;
-    public float hudLayoutBaseHeight = 0f;
+    public float hudLayoutBaseWidth = 427.0f;
+    public float hudLayoutBaseHeight = 240.0f;
     
     public List<DamageThreshold> damageThresholds = new ArrayList<>();
 
@@ -1269,14 +1269,14 @@ public class DamageEngineConfig {
         previewEnabled = false;
         
         // Module configs
-        totalDamageConfig = new ModuleConfig(0.8171875f, 0.38462415f, 0.95652175f);
+        totalDamageConfig = new ModuleConfig(0.8160156f, 0.37278107f, 0.95652175f);
         comboConfig = new ModuleConfig(0.8828125f, 0.2611276f, 0.95652175f);
         historyConfig = new ModuleConfig(0.9359375f, 0.3305973f, 0.95652175f);
-        infoConfig = new ModuleConfig(0.6359375f, 0.38017642f, 0.5539445f);
-        ratingConfig = new ModuleConfig(0.7867187f, 0.31508327f, 1.4066461f);
-        ratingScoreConfig = new ModuleConfig(0.5953125f, 0.43195266f, 1.0f);
-        hudLayoutBaseWidth = 0f;
-        hudLayoutBaseHeight = 0f;
+        infoConfig = new ModuleConfig(0.64023435f, 0.4140899f, 0.5539445f);
+        ratingConfig = new ModuleConfig(0.78688526f, 0.28333333f, 1.4066461f);
+        ratingScoreConfig = new ModuleConfig(0.5972656f, 0.49591255f, 1.0f);
+        hudLayoutBaseWidth = 427.0f;
+        hudLayoutBaseHeight = 240.0f;
         
         damageThresholds.clear();
         damageThresholds.add(new DamageThreshold(0f, 0xFFFFFFFF));

@@ -155,6 +155,7 @@ public final class EntityIconRenderer {
 
             PoseStack pose = guiGraphics.pose();
             pose.pushPose();
+            pose.setIdentity();
             pose.translate(x + size / 2.0f + subPixelX, y + size / 2.0f + subPixelY, GUI_Z);
             pose.scale(scale, scale, -scale);
             pose.translate(focusX, focusY, 0.0f);
