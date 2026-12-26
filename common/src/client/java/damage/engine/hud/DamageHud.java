@@ -727,12 +727,12 @@ public class DamageHud {
         // Label shifts down when progress bar is hidden
         boolean hasProgressBar = DamageEngineConfig.getInstance().showProgressBar && DamageEngineConfig.getInstance().resetEnabled;
         int labelY = hasProgressBar ? -15 : -12;
-        guiGraphics.drawString(font, damageLabel, -anchorW / 2, labelY, labelColor, false);
+        guiGraphics.drawString(font, damageLabel, -anchorW / 2, labelY, labelColor, true);
         if (!comboText.isEmpty()) {
             int comboColorCfg = DamageEngineConfig.getInstance().comboColor;
             int comboColor = (comboColorCfg & 0x00FFFFFF) | (labelAlpha << 24);
             // 连击右对齐到固定锚点右端，与进度条 / 总伤害数字的右边缘一致
-            guiGraphics.drawString(font, comboText, anchorW / 2 - font.width(comboText), labelY, comboColor, false);
+            guiGraphics.drawString(font, comboText, anchorW / 2 - font.width(comboText), labelY, comboColor, true);
         }
         guiGraphics.pose().popPose();
 
@@ -803,7 +803,7 @@ public class DamageHud {
         int textWidth = font.width(totalText);
         float rightEdgeInScale = contentHalfWidth / damageScale;
         float textX = isAlignLeft() ? -rightEdgeInScale : (rightEdgeInScale - textWidth);
-        guiGraphics.drawString(font, totalText, (int)textX, 0, colorWithAlpha, false);
+        guiGraphics.drawString(font, totalText, (int)textX, 0, colorWithAlpha, true);
         guiGraphics.pose().popPose();
 
         float numberLeft;
@@ -932,7 +932,7 @@ public class DamageHud {
                 drawPlayerFace(guiGraphics, previewSkin, previewAvatarX, (int)yPos, 8, true, faceColor);
             }
 
-            guiGraphics.drawString(font, valText, (int)xPos, (int)yPos, itemColorWithAlpha, false);
+            guiGraphics.drawString(font, valText, (int)xPos, (int)yPos, itemColorWithAlpha, true);
             totalBoundsMinX = Math.min(totalBoundsMinX, xPos);
             totalBoundsMaxX = Math.max(totalBoundsMaxX, xPos + textWidth);
             totalBoundsMaxY = Math.max(totalBoundsMaxY, yPos + font.lineHeight);
@@ -1465,7 +1465,7 @@ public class DamageHud {
             }
             final String displayName = name;
             elementScale(guiGraphics, nameEl.width, nameEl.height, nameX, nameY,
-                () -> guiGraphics.drawString(font, Component.literal(displayName), nameX, nameY, textColor, false));
+                () -> guiGraphics.drawString(font, Component.literal(displayName), nameX, nameY, textColor, true));
         }
 
         boolean rounded = !DamageEngineConfig.getInstance().infoNoRoundedBorder;
@@ -1628,7 +1628,7 @@ public class DamageHud {
             ResourceLocation heartTexture = ResourceLocation.withDefaultNamespace(hasAbsorption ? "hud/heart/absorbing_full" : "hud/heart/full");
             elementScale(guiGraphics, hpEl.width, hpEl.height, heartX, heartY, () -> {
                 if (maxHp > 0) {
-                    guiGraphics.drawString(font, Component.literal(hpText), heartX + 10, heartY, textColor, false);
+                    guiGraphics.drawString(font, Component.literal(hpText), heartX + 10, heartY, textColor, true);
                 }
                 guiGraphics.blitSprite(ResourceLocation.withDefaultNamespace("hud/heart/container"), heartX, heartY, 9, 9);
                 guiGraphics.blitSprite(heartTexture, heartX, heartY, 9, 9);
@@ -1638,7 +1638,7 @@ public class DamageHud {
         if (showArmor) {
             elementScale(guiGraphics, armorEl.width, armorEl.height, armorX, armorY, () -> {
                 guiGraphics.blitSprite(ResourceLocation.withDefaultNamespace("hud/armor_full"), armorX, armorY, 9, 9);
-                guiGraphics.drawString(font, Component.literal(armorText), armorX + 10, armorY, textColor, false);
+                guiGraphics.drawString(font, Component.literal(armorText), armorX + 10, armorY, textColor, true);
             });
         }
 
@@ -1649,7 +1649,7 @@ public class DamageHud {
             int tx = Math.round(ta[0] + te.offsetX);
             int ty = Math.round(ta[1] + te.offsetY);
             elementScale(guiGraphics, te.width, te.height, tx, ty,
-                () -> guiGraphics.drawString(font, Component.literal(text), tx, ty, textColor, false));
+                () -> guiGraphics.drawString(font, Component.literal(text), tx, ty, textColor, true));
         }
 
         infoBoundsMinX = baseX - 2;
