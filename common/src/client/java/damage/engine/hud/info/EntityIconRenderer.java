@@ -3,6 +3,9 @@ package damage.engine.hud.info;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.AgeableListModel;
@@ -161,7 +164,7 @@ public final class EntityIconRenderer {
             pose.translate(focusX, focusY, 0.0f);
             pose.mulPose(angle);
 
-            Lighting.setupForEntityInInventory();
+            RenderSystem.setShaderLights(new Vector3f(0.0f, 1.0f, 0.0f), new Vector3f(0.0f, 1.0f, 0.0f));
             // 覆盖相机朝向:火焰等公告板元素只取该四元数的 Y 轴分量(Mth.rotationAroundAxis)。
             // 不能传 pose 的逆——那是绕 Z 轴 180°,Y 分量为 0,归一化后会得到 NaN,
             // 火焰顶点全变 NaN 从而完全不显示。这里改传一个合法的 Y 轴 180°:非退化,且朝向观察者。
@@ -170,10 +173,12 @@ public final class EntityIconRenderer {
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
             try {
                 RenderSystem.runAsFancy(() -> dispatcher.render(
-                    entity, 0.0, 0.0, 0.0, 0.0f, 1.0f, pose, guiGraphics.bufferSource(), 0xF000F0));
+                    entity, 0.0, 0.0, 0.0, 0.0f, 1.0f, pose,
+                    new FlatLightBufferSource(guiGraphics.bufferSource()), 0xF000F0));
                 guiGraphics.flush();
             } finally {
                 RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                Lighting.setupFor3DItems();
                 pose.popPose();
                 dispatcher.setRenderShadow(true);
                 // 还原 F3+B 的碰撞箱开关:否则头像渲染会把原版碰撞箱显示永久关掉
@@ -391,6 +396,78 @@ public final class EntityIconRenderer {
     }
 
     /** 把立方体的 8 个角变换到渲染空间并并入包围盒(Cube 坐标单位为 1/16 块)。 */
+    private static final class FlatLightBufferSource implements MultiBufferSource {
+        private final MultiBufferSource delegate;
+
+        private FlatLightBufferSource(MultiBufferSource delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            return new FlatLightVertexConsumer(delegate.getBuffer(type));
+        }
+    }
+
+    private static final class FlatLightVertexConsumer implements VertexConsumer {
+        private final VertexConsumer delegate;
+
+        private FlatLightVertexConsumer(VertexConsumer delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            delegate.vertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a) {
+            delegate.color(r, g, b, a);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            delegate.uv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            delegate.overlayCoords(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            delegate.uv2(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            delegate.normal(0.0f, 1.0f, 0.0f);
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+            delegate.endVertex();
+        }
+
+        @Override
+        public void defaultColor(int r, int g, int b, int a) {
+            delegate.defaultColor(r, g, b, a);
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+            delegate.unsetDefaultColor();
+        }
+    }
+
     private static void accumulateCube(float[] mm, Matrix4f matrix, ModelPart.Cube cube) {
         float[] xs = {cube.minX / 16.0f, cube.maxX / 16.0f};
         float[] ys = {cube.minY / 16.0f, cube.maxY / 16.0f};
