@@ -157,7 +157,7 @@ public class DamageConfigScreen extends ConfigScreen {
             Component.translatable("hint.damage-engine.hudMaxFps")));
         addOption(new ButtonActionEntry("option.damage-engine.edit_pos_label", "button.damage-engine.adjust", () -> {
             playClickSound();
-            this.minecraft.setScreen(new HudEditorScreen(this));
+            this.minecraft.gui.setScreen(new HudEditorScreen(this));
         }));
         addOption(new ModeSelectorEntry("option.damage-engine.hudInertia", config.hudInertiaMode,
             new String[]{"off", "de_only", "all"},
@@ -272,7 +272,7 @@ public class DamageConfigScreen extends ConfigScreen {
         addOption(new ButtonActionEntry("option.damage-engine.rating_points",
             Component.literal(">"), () -> {
             playClickSound();
-            this.minecraft.setScreen(new BonusConfigScreen(this, config));
+            this.minecraft.gui.setScreen(new BonusConfigScreen(this, config));
         }));
     }
 

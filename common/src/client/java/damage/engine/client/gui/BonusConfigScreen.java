@@ -145,9 +145,9 @@ public class BonusConfigScreen extends Screen {
     private void close() {
         if (parent != null) {
             parent.onBonusConfigChanged();
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
         } else {
-            this.minecraft.setScreen(null);
+            this.minecraft.gui.setScreen(null);
         }
     }
 

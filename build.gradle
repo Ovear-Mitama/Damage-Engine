@@ -19,9 +19,9 @@ tasks.named('jar') {
     // 把库内置进产物（Jar-in-Jar）：Anima 还没上传 Modrinth，玩家不需要单独安装。
     // 库产物命名与 DE 一致：anima-<版本>-Fabric-<MC>.jar；嵌套进 jar 后统一叫
     // META-INF/jars/anima-<版本>.jar，fabric.mod.json 的 "jars" 按这个名字声明。
-    def animaProdJar = file("../texture-animation-library/build/libs/anima-${anima_version}-Fabric-${project.minecraft_version}.jar")
+    def animaProdJar = file("../texture-animation-library-26.2/build/libs/anima-${anima_version}-Fabric-${project.minecraft_version}.jar")
     if (!animaProdJar.exists()) {
-        throw new GradleException("Anima 正式 jar 不存在: ${animaProdJar}\n请先在 texture-animation-library 执行 ./gradlew build")
+        throw new GradleException("Anima 正式 jar 不存在: ${animaProdJar}\n请先在 texture-animation-library-26.2 执行 ./gradlew build")
     }
     def animaNestedName = "anima-${anima_version}.jar"
     from(animaProdJar) {
@@ -30,9 +30,9 @@ tasks.named('jar') {
     }
 
     // 配置界面框架库同样内置（Jar-in-Jar）
-    def configlibProdJar = file("../Mitama-s-Config-Lib-26.1.x/build/libs/mitama-config-lib-${configlib_version}-Fabric-${project.minecraft_version}.jar")
+    def configlibProdJar = file("../Mitama-s-Config-Lib-26.2/build/libs/mitama-config-lib-${configlib_version}-Fabric-${project.minecraft_version}.jar")
     if (!configlibProdJar.exists()) {
-        throw new GradleException("Mitama's Config Lib 正式 jar 不存在: ${configlibProdJar}\n请先在 Mitama-s-Config-Lib-26.1.x 执行 ./gradlew build")
+        throw new GradleException("Mitama's Config Lib 正式 jar 不存在: ${configlibProdJar}\n请先在 Mitama-s-Config-Lib-26.2 执行 ./gradlew build")
     }
     def configlibNestedName = "mitama-config-lib-${configlib_version}.jar"
     from(configlibProdJar) {
@@ -99,21 +99,21 @@ dependencies {
     // Anima: 跳字（伤害数字）动画 / 渲染库,必需依赖。
     // 本地产物来自同级仓库 texture-animation-library,先在那里执行 ./gradlew build。
     // 26.1+ 为非混淆版本,库产物可直接作为普通依赖使用;发布产物通过上面的 jar 任务内置（Jar-in-Jar）。
-    def animaJar = file("../texture-animation-library/build/libs/anima-${anima_version}-Fabric-${project.minecraft_version}.jar")
+    def animaJar = file("../texture-animation-library-26.2/build/libs/anima-${anima_version}-Fabric-${project.minecraft_version}.jar")
     if (!animaJar.exists()) {
-        throw new GradleException("Anima jar 不存在: ${animaJar}\n请先在 texture-animation-library 执行 ./gradlew build")
+        throw new GradleException("Anima jar 不存在: ${animaJar}\n请先在 texture-animation-library-26.2 执行 ./gradlew build")
     }
     implementation files(animaJar)
 
-    // Mitama's Config Lib: 配置界面框架，由同级 26.1.x 仓库构建产出
-    def configlibJar = file("../Mitama-s-Config-Lib-26.1.x/build/libs/mitama-config-lib-${configlib_version}-Fabric-${project.minecraft_version}.jar")
+    // Mitama's Config Lib: 配置界面框架，由同级 26.2 仓库构建产出
+    def configlibJar = file("../Mitama-s-Config-Lib-26.2/build/libs/mitama-config-lib-${configlib_version}-Fabric-${project.minecraft_version}.jar")
     if (!configlibJar.exists()) {
-        throw new GradleException("Mitama's Config Lib jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib-26.1.x 执行 ./gradlew build")
+        throw new GradleException("Mitama's Config Lib jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib-26.2 执行 ./gradlew build")
     }
     implementation files(configlibJar)
 
     // Konkrete: gif 动图解码库（FancyMenu 的依赖），用于血条/跳字贴图的动态纹理
-    implementation "maven.modrinth:konkrete:1.10.2-26.1.1-fabric"
+    implementation "maven.modrinth:konkrete:1.11.1-26.2-fabric"
 
 }
 

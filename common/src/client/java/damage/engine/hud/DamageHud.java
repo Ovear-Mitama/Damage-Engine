@@ -236,14 +236,14 @@ public class DamageHud {
     public void onHudRender(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
         try {
             Minecraft client = Minecraft.getInstance();
-            if (client.screen instanceof damage.engine.client.gui.DamageConfigScreen) return;
-            if (client.screen instanceof damage.engine.client.gui.HudEditorScreen) return;
+            if (client.gui.screen() instanceof damage.engine.client.gui.DamageConfigScreen) return;
+            if (client.gui.screen() instanceof damage.engine.client.gui.HudEditorScreen) return;
 
             DamageEngineConfig config = DamageEngineConfig.getInstance();
             updateHudTime();
             measureHudFps(System.currentTimeMillis());
 
-            if (config.hideOnF1 && client.options.hideGui) return;
+            if (config.hideOnF1 && client.gui.hud.isHidden()) return;
 
             DamageSessionManager session = DamageSessionManager.getInstance();
 
@@ -568,7 +568,7 @@ public class DamageHud {
         }
         float dt = Mth.clamp(rawDt, 1f / 240f, 0.1f);
 
-        Camera camera = client.level == null ? null : client.gameRenderer.getMainCamera();
+        Camera camera = client.level == null ? null : client.gameRenderer.mainCamera();
         if (camera == null || "off".equals(DamageEngineConfig.getInstance().hudInertiaMode)) {
             // 关掉或还没进世界:本帧不再推动,只让弹簧把残余偏移收回去
             inertiaPrevInit = false;

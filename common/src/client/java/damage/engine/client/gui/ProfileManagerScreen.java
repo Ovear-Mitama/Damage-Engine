@@ -90,12 +90,12 @@ public class ProfileManagerScreen extends Screen {
                 DamageEngineConfig.getInstance().save();
             }
         }
-        this.minecraft.setScreen(parent);
+        this.minecraft.gui.setScreen(parent);
     }
 
     @Override
     public void onClose() {
-        this.minecraft.setScreen(parent);
+        this.minecraft.gui.setScreen(parent);
     }
 
     @Override

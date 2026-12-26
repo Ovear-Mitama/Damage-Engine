@@ -19,7 +19,7 @@ import damage.engine.DamageEngineConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Mth;
@@ -549,15 +549,15 @@ public class DamageIndicator {
      * 世界渲染阶段绘制跳字：交给 Anima 库的真 3D 世界文字（有透视、随距离缩放、会被方块遮挡）。
      * 用 {@code AnimaApi.onWorldRender} 注册。
      */
-    public static void renderWorld(PoseStack pose, MultiBufferSource buffers, Camera camera, float partialTick) {
+    public static void renderWorld(PoseStack pose, SubmitNodeCollector buffers, Camera camera, float partialTick) {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null || client.player == null) return;
-        if (client.screen instanceof damage.engine.client.gui.DamageConfigScreen) return;
-        if (client.screen instanceof damage.engine.client.gui.HudEditorScreen) return;
+        if (client.gui.screen() instanceof damage.engine.client.gui.DamageConfigScreen) return;
+        if (client.gui.screen() instanceof damage.engine.client.gui.HudEditorScreen) return;
 
         DamageEngineConfig config = DamageEngineConfig.getInstance();
         if (!config.showDamage) return;
-        if (config.hideOnF1 && client.options.hideGui) return;
+        if (config.hideOnF1 && client.gui.hud.isHidden()) return;
         if (!config.showDamageIndicator) return;
         measureFps();
 
@@ -837,11 +837,11 @@ public class DamageIndicator {
     public static void renderHud(GuiGraphicsExtractor guiGraphics) {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null || client.player == null) return;
-        if (client.screen instanceof damage.engine.client.gui.DamageConfigScreen) return;
-        if (client.screen instanceof damage.engine.client.gui.HudEditorScreen) return;
+        if (client.gui.screen() instanceof damage.engine.client.gui.DamageConfigScreen) return;
+        if (client.gui.screen() instanceof damage.engine.client.gui.HudEditorScreen) return;
         DamageEngineConfig config = DamageEngineConfig.getInstance();
         if (!config.showDamage || !config.showDamageIndicator || !config.indicatorTextureEnabled) return;
-        if (config.hideOnF1 && client.options.hideGui) return;
+        if (config.hideOnF1 && client.gui.hud.isHidden()) return;
         synchronized (indicators) {
             for (Indicator ind : indicators) {
                 if (!ind.hudTexture || ind.hudAlpha <= 0.02f) continue;

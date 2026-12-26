@@ -44,11 +44,11 @@
 	"depends": {
 		"fabricloader": ">=0.19.3",
 		"fabric-api": "*",
-		"minecraft": "26.1.x",
+		"minecraft": "26.2",
 		"java": ">=25",
 		"anima": ">=${anima_version}",
 		"mitama-config-lib": ">=${configlib_version}",
-		"konkrete": ">=1.10.2"
+		"konkrete": ">=1.11.1"
 	},
 	"jars": [
 		{
@@ -59,6 +59,6 @@
 		}
 	],
 	"suggests": {
-		"modmenu": ">=18.0.0"
+		"modmenu": ">=20.0.1"
 	}
 }

@@ -569,7 +569,7 @@ public class HudEditorScreen extends Screen {
         config.hudLayoutBaseWidth = this.width;
         config.hudLayoutBaseHeight = this.height;
         config.save();
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     private static class EditorModule {

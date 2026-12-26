@@ -193,7 +193,7 @@ public class AppearanceScreen extends ConfigScreen {
             playClickSound();
             Minecraft mc = Minecraft.getInstance();
             if (!AnimaApi.isConfigWorld()) {
-                mc.setScreen(new ConfigWorldNeededScreen(this));
+                mc.gui.setScreen(new ConfigWorldNeededScreen(this));
                 return;
             }
             AnimaApi.openClipEditor(this, DamageIndicator.charClipsJson(), DamageIndicator.textPropsJson(),
@@ -283,7 +283,7 @@ public class AppearanceScreen extends ConfigScreen {
 
         addOption(new ButtonActionEntry("option.damage-engine.indicator_texture", Component.literal(">"), () -> {
             playClickSound();
-            this.minecraft.setScreen(new IndicatorTextureScreen(this, config));
+            this.minecraft.gui.setScreen(new IndicatorTextureScreen(this, config));
         }));
     }
 
@@ -328,7 +328,7 @@ public class AppearanceScreen extends ConfigScreen {
         addOption(new HexColorEntry("option.damage-engine.infoBarDamageColor", config.infoBarDamageColor, v -> { config.infoBarDamageColor = v; markChanged(); }));
         addOption(new ButtonActionEntry("option.damage-engine.info_customize", Component.literal(">"), () -> {
             playClickSound();
-            this.minecraft.setScreen(new InfoConfigScreen(this, config));
+            this.minecraft.gui.setScreen(new InfoConfigScreen(this, config));
         }));
     }
 
@@ -685,7 +685,7 @@ public class AppearanceScreen extends ConfigScreen {
             if (event.button() == 0 && swatchSize > 0
                 && mx >= swatchX && mx <= swatchX + swatchSize
                 && my >= swatchY && my <= swatchY + swatchSize) {
-                if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                if (Minecraft.getInstance().gui.screen() instanceof ConfigScreen s) {
                     s.playClickSound();
                     s.openColorPicker(swatchX, swatchY, currentColor, c -> {
                         currentColor = c | 0xFF000000;
@@ -848,7 +848,7 @@ public class AppearanceScreen extends ConfigScreen {
             if (event.button() == 0 && swatchSize > 0
                 && mx >= swatchX && mx <= swatchX + swatchSize
                 && my >= swatchY && my <= swatchY + swatchSize) {
-                if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                if (Minecraft.getInstance().gui.screen() instanceof ConfigScreen s) {
                     s.playClickSound();
                     s.openColorPicker(swatchX, swatchY, currentColor, c -> {
                         currentColor = c | 0xFF000000;
@@ -1059,7 +1059,7 @@ public class AppearanceScreen extends ConfigScreen {
             if (!config.ratingUseImages && event.button() == 0 && swatchSize > 0
                 && mx >= swatchX && mx <= swatchX + swatchSize
                 && my >= swatchY && my <= swatchY + swatchSize) {
-                if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                if (Minecraft.getInstance().gui.screen() instanceof ConfigScreen s) {
                     s.playClickSound();
                     s.openColorPicker(swatchX, swatchY, currentColor, c -> {
                         currentColor = c | 0xFF000000;
@@ -1197,7 +1197,7 @@ public class AppearanceScreen extends ConfigScreen {
             if (event.button() == 0 && swatchSize > 0
                 && mx >= swatchX && mx <= swatchX + swatchSize
                 && my >= swatchY && my <= swatchY + swatchSize) {
-                if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                if (Minecraft.getInstance().gui.screen() instanceof ConfigScreen s) {
                     s.playClickSound();
                     s.openColorPicker(swatchX, swatchY, currentColor, c -> {
                         currentColor = c | 0xFF000000;
@@ -1377,7 +1377,7 @@ public class AppearanceScreen extends ConfigScreen {
             if (event.button() == 0) {
                 if (damageSwatchSize > 0 && mx >= damageSwatchX && mx <= damageSwatchX + damageSwatchSize
                     && my >= damageSwatchY && my <= damageSwatchY + damageSwatchSize) {
-                    if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                    if (Minecraft.getInstance().gui.screen() instanceof ConfigScreen s) {
                         s.playClickSound();
                         s.openColorPicker(damageSwatchX, damageSwatchY, damageColor != 0 ? damageColor : 0xFFFFFFFF, c -> {
                             damageColor = c | 0xFF000000;
@@ -1390,7 +1390,7 @@ public class AppearanceScreen extends ConfigScreen {
                 }
                 if (killSwatchSize > 0 && mx >= killSwatchX && mx <= killSwatchX + killSwatchSize
                     && my >= killSwatchY && my <= killSwatchY + killSwatchSize) {
-                    if (Minecraft.getInstance().screen instanceof ConfigScreen s) {
+                    if (Minecraft.getInstance().gui.screen() instanceof ConfigScreen s) {
                         s.playClickSound();
                         s.openColorPicker(killSwatchX, killSwatchY, killColor != 0 ? killColor : 0xFFFC887E, c -> {
                             killColor = c | 0xFF000000;

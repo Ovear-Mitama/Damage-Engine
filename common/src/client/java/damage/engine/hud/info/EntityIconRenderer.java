@@ -178,7 +178,7 @@ public final class EntityIconRenderer {
             EntityRenderer<?, ?> renderer = dispatcher.getRenderer(entity);
             if (!(renderer instanceof LivingEntityRenderer)) return 1.0f;
             PoseStack probe = new PoseStack();
-            ((LivingEntityRenderer) renderer).scale(livingState, probe);
+            ((damage.engine.mixin.client.LivingEntityRendererScaleInvoker) renderer).damageEngine$invokeScale(livingState, probe);
             Vector3f scale = probe.last().pose().getScale(new Vector3f());
             float s = Math.abs(scale.y);
             return s > 0.001f ? s : 1.0f;

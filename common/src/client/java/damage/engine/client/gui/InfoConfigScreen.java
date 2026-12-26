@@ -721,9 +721,9 @@ public class InfoConfigScreen extends Screen {
 
     private void close() {
         if (parent != null) {
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
         } else {
-            this.minecraft.setScreen(null);
+            this.minecraft.gui.setScreen(null);
         }
     }
 

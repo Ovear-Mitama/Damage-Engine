@@ -34,7 +34,7 @@ public class ConfigWorldNeededScreen extends Screen {
         // Cancel (left) — back to the settings screen
         this.addRenderableWidget(new StyledButton(centerX - 105, buttonY, 100, 20,
             Component.translatable("gui.cancel").withColor(0xFFFC887E),
-            () -> mcl.setScreen(settingsScreen)));
+            () -> mcl.gui.setScreen(settingsScreen)));
 
         // Confirm (right) — enter the dedicated preview world
         this.addRenderableWidget(new StyledButton(centerX + 5, buttonY, 100, 20,
@@ -73,6 +73,6 @@ public class ConfigWorldNeededScreen extends Screen {
 
     @Override
     public void onClose() {
-        mcl.setScreen(settingsScreen);
+        mcl.gui.setScreen(settingsScreen);
     }
 }

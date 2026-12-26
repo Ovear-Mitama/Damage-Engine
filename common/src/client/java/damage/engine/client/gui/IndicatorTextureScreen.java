@@ -338,13 +338,13 @@ public class IndicatorTextureScreen extends Screen {
                 fitPending = true;
                 playClickSound();
                 try {
-                    this.minecraft.gui.setOverlayMessage(
+                    this.minecraft.gui.hud.setOverlayMessage(
                         Component.translatable("text.damage-engine.image_imported", destName), false);
                 } catch (Exception ignored) {
                 }
             } else {
                 try {
-                    this.minecraft.gui.setOverlayMessage(
+                    this.minecraft.gui.hud.setOverlayMessage(
                         Component.literal("图片导入失败，详见日志"), false);
                 } catch (Exception ignored) {
                 }
@@ -676,9 +676,9 @@ public class IndicatorTextureScreen extends Screen {
 
     private void close() {
         if (parent != null) {
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
         } else {
-            this.minecraft.setScreen(null);
+            this.minecraft.gui.setScreen(null);
         }
     }
 
