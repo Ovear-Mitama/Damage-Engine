@@ -30,7 +30,7 @@ public class ConfirmResetButton extends StyledButton {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
-        if (this.active && this.visible && event.button() == 0 && this.isMouseOver(event.x(), event.y())) {
+        if (this.active && this.visible && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && this.isMouseOver(event.x(), event.y())) {
             this.playDownSound(Minecraft.getInstance().getSoundManager());
             handleClick();
             return true;

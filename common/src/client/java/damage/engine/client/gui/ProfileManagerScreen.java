@@ -60,7 +60,7 @@ public class ProfileManagerScreen extends Screen {
             if (!profileDir.exists()) {
                 profileDir.mkdirs();
             }
-            Util.getPlatform().openFile(profileDir);
+            com.mojang.blaze3d.Blaze3D.openPath(profileDir.toPath());
         }));
     }
 

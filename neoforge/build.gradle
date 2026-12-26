@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     // 26.2：NeoForge 构建迁移到 ModDevGradle（旧 userdev/NeoGradle 7.1.x 面向 26.1.x）
-    id 'net.neoforged.moddev' version '2.0.146'
+    id 'net.neoforged.moddev' version '2.0.151'
 }
 
 version = mod_version
@@ -33,9 +33,9 @@ tasks.named('jar') {
     // 把库内置进产物（Jar-in-Jar）：Anima 还没上传 Modrinth，玩家不需要单独安装。
     // 库产物命名与 DE 一致：anima-<版本>-NeoForge-<MC>.jar；嵌套进 jar 后统一叫
     // META-INF/jarjar/anima-<版本>.jar，配套元数据在 src/main/resources 下。
-    def animaProdJar = file("../../texture-animation-library-26.2/neoforge/build/libs/anima-${anima_version}-NeoForge-${minecraft_version}.jar")
+    def animaProdJar = file("../../texture-animation-library-26.3/neoforge/build/libs/anima-${anima_version}-NeoForge-${minecraft_version}.jar")
     if (!animaProdJar.exists()) {
-        throw new GradleException("Anima NeoForge 正式 jar 不存在: ${animaProdJar}\n请先在 texture-animation-library-26.2/neoforge 执行 ./gradlew build")
+        throw new GradleException("Anima NeoForge 正式 jar 不存在: ${animaProdJar}\n请先在 texture-animation-library-26.3/neoforge 执行 ./gradlew build")
     }
     def animaNestedName = "anima-${anima_version}.jar"
     from(animaProdJar) {
@@ -44,9 +44,9 @@ tasks.named('jar') {
     }
 
     // 配置界面框架库同样内置（Jar-in-Jar）
-    def configlibProdJar = file("../../Mitama-s-Config-Lib-26.2/neoforge/build/libs/mitama-config-lib-${configlib_version}-NeoForge-${minecraft_version}.jar")
+    def configlibProdJar = file("../../Mitama-s-Config-Lib-26.3/neoforge/build/libs/mitama-config-lib-${configlib_version}-NeoForge-${minecraft_version}.jar")
     if (!configlibProdJar.exists()) {
-        throw new GradleException("Mitama's Config Lib NeoForge jar 不存在: ${configlibProdJar}\n请先在 Mitama-s-Config-Lib-26.2/neoforge 执行 ./gradlew build")
+        throw new GradleException("Mitama's Config Lib NeoForge jar 不存在: ${configlibProdJar}\n请先在 Mitama-s-Config-Lib-26.3/neoforge 执行 ./gradlew build")
     }
     def configlibNestedName = "mitama-config-lib-${configlib_version}.jar"
     from(configlibProdJar) {
@@ -99,21 +99,21 @@ configurations {
 dependencies {
     // Anima: 跳字（伤害数字）动画 / 渲染库,必需依赖。
     // 本地产物来自同级 26.2 仓库的 neoforge 工程,先在那里执行 ./gradlew build。
-    def animaJar = file("../../texture-animation-library-26.2/neoforge/build/libs/anima-${anima_version}-NeoForge-${minecraft_version}.jar")
+    def animaJar = file("../../texture-animation-library-26.3/neoforge/build/libs/anima-${anima_version}-NeoForge-${minecraft_version}.jar")
     if (!animaJar.exists()) {
-        throw new GradleException("Anima NeoForge jar 不存在: ${animaJar}\n请先在 texture-animation-library-26.2/neoforge 执行 ./gradlew build")
+        throw new GradleException("Anima NeoForge jar 不存在: ${animaJar}\n请先在 texture-animation-library-26.3/neoforge 执行 ./gradlew build")
     }
     implementation files(animaJar)
 
     // Mitama's Config Lib: 配置界面框架，由同级 26.2 仓库的 neoforge 工程构建产出
-    def configlibJar = file("../../Mitama-s-Config-Lib-26.2/neoforge/build/libs/mitama-config-lib-${configlib_version}-NeoForge-${minecraft_version}.jar")
+    def configlibJar = file("../../Mitama-s-Config-Lib-26.3/neoforge/build/libs/mitama-config-lib-${configlib_version}-NeoForge-${minecraft_version}.jar")
     if (!configlibJar.exists()) {
-        throw new GradleException("Mitama's Config Lib NeoForge jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib-26.2/neoforge 执行 ./gradlew build")
+        throw new GradleException("Mitama's Config Lib NeoForge jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib-26.3/neoforge 执行 ./gradlew build")
     }
     implementation files(configlibJar)
 
     // Konkrete: 仅开发运行时（发布产物不内置，玩家侧由 Modrinth 依赖声明引导安装）
-    localRuntime "maven.modrinth:konkrete:1.11.1-26.2-neoforge"
+    localRuntime "maven.modrinth:konkrete:1.11.1-26.3-neoforge"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
-import org.lwjgl.glfw.GLFW;
+
 import org.slf4j.Logger;
 
 @Mod(value = "damageengine", dist = Dist.CLIENT)
@@ -39,20 +39,20 @@ public class DamageEngineClient {
         KeyMapping.Category category = KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("damage-engine", "general"));
         configKeyBinding = new KeyMapping(
             "key.damage_engine.config",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            InputConstants.Type.KEYBOARD,
+            com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),
             category
         );
         toggleHudKeyBinding = new KeyMapping(
             "key.damage_engine.toggle_hud",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            InputConstants.Type.KEYBOARD,
+            com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),
             category
         );
         clearDamageKeyBinding = new KeyMapping(
             "key.damage_engine.clear_damage",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            InputConstants.Type.KEYBOARD,
+            com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),
             category
         );
 

@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -417,8 +417,8 @@ public class IndicatorTextureScreen extends Screen {
     private boolean isControlDown() {
         try {
             com.mojang.blaze3d.platform.Window window = net.minecraft.client.Minecraft.getInstance().getWindow();
-            return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
-                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL);
+            return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
+                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
         } catch (Exception ignored) {
             return false;
         }
@@ -437,14 +437,14 @@ public class IndicatorTextureScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (inlineEditor != null && this.getFocused() == inlineEditor) {
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER
-                || event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER
+                || event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
                 closeInlineEditor();
                 return true;
             }
             return super.keyPressed(event);
         }
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE && contextMenuOpen) {
+        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && contextMenuOpen) {
             contextMenuOpen = false;
             return true;
         }
@@ -635,7 +635,7 @@ public class IndicatorTextureScreen extends Screen {
         float[] box = boxAt(event.x(), event.y());
         if (box != null) {
             int index = indexOfChar(charOfBox(box));
-            if (event.button() == 0) {
+            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
                 if (index < 0) return true;
                 if (isControlDown()) {
                     if (selectedEntries.contains(index)) {
@@ -649,7 +649,7 @@ public class IndicatorTextureScreen extends Screen {
                 }
                 return true;
             }
-            if (event.button() == 1 && index >= 0) {
+            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && index >= 0) {
                 if (!selectedEntries.contains(index)) {
                     selectedEntries.clear();
                     selectedEntries.add(index);
@@ -664,7 +664,7 @@ public class IndicatorTextureScreen extends Screen {
         }
         selectedEntries.clear();
 
-        if (event.button() == 1) {
+        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
             menuX = (int) event.x();
             menuY = (int) event.y();
             buildGlobalMenu();

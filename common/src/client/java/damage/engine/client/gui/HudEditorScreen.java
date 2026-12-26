@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -356,7 +356,7 @@ public class HudEditorScreen extends Screen {
 
         this.setFocused(null);
 
-        if (event.button() == 0) {
+        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             double mx = event.x();
             double my = event.y();
 
@@ -516,20 +516,20 @@ public class HudEditorScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (selectedModule != null) {
             int keyCode = event.key();
-            if (keyCode == GLFW.GLFW_KEY_EQUAL || keyCode == GLFW.GLFW_KEY_KP_ADD) {
+            if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_EQUALS || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_ADD) {
                 adjustModuleScale(0.01f);
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_MINUS || keyCode == GLFW.GLFW_KEY_KP_SUBTRACT) {
+            if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_MINUS || keyCode == 86 /* SDL_SCANCODE_KP_MINUS */) {
                 adjustModuleScale(-0.01f);
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN
-                || keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT) {
+            if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_UP || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN
+                || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_LEFT || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT) {
                 int dx = 0, dy = 0;
-                if (keyCode == GLFW.GLFW_KEY_UP) dy = -1;
-                else if (keyCode == GLFW.GLFW_KEY_DOWN) dy = 1;
-                else if (keyCode == GLFW.GLFW_KEY_LEFT) dx = -1;
+                if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_UP) dy = -1;
+                else if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN) dy = 1;
+                else if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_LEFT) dx = -1;
                 else dx = 1;
                 nudgeModule(dx, dy);
                 return true;

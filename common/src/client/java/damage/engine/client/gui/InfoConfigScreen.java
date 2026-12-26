@@ -14,7 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -346,19 +346,19 @@ public class InfoConfigScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (inlineEditor != null && this.getFocused() == inlineEditor) {
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER
-                || event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER
+                || event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
                 closeInlineEditor();
                 return true;
             }
             return super.keyPressed(event);
         }
         if (super.keyPressed(event)) return true;
-        if (event.key() == GLFW.GLFW_KEY_Z && (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0) {
+        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_Z && (event.modifiers() & com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL) != 0) {
             undo();
             return true;
         }
-        if (event.key() == GLFW.GLFW_KEY_Y && (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0) {
+        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_Y && (event.modifiers() & com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL) != 0) {
             redo();
             return true;
         }
@@ -573,7 +573,7 @@ public class InfoConfigScreen extends Screen {
             contextMenuOpen = false;
             return true;
         }
-        if (event.button() == 0) {
+        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             if (selectedElement != null && isValid(selectedElement) && elementData(selectedElement).enabled) {
                 ResizeHandles.Handle h = ResizeHandles.hitTest(rectOf(selectedElement), event.x(), event.y());
                 if (h != null) {
@@ -607,7 +607,7 @@ public class InfoConfigScreen extends Screen {
             }
             selectedElement = null;
             return true;
-        } else if (event.button() == 1) {
+        } else if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
             ElemRef hit = hitTestElement(event.x(), event.y());
             if (hit != null) {
                 saveStateForUndo();
@@ -692,8 +692,8 @@ public class InfoConfigScreen extends Screen {
     private boolean isControlDown() {
         try {
             com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
-            return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
-                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL);
+            return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
+                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL);
         } catch (Exception ignored) {
             return false;
         }

@@ -222,7 +222,7 @@ public class BonusConfigScreen extends Screen {
         @Override
         public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
             if (super.mouseClicked(event, bl)) return true;
-            if (event.button() == 0 && isMouseOverRow(event.x(), event.y())) {
+            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && isMouseOverRow(event.x(), event.y())) {
                 Minecraft.getInstance().getSoundManager().play(
                     net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                         net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
