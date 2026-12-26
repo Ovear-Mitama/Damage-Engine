@@ -94,6 +94,8 @@ dependencies {
 
     // ModMenu (optional, for config screen integration)
     compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    // 辅助 mod：开发环境运行时带上 ModMenu，提供 Mods 列表与 DE 配置入口（发布产物不内置）
+    localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
 
     // Anima: 跳字（伤害数字）动画 / 渲染库,必需依赖。
     // 本地产物来自同级仓库 texture-animation-library,先在那里执行 ./gradlew build。

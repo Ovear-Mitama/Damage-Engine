@@ -59,6 +59,6 @@
 		}
 	],
 	"suggests": {
-		"modmenu": ">=20.0.1"
+		"modmenu": ">=22.0.0-rc.3"
 	}
 }
