@@ -29,7 +29,7 @@ base {
 
 // 产物命名:damage-engine-<版本号>-<加载器>-<MC版本号>.jar
 tasks.named('jar') {
-    archiveFileName = "damage-engine-${mod_version}-NeoForge-${minecraft_version}.jar"
+    archiveFileName = "damage-engine-${mod_version}-NeoForge-26.4.jar"
     // 把库内置进产物（Jar-in-Jar）：Anima 还没上传 Modrinth，玩家不需要单独安装。
     // 库产物命名与 DE 一致：anima-<版本>-NeoForge-<MC>.jar；嵌套进 jar 后统一叫
     // META-INF/jarjar/anima-<版本>.jar，配套元数据在 src/main/resources 下。
