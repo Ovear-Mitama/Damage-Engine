@@ -2,9 +2,9 @@ name: Java CI with Gradle
 
 on:
   push:
-    branches: [ "26.4-sync" ]
+    branches: [ "26.4" ]
   pull_request:
-    branches: [ "26.4-sync" ]
+    branches: [ "26.4" ]
 
 jobs:
   build:
