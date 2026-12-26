@@ -44,7 +44,7 @@
 	"depends": {
 		"fabricloader": ">=0.19.3",
 		"fabric-api": "*",
-		"minecraft": "26.3",
+		"minecraft": "26.4.1",
 		"java": ">=25",
 		"anima": ">=${anima_version}",
 		"mitama-config-lib": ">=${configlib_version}",

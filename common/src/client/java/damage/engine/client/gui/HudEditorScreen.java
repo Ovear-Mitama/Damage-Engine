@@ -66,7 +66,7 @@ public class HudEditorScreen extends Screen {
 
     public void playClickSound() {
         try {
-             net.minecraft.client.resources.sounds.SimpleSoundInstance sound = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F);
+             net.minecraft.client.resources.sounds.SimpleSoundInstance sound = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 1.0F);
 
              Minecraft.getInstance().getSoundManager().play(sound);
         } catch (Exception e) {
@@ -200,9 +200,12 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float delta = guiGraphics.partialTicks();
         if (this.minecraft != null && this.minecraft.level == null) {
-            this.extractPanorama(guiGraphics, delta);
+            this.extractPanorama(guiGraphics);
         }
 
         if (selectedModule != null) {
@@ -231,7 +234,7 @@ public class HudEditorScreen extends Screen {
 
         for (net.minecraft.client.gui.components.events.GuiEventListener element : this.children()) {
             if (element instanceof net.minecraft.client.gui.components.Renderable) {
-                ((net.minecraft.client.gui.components.Renderable) element).extractRenderState(guiGraphics, mouseX, mouseY, delta);
+                ((net.minecraft.client.gui.components.Renderable) element).extractRenderState(guiGraphics);
             }
         }
 

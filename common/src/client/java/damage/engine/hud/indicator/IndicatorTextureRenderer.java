@@ -6,7 +6,7 @@ import damage.engine.hud.AnimatedTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
@@ -116,7 +116,7 @@ public final class IndicatorTextureRenderer {
             for (DamageEngineConfig.CharacterTexture ct : config.indicatorCharacterTextures) {
                 if (ct == null || ct.character == null || ct.character.isEmpty()) continue;
                 if (ct.character.charAt(0) == ch) {
-                    return ct.scale > 0f ? Mth.clamp(ct.scale, 0.1f, 4f) : 1f;
+                    return ct.scale > 0f ? Math.clamp(ct.scale, 0.1f, 4f) : 1f;
                 }
             }
         }
@@ -172,7 +172,7 @@ public final class IndicatorTextureRenderer {
         Layout layout = layout(text, scale, false);
         if (layout == null) return;
 
-        float finalAlpha = Mth.clamp(alpha, 0f, 1f);
+        float finalAlpha = Math.clamp(alpha, 0f, 1f);
         if (finalAlpha <= 0.02f) return;
 
         int length = text.length();
@@ -201,7 +201,7 @@ public final class IndicatorTextureRenderer {
                 ga = glyphAnim.alpha;
                 rot = glyphAnim.rot;
             }
-            int a = Mth.clamp(Math.round(finalAlpha * ga * 255f), 0, 255);
+            int a = Math.clamp(Math.round(finalAlpha * ga * 255f), 0, 255);
             if (a <= 4) {
                 x += layout.widths[i] + layout.gaps[i];
                 continue;
@@ -227,7 +227,7 @@ public final class IndicatorTextureRenderer {
                 pose.rotate(rot);
                 pose.translate(-dw / 2f, -dh / 2f);
             }
-            g.blit(RenderPipelines.GUI_TEXTURED, glyph.id, 0, 0,
+            g.blit(GuiPipeline.TEXTURED, glyph.id, 0, 0,
                 0f, 0f, dw, dh, glyph.width, glyph.height, glyph.width, glyph.height, argb);
             pose.popMatrix();
             x += layout.widths[i] + layout.gaps[i];
@@ -244,7 +244,7 @@ public final class IndicatorTextureRenderer {
         Layout layout = layout(text, scale, true);
         if (layout == null) return boxes;
 
-        float finalAlpha = Mth.clamp(alpha, 0f, 1f);
+        float finalAlpha = Math.clamp(alpha, 0f, 1f);
         if (finalAlpha <= 0.02f) return boxes;
 
         int length = text.length();
@@ -272,7 +272,7 @@ public final class IndicatorTextureRenderer {
                 pose.popMatrix();
             } else {
                 glyph.tick();
-                g.blit(RenderPipelines.GUI_TEXTURED, glyph.id, Math.round(x), Math.round(y),
+                g.blit(GuiPipeline.TEXTURED, glyph.id, Math.round(x), Math.round(y),
                     0f, 0f, layout.widths[i], layout.heights[i], glyph.width, glyph.height, glyph.width, glyph.height, argb);
             }
             boxes.add(new float[]{Math.round(x), Math.round(y), layout.widths[i], layout.heights[i], i});

@@ -574,7 +574,7 @@ public class DamageIndicator {
             boolean trackEntity = "entity".equals(config.indicatorTrackMode);
             boolean trackCrosshair = "crosshair".equals(config.indicatorTrackMode);
             // 跳字独立帧率上限：0 = 跟随游戏帧率；否则动画只在步进边界推进
-            int maxFps = Mth.clamp(config.indicatorMaxFps, 0, 480);
+            int maxFps = Math.clamp(config.indicatorMaxFps, 0, 480);
             float stepMs = maxFps > 0 ? 1000f / maxFps : 0f;
             float lifetimeSec = lifetimeSeconds();
             float durationMs = lifetimeSec * 1000f;
@@ -646,7 +646,7 @@ public class DamageIndicator {
                 float camDist = (float) Math.sqrt(toX * toX + toY * toY + toZ * toZ);
 
                 // 距离系数：远处目标的漂移更小（字号由 3D 透视自然缩放，不再补偿）
-                float distFactor = Mth.clamp(5f / Math.max(camDist, 0.01f),
+                float distFactor = Math.clamp(5f / Math.max(camDist, 0.01f),
                     0.3f, 1.0f);
 
                 // 屏幕像素偏移：随机环半径 + 增强模式漂移——DE 只提供随机值，曲线由库求值。
@@ -717,7 +717,7 @@ public class DamageIndicator {
                 double tx = px + tp[0];
                 double ty = py + tp[1];
                 double tz = pz + tp[2];
-                float scaleMul = (1.0f + Mth.clamp(ind.damage / 100f, 0f, 0.3f)) * tp[3];
+                float scaleMul = (1.0f + Math.clamp(ind.damage / 100f, 0f, 0.3f)) * tp[3];
                 float alphaMul = tp[4];
                 // 距离缩放：默认关（无属性时按关处理）；关 = 按距离补偿世界尺寸，屏幕上大小恒定
                 boolean distScale = textProps != null && textProps.has("distanceScale")
@@ -825,8 +825,8 @@ public class DamageIndicator {
         p.mul(view);
         p.mul(projection);
         if (p.w() <= 0.001f) return null;
-        float ndcX = Mth.clamp(p.x() / p.w(), -2f, 2f);
-        float ndcY = Mth.clamp(p.y() / p.w(), -2f, 2f);
+        float ndcX = Math.clamp(p.x() / p.w(), -2f, 2f);
+        float ndcY = Math.clamp(p.y() / p.w(), -2f, 2f);
         return new float[]{(ndcX * 0.5f + 0.5f) * width, (1f - (ndcY * 0.5f + 0.5f)) * height};
     }
 

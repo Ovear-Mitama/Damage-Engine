@@ -52,13 +52,13 @@ public class ConfirmResetButton extends StyledButton {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
         long now = System.currentTimeMillis();
         if ((state == 1 && now - actionTime > CONFIRM_TIMEOUT_MS)
             || (state == 2 && now - actionTime > DONE_TIMEOUT_MS)) {
             state = 0;
             setMessage(resetText.copy().withColor(RESET_COLOR));
         }
-        super.extractWidgetRenderState(g, mx, my, d);
+        super.extractWidgetRenderState(g);
     }
 }

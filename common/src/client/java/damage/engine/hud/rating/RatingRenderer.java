@@ -7,8 +7,9 @@ import damage.engine.hud.DamageHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -93,7 +94,7 @@ public final class RatingRenderer {
 
         if (isPreview && previewGrade != null && !previewGrade.isEmpty() && !rm.isVisible()) {
             long t = System.currentTimeMillis() % 1500;
-            float progress = Mth.clamp(t / 1500f, 0f, 1f);
+            float progress = Math.clamp(t / 1500f, 0f, 1f);
             gradeAlpha = progress < 0.15f ? progress / 0.15f
                 : (progress > 0.7f ? (1f - (progress - 0.7f) / 0.3f) : 1f);
             gradeText = previewGrade;
@@ -116,7 +117,7 @@ public final class RatingRenderer {
                 gradeAlpha = 1f;
             } else {
                 long elapsed = nowMs - rm.getGradeShowTime();
-                float progress = Mth.clamp(elapsed / 2000f, 0f, 1f);
+                float progress = Math.clamp(elapsed / 2000f, 0f, 1f);
                 gradeAlpha = progress > 0.6f ? (1f - (progress - 0.6f) / 0.4f) : 1f;
             }
             gradeText = rm.getGrade();
@@ -178,7 +179,7 @@ public final class RatingRenderer {
         if (start <= 0) return 1f;
         // 减少动画：跳过整块评分界面的淡入
         if (DamageEngineConfig.getInstance().reduceAnimations) return 1f;
-        return Mth.clamp((now - start) / (float) SESSION_FADE_MS, 0f, 1f);
+        return Math.clamp((now - start) / (float) SESSION_FADE_MS, 0f, 1f);
     }
 
     private static void drawGrade(GuiGraphicsExtractor guiGraphics, Minecraft client, DamageEngineConfig config,
@@ -192,7 +193,7 @@ public final class RatingRenderer {
                 guiGraphics.pose().pushMatrix();
                 guiGraphics.pose().scale(0.15f, 0.15f);
                 int imgColor = (alpha << 24) | 0xFFFFFF;
-                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture.id(),
+                guiGraphics.blit(GuiPipeline.TEXTURED, texture.id(),
                     -texture.width() / 2, -texture.height() / 2, 0.0f, 0.0f,
                     texture.width(), texture.height(), texture.width(), texture.height(),
                     texture.width(), texture.height(), imgColor);
@@ -247,7 +248,7 @@ public final class RatingRenderer {
         float feedBaseY = 13f + continuousCount * 10f;
 
         // 最新条目在最上方，旧条目依次向下排开；新条目出现时旧条目平滑下移让位
-        int maxGains = Mth.clamp(config.ratingScoreMaxGains, 1, 10);
+        int maxGains = Math.clamp(config.ratingScoreMaxGains, 1, 10);
         int first = Math.max(0, gains.size() - maxGains);
         int count = gains.size() - first;
 
@@ -259,14 +260,14 @@ public final class RatingRenderer {
             if (!isPreview && age < 0) continue;
             float progress = isPreview
                 ? 0.25f
-                : Mth.clamp(age / (float) GAIN_LIFETIME_MS, 0f, 1f);
+                : Math.clamp(age / (float) GAIN_LIFETIME_MS, 0f, 1f);
 
-            float fadeIn = Mth.clamp(progress / 0.08f, 0f, 1f);
-            float fadeOut = 1f - Mth.clamp((progress - 0.7f) / 0.3f, 0f, 1f);
+            float fadeIn = Math.clamp(progress / 0.08f, 0f, 1f);
+            float fadeOut = 1f - Math.clamp((progress - 0.7f) / 0.3f, 0f, 1f);
             // 被新条目挤出显示上限时快速淡出，避免直接消失
             long fadeStart = gain.fadeOutAt();
             float forced = fadeStart == Long.MAX_VALUE ? 1f
-                : 1f - Mth.clamp((now - fadeStart) / (float) RatingManager.GAIN_FADE_MS, 0f, 1f);
+                : 1f - Math.clamp((now - fadeStart) / (float) RatingManager.GAIN_FADE_MS, 0f, 1f);
             int alpha = (int) (baseAlpha * fadeIn * fadeOut * forced);
             if (alpha > 4) {
                 alphas[k] = alpha;
@@ -283,7 +284,7 @@ public final class RatingRenderer {
                 // 每项加分独立从 0 增长到自身分值，与总分相同的缓出节奏；
                 // 以各自的加入时间计算进度，新条目不会打断已有条目的动画
                 float grow = (isPreview || reduceAnimations) ? 1f
-                    : easeOutCubic(Mth.clamp(age / (float) SCORE_ANIM_MS, 0f, 1f));
+                    : easeOutCubic(Math.clamp(age / (float) SCORE_ANIM_MS, 0f, 1f));
                 String sourcePart = (config.showRatingScoreSource && gain.source() != null && !gain.source().isEmpty())
                     ? " " + gain.source() : "";
                 String text = "+" + formatPoints(gain.points() * grow) + sourcePart;
@@ -300,7 +301,7 @@ public final class RatingRenderer {
             if (isPreview || reduceAnimations) {
                 shift += 10f;
             } else if (age >= 0) {
-                shift += 10f * easeOutCubic(Mth.clamp(age / (float) ROW_SHIFT_MS, 0f, 1f));
+                shift += 10f * easeOutCubic(Math.clamp(age / (float) ROW_SHIFT_MS, 0f, 1f));
             }
         }
 
@@ -327,7 +328,7 @@ public final class RatingRenderer {
         for (int li = lines.size() - 1; li >= 0; li--) {
             GainLine line = lines.get(li);
             float pop = reduceAnimations ? 1f : 1f + 0.10f
-                * (1f - easeOutCubic(Mth.clamp(line.progress() / 0.18f, 0f, 1f)));
+                * (1f - easeOutCubic(Math.clamp(line.progress() / 0.18f, 0f, 1f)));
             float textScale = pop * 0.8f;
 
             guiGraphics.pose().pushMatrix();
@@ -377,7 +378,7 @@ public final class RatingRenderer {
             long appearAt = (isPreview || reduceAnimations) ? 0L
                 : CONTINUOUS_APPEAR.computeIfAbsent(id, k -> now);
             float appear = (isPreview || reduceAnimations) ? 1f
-                : Mth.clamp((now - appearAt) / (float) CONTINUOUS_FADE_MS, 0f, 1f);
+                : Math.clamp((now - appearAt) / (float) CONTINUOUS_FADE_MS, 0f, 1f);
 
             float shown;
             if (reduceAnimations) {
@@ -461,7 +462,7 @@ public final class RatingRenderer {
         }
 
         if (scoreAnimStart > 0) {
-            float t = Mth.clamp((now - scoreAnimStart) / (float) SCORE_ANIM_MS, 0f, 1f);
+            float t = Math.clamp((now - scoreAnimStart) / (float) SCORE_ANIM_MS, 0f, 1f);
             displayedScore = scoreFrom + (lastScoreTarget - scoreFrom) * easeOutCubic(t);
             if (t >= 1f) {
                 displayedScore = lastScoreTarget;
@@ -512,7 +513,7 @@ public final class RatingRenderer {
     }
 
     private static int withAlpha(int color, int alpha) {
-        return (color & 0x00FFFFFF) | (Mth.clamp(alpha, 0, 255) << 24);
+        return (color & 0x00FFFFFF) | (Math.clamp(alpha, 0, 255) << 24);
     }
 
     private static RatingTexture getTexture(Minecraft client, String imagePath) {
@@ -535,8 +536,12 @@ public final class RatingRenderer {
 
             Identifier id = Identifier.fromNamespaceAndPath(
                 "damage-engine", "rating_" + imagePath);
-            client.getTextureManager().register(id,
-                new DynamicTexture(() -> "damage-engine/rating_" + imagePath, image));
+            client.getTextureManager().registerProvider(id, new TextureProvider2d() {
+                @Override
+                public TextureContents prepareState(net.minecraft.server.packs.resources.ResourceManager rm, Identifier rid) {
+                    return new TextureContents(image, null);
+                }
+            });
             RatingTexture texture = new RatingTexture(id, image.getWidth(), image.getHeight());
             TEXTURES.put(imagePath, texture);
             return texture;

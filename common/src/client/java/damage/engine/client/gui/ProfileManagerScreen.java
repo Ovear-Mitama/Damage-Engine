@@ -74,7 +74,7 @@ public class ProfileManagerScreen extends Screen {
                 selectedProfile = name;
                 minecraft.getSoundManager().play(
                     net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 1.0F));
                 buildEntries();
             }));
         }
@@ -124,15 +124,18 @@ public class ProfileManagerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float delta = guiGraphics.partialTicks();
         if (this.minecraft != null && this.minecraft.level == null) {
-            this.extractPanorama(guiGraphics, delta);
+            this.extractPanorama(guiGraphics);
         }
         guiGraphics.text(this.font, this.title, 10, 7, 0xFFFFFFFF, false);
         guiGraphics.fill(0, TOP_BAR_HEIGHT, this.width, TOP_BAR_HEIGHT + 1, 0xFF555555);
 
         if (optionList != null) {
-            optionList.extractWidgetRenderState(guiGraphics, mouseX, mouseY, delta);
+            optionList.extractWidgetRenderState(guiGraphics);
             optionList.updateSmoothScroll(delta);
             Component tip = optionList.getTooltipAt(mouseX, mouseY);
             if (tip != null) {
@@ -146,7 +149,7 @@ public class ProfileManagerScreen extends Screen {
             10, footerY + 11, 0xFF808080, false);
         for (GuiEventListener child : this.children()) {
             if (child != optionList && child instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
-                widget.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+                widget.extractRenderState(guiGraphics);
             }
         }
     }

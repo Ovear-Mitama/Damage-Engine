@@ -16,7 +16,8 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -25,7 +26,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.Mth;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -271,7 +272,7 @@ public class DamageHud {
                                 globalAlpha = 1.0f - fadeProgress;
                                 if (globalAlpha < 0) globalAlpha = 0;
                             }
-                            globalAlpha = Mth.clamp(globalAlpha, 0.0f, 1.0f);
+                            globalAlpha = Math.clamp(globalAlpha, 0.0f, 1.0f);
                         }
                         if (globalAlpha > 0.01f) {
                             renderDamageContent(guiGraphics, session.getTotalDamage(), session.getComboCount(),
@@ -540,7 +541,7 @@ public class DamageHud {
 
     /** 当前惯性强度倍率:100 = 默认幅度。 */
     private static float inertiaStrength() {
-        return Mth.clamp(DamageEngineConfig.getInstance().hudInertiaStrength, 0, 200) / 100f;
+        return Math.clamp(DamageEngineConfig.getInstance().hudInertiaStrength, 0, 200) / 100f;
     }
 
     /**
@@ -566,7 +567,7 @@ public class DamageHud {
         if (rawDt > 0.25f) {
             inertiaPrevInit = false;
         }
-        float dt = Mth.clamp(rawDt, 1f / 240f, 0.1f);
+        float dt = Math.clamp(rawDt, 1f / 240f, 0.1f);
 
         Camera camera = client.level == null ? null : client.gameRenderer.mainCamera();
         if (camera == null || "off".equals(DamageEngineConfig.getInstance().hudInertiaMode)) {
@@ -612,8 +613,8 @@ public class DamageHud {
         float damp = 2f * (float) Math.sqrt(INERTIA_STIFFNESS);
         inertiaVelX += (-INERTIA_STIFFNESS * inertiaX - damp * inertiaVelX) * dt;
         inertiaVelY += (-INERTIA_STIFFNESS * inertiaY - damp * inertiaVelY) * dt;
-        inertiaX = Mth.clamp(inertiaX + inertiaVelX * dt, -maxOffset, maxOffset);
-        inertiaY = Mth.clamp(inertiaY + inertiaVelY * dt, -maxOffset, maxOffset);
+        inertiaX = Math.clamp(inertiaX + inertiaVelX * dt, -maxOffset, maxOffset);
+        inertiaY = Math.clamp(inertiaY + inertiaVelY * dt, -maxOffset, maxOffset);
 
         if (Math.abs(inertiaX) < 0.02f && Math.abs(inertiaVelX) < 0.02f) {
             inertiaX = 0f;
@@ -760,13 +761,13 @@ public class DamageHud {
                             timeSinceLast = hudTimeMs - session.getLastHitTime();
                         }
                         float realProgress = 1.0f - (float)timeSinceLast / (float)resetTimeMs;
-                        smoothProgress = Mth.clamp(realProgress, 0.0f, 1.0f);
+                        smoothProgress = Math.clamp(realProgress, 0.0f, 1.0f);
                     }
                     else {
                         smoothProgress = 0.0f;
                     }
                 }
-                smoothProgress = Mth.clamp(smoothProgress, 0.0f, 1.0f);
+                smoothProgress = Math.clamp(smoothProgress, 0.0f, 1.0f);
             }
 
             float barWidth = contentHalfWidth * 2.0f;
@@ -841,7 +842,7 @@ public class DamageHud {
         }
         if (batchCount < 1) batchCount = 1;
         float settleProgress = (isPreview || reduceAnimations) ? 1.0f
-            : Mth.clamp((now - newestTs) / (float)HISTORY_ANIM_MS, 0.0f, 1.0f);
+            : Math.clamp((now - newestTs) / (float)HISTORY_ANIM_MS, 0.0f, 1.0f);
 
         int baseY = 15;
 
@@ -873,13 +874,13 @@ public class DamageHud {
             // 会因为随后又来了一条而把进度重置,表现为"闪一下又消失"。
             float entryAlphaMul = 1.0f;
             if (!isPreview && !reduceAnimations) {
-                float ownProgress = Mth.clamp((now - entry.timestamp()) / (float)HISTORY_ANIM_MS, 0.0f, 1.0f);
+                float ownProgress = Math.clamp((now - entry.timestamp()) / (float)HISTORY_ANIM_MS, 0.0f, 1.0f);
                 if (ownProgress < 1.0f) entryAlphaMul = ownProgress;
             }
 
             finalItemAlpha *= globalAlpha * entryAlphaMul;
             if (finalItemAlpha <= 0) continue;
-            finalItemAlpha = Mth.clamp(finalItemAlpha, 0.0f, 1.0f);
+            finalItemAlpha = Math.clamp(finalItemAlpha, 0.0f, 1.0f);
             int itemAlpha = (int)(255 * finalItemAlpha);
             if (itemAlpha < 5) continue;
 
@@ -932,7 +933,7 @@ public class DamageHud {
     private void updateInfoAnimation(DamageSessionManager session, Minecraft client) {
         long now = hudTimeMs;
         float dt = infoLastUpdateMs == 0 ? 0.016f : (now - infoLastUpdateMs) / 1000.0f;
-        dt = Mth.clamp(dt, 0.0f, 0.1f);
+        dt = Math.clamp(dt, 0.0f, 0.1f);
         infoLastUpdateMs = now;
 
         ClientLevel currentLevel = client.level;
@@ -1096,7 +1097,7 @@ public class DamageHud {
 
         if (infoFading) {
             float t = (now - infoFadeStartMs) / (float)INFO_FADE_MS;
-            infoAlpha = 1.0f - Mth.clamp(t, 0.0f, 1.0f);
+            infoAlpha = 1.0f - Math.clamp(t, 0.0f, 1.0f);
             if (infoAlpha <= 0.01f) {
                 infoAlpha = 0.0f;
                 infoFading = false;
@@ -1221,14 +1222,14 @@ public class DamageHud {
         int hp = Math.max(0, Math.round(health + absorption));
         int maxHp = maxHealth > 0f ? Math.max(1, Math.round(maxHealth)) : 0;
         int armor = isPreview ? 0 : infoArmor;
-        float ratio = maxHealth > 0f ? Mth.clamp(health / maxHealth, 0.0f, 1.0f) : 0.0f;
+        float ratio = maxHealth > 0f ? Math.clamp(health / maxHealth, 0.0f, 1.0f) : 0.0f;
 
         int baseAlpha = (int)(255 * globalAlpha);
         if (baseAlpha < 5) return;
 
         long now = hudTimeMs;
         float layoutDt = infoLayoutLastUpdateMs == 0 ? 0.016f : (now - infoLayoutLastUpdateMs) / 1000.0f;
-        layoutDt = Mth.clamp(layoutDt, 0.0f, 0.1f);
+        layoutDt = Math.clamp(layoutDt, 0.0f, 0.1f);
         infoLayoutLastUpdateMs = now;
 
         // 玩家恒有头像(皮肤脸);非玩家实体在开启实体渲染且有目标时展开头像槽
@@ -1244,17 +1245,17 @@ public class DamageHud {
         else {
             float avatarSmoothing = 1.0f - (float)Math.pow(0.0001, layoutDt);
             infoAvatarFactor += (targetAvatar - infoAvatarFactor) * avatarSmoothing;
-            infoAvatarFactor = Mth.clamp(infoAvatarFactor, 0.0f, 1.0f);
+            infoAvatarFactor = Math.clamp(infoAvatarFactor, 0.0f, 1.0f);
 
             float targetAvatarAlpha = targetAvatar;
             infoAvatarAlpha += (targetAvatarAlpha - infoAvatarAlpha) * avatarSmoothing;
-            infoAvatarAlpha = Mth.clamp(infoAvatarAlpha, 0.0f, 1.0f);
+            infoAvatarAlpha = Math.clamp(infoAvatarAlpha, 0.0f, 1.0f);
         }
 
         int panelH = DamageEngineConfig.getInstance().infoBackgroundHeight > 0
             ? DamageEngineConfig.getInstance().infoBackgroundHeight : 30;
 
-        int bgOpacity = Mth.clamp(DamageEngineConfig.getInstance().infoBackgroundOpacity, 0, 100);
+        int bgOpacity = Math.clamp(DamageEngineConfig.getInstance().infoBackgroundOpacity, 0, 100);
         int bgBaseAlpha = (int)Math.round(255 * (bgOpacity / 100.0f));
         int bgAlpha = (int)Math.round(bgBaseAlpha * globalAlpha);
         if (globalAlpha < 0.99f && bgAlpha < 25) {
@@ -1468,7 +1469,7 @@ public class DamageHud {
 
         float dt = infoHealthLastUpdateMs == 0 ? 0.016f : (now - infoHealthLastUpdateMs) / 1000.0f;
         infoHealthLastUpdateMs = now;
-        dt = Mth.clamp(dt, 0.0f, 0.1f);
+        dt = Math.clamp(dt, 0.0f, 0.1f);
 
         if (reduceAnimations || !smoothEnabled) {
             infoSmoothRatio = ratio;
@@ -1539,9 +1540,9 @@ public class DamageHud {
             }
         }
 
-        infoSmoothRatio = Mth.clamp(infoSmoothRatio, 0.0f, 1.0f);
-        infoLagRatio = Mth.clamp(infoLagRatio, 0.0f, 1.0f);
-        infoHealRatio = Mth.clamp(infoHealRatio, 0.0f, 1.0f);
+        infoSmoothRatio = Math.clamp(infoSmoothRatio, 0.0f, 1.0f);
+        infoLagRatio = Math.clamp(infoLagRatio, 0.0f, 1.0f);
+        infoHealRatio = Math.clamp(infoHealRatio, 0.0f, 1.0f);
         int barColor = DamageEngineConfig.getInstance().infoBarColor;
         int healColorBase = DamageEngineConfig.getInstance().infoBarHealColor;
         int damageColorBase = DamageEngineConfig.getInstance().infoBarDamageColor;
@@ -1553,9 +1554,9 @@ public class DamageHud {
             elementScale(guiGraphics, barEl.width, barEl.height, drawBarX, drawBarY, () -> {
             if (oldAlphaMul() > 0.01f && infoPrevSmoothRatio >= 0) {
                 float oldMul = oldAlphaMul();
-                float s = Mth.clamp(infoPrevSmoothRatio, 0.0f, 1.0f);
-                float lag = Mth.clamp(infoPrevLagRatio, 0.0f, 1.0f);
-                float heal = Mth.clamp(infoPrevHealRatio, 0.0f, 1.0f);
+                float s = Math.clamp(infoPrevSmoothRatio, 0.0f, 1.0f);
+                float lag = Math.clamp(infoPrevLagRatio, 0.0f, 1.0f);
+                float heal = Math.clamp(infoPrevHealRatio, 0.0f, 1.0f);
                 int a = (int)(baseAlpha * oldMul);
 
                 int barColorWithAlpha = (barColor & 0x00FFFFFF) | (a << 24);
@@ -1612,14 +1613,14 @@ public class DamageHud {
                 if (maxHp > 0) {
                     guiGraphics.text(font, Component.literal(hpText), heartX + 10, heartY, textColor);
                 }
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/heart/container"), heartX, heartY, 9, 9);
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, heartTexture, heartX, heartY, 9, 9);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("hud/heart/container"), heartX, heartY, 9, 9);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, heartTexture, heartX, heartY, 9, 9);
             });
         }
 
         if (showArmor) {
             elementScale(guiGraphics, armorEl.width, armorEl.height, armorX, armorY, () -> {
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/armor_full"), armorX, armorY, 9, 9);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("hud/armor_full"), armorX, armorY, 9, 9);
                 guiGraphics.text(font, Component.literal(armorText), armorX + 10, armorY, textColor);
             });
         }
@@ -1726,12 +1727,12 @@ public class DamageHud {
     }
 
     private static void drawInfoBarFill(GuiGraphicsExtractor guiGraphics, AnimatedTexture texture, int barX, int barY, int barW, int barH, float ratio, int solidColor, int alpha, boolean rounded) {
-        int fillW = (int)Math.floor(barW * Mth.clamp(ratio, 0.0f, 1.0f));
+        int fillW = (int)Math.floor(barW * Math.clamp(ratio, 0.0f, 1.0f));
         if (fillW <= 0) return;
         if (texture != null) {
             texture.tick();
             int srcW = Math.max(1, Math.round(texture.width * ((float)fillW / (float)barW)));
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture.id, barX, barY, 0.0f, 0.0f, fillW, barH, srcW, texture.height, texture.width, texture.height, (0xFFFFFF) | (alpha << 24));
+            guiGraphics.blit(GuiPipeline.TEXTURED, texture.id, barX, barY, 0.0f, 0.0f, fillW, barH, srcW, texture.height, texture.width, texture.height, (0xFFFFFF) | (alpha << 24));
         } else {
             drawBarStyleSegment(guiGraphics, barX, barY, barW, barH,
                 barX, barX + fillW, solidColor & 0x00FFFFFF, alpha, rounded);
@@ -1740,14 +1741,14 @@ public class DamageHud {
 
     private float oldAlphaMul() {
         if (infoSwitching) {
-            return 1.0f - Mth.clamp((hudTimeMs - infoSwitchStartMs) / (float)INFO_SWITCH_MS, 0.0f, 1.0f);
+            return 1.0f - Math.clamp((hudTimeMs - infoSwitchStartMs) / (float)INFO_SWITCH_MS, 0.0f, 1.0f);
         }
         return 0.0f;
     }
 
     private float newAlphaMul() {
         if (infoSwitching) {
-            return Mth.clamp((hudTimeMs - infoSwitchStartMs) / (float)INFO_SWITCH_MS, 0.0f, 1.0f);
+            return Math.clamp((hudTimeMs - infoSwitchStartMs) / (float)INFO_SWITCH_MS, 0.0f, 1.0f);
         }
         return 1.0f;
     }
@@ -1781,7 +1782,7 @@ public class DamageHud {
         int x0 = Math.max(fromX, barX);
         int x1 = Math.min(toX, barX + barW);
         if (x1 <= x0) return;
-        int a = Mth.clamp(alpha, 0, 255);
+        int a = Math.clamp(alpha, 0, 255);
         BarStyle style = barStyle(barW, barH, rounded);
         if (style == null) {
             guiGraphics.fill(x0, barY, x1, barY + barH, (a << 24) | (rgb & 0xFFFFFF));
@@ -1789,7 +1790,7 @@ public class DamageHud {
         }
         int srcX = x0 - barX;
         int srcW = x1 - x0;
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, style.id, x0, barY, (float) srcX, 0f,
+        guiGraphics.blit(GuiPipeline.TEXTURED, style.id, x0, barY, (float) srcX, 0f,
             srcW, barH, srcW, barH, style.width, style.height, (a << 24) | (rgb & 0xFFFFFF));
     }
 
@@ -1834,7 +1835,12 @@ public class DamageHud {
                 }
             }
             Identifier id = Identifier.fromNamespaceAndPath("damage-engine", "bar_style_" + (barStyleCounter++));
-            client.getTextureManager().register(id, new DynamicTexture(() -> "damage-engine/bar_style", image));
+            client.getTextureManager().registerProvider(id, new TextureProvider2d() {
+                @Override
+                public TextureContents prepareState(net.minecraft.server.packs.resources.ResourceManager rm, Identifier rid) {
+                    return new TextureContents(image, null);
+                }
+            });
             BarStyle style = new BarStyle(id, width, height);
             BAR_STYLE_CACHE.put(key, style);
             return style;
@@ -1844,9 +1850,9 @@ public class DamageHud {
     }
 
     private static void drawPlayerFace(GuiGraphicsExtractor guiGraphics, Identifier skinTexture, int x, int y, int size, boolean hatVisible, int color) {
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skinTexture, x, y, 8.0f, 8.0f, size, size, 8, 8, 64, 64, color);
+        guiGraphics.blit(GuiPipeline.TEXTURED, skinTexture, x, y, 8.0f, 8.0f, size, size, 8, 8, 64, 64, color);
         if (hatVisible) {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skinTexture, x, y, 40.0f, 8.0f, size, size, 8, 8, 64, 64, color);
+            guiGraphics.blit(GuiPipeline.TEXTURED, skinTexture, x, y, 40.0f, 8.0f, size, size, 8, 8, 64, 64, color);
         }
     }
 }

@@ -139,7 +139,7 @@ public class AppearanceScreen extends ConfigScreen {
     }
 
     private void setIndicatorTextScale(float scale) {
-        float value = Mth.clamp(scale, 0.1f, 5f);
+        float value = Math.clamp(scale, 0.1f, 5f);
         com.google.gson.JsonObject o;
         try {
             String raw = config.indicatorTextProps;
@@ -547,7 +547,7 @@ public class AppearanceScreen extends ConfigScreen {
             charField.setWidth(26 - 8);
             charField.setHeight(12);
             drawBox(g, cx, by, 26, 20, charField, mx, my);
-            charField.extractRenderState(g, mx, my, dt);
+            charField.extractRenderState(g);
 
             boolean hasImg = entry.imageFile != null && !entry.imageFile.isEmpty();
             String pt = hasImg ? entry.imageFile : "";
@@ -563,10 +563,10 @@ public class AppearanceScreen extends ConfigScreen {
                 }
                 g.text(Minecraft.getInstance().font, Component.literal(pt), cx + 26 + 12, y + 8, 0xFFA0A0A0);
             }
-            resetImageBtn.visible = hasImg;
-            resetImageBtn.extractRenderState(g, mx, my, dt);
-            selectImageBtn.extractRenderState(g, mx, my, dt);
-            delBtn.extractRenderState(g, mx, my, dt);
+            resetImageBtn.setVisible(hasImg);
+            resetImageBtn.extractRenderState(g);
+            selectImageBtn.extractRenderState(g);
+            delBtn.extractRenderState(g);
         }
 
         private void drawBox(GuiGraphicsExtractor g, int bx, int by, int bw, int bh, EditBox f, int mx, int my) {
@@ -591,7 +591,7 @@ public class AppearanceScreen extends ConfigScreen {
             List<GuiEventListener> l = new ArrayList<>();
             l.add(charField);
             l.add(selectImageBtn);
-            if (resetImageBtn.visible) l.add(resetImageBtn);
+            if (resetImageBtn.isVisible()) l.add(resetImageBtn);
             l.add(delBtn);
             return l;
         }
@@ -601,7 +601,7 @@ public class AppearanceScreen extends ConfigScreen {
             List<NarratableEntry> l = new ArrayList<>();
             l.add(charField);
             l.add(selectImageBtn);
-            if (resetImageBtn.visible) l.add(resetImageBtn);
+            if (resetImageBtn.isVisible()) l.add(resetImageBtn);
             l.add(delBtn);
             return l;
         }
@@ -672,9 +672,9 @@ public class AppearanceScreen extends ConfigScreen {
             g.text(Minecraft.getInstance().font, Component.translatable("text.damage-engine.damage_reach"), x + 10, y + 8, 0xFFFFFFFF);
             drawTextBox(g, vbx, vby, vbw, vbh, valField, mx, my);
             drawTextBox(g, cbx, cby, cbw, cbh, colField, mx, my);
-            valField.extractRenderState(g, mx, my, dt);
-            colField.extractRenderState(g, mx, my, dt);
-            delBtn.extractRenderState(g, mx, my, dt);
+            valField.extractRenderState(g);
+            colField.extractRenderState(g);
+            delBtn.extractRenderState(g);
             g.fill(swatchX, swatchY, swatchX + swatchSize, swatchY + swatchSize, overSwatch ? 0xFFB5F0C6 : 0xFFFFFFFF);
             g.fill(px, py, px + ps, py + ps, 0xFF000000 | (currentColor & 0xFFFFFF));
         }
@@ -749,7 +749,7 @@ public class AppearanceScreen extends ConfigScreen {
                     return;
                 }
                 try {
-                    entry.weight = Mth.clamp(Float.parseFloat(s), 0f, 10000f);
+                    entry.weight = Math.clamp(Float.parseFloat(s), 0f, 10000f);
                     markChanged();
                 } catch (Exception ignored) {
                 }
@@ -795,7 +795,7 @@ public class AppearanceScreen extends ConfigScreen {
             int weightLblW = Minecraft.getInstance().font.width(weightLabel);
             int available = (rx - 25 - 5) - (x + 10);
             int fixed = textLblW + 4 + 10 + weightLblW + 4 + 8 + 4 + ps + 5;
-            int inputW = Mth.clamp((available - fixed) / 3, 40, 90);
+            int inputW = Math.clamp((available - fixed) / 3, 40, 90);
             int tx = x + 10 + textLblW + 4;
             int wlx = tx + inputW + 10;
             int wx = wlx + weightLblW + 4;
@@ -824,10 +824,10 @@ public class AppearanceScreen extends ConfigScreen {
             drawBox(g, tx, by, inputW, bh, textField, mx, my);
             drawBox(g, wx, by, inputW, bh, weightField, mx, my);
             drawBox(g, cbx, by, inputW, bh, colorField, mx, my);
-            textField.extractRenderState(g, mx, my, dt);
-            weightField.extractRenderState(g, mx, my, dt);
-            colorField.extractRenderState(g, mx, my, dt);
-            delBtn.extractRenderState(g, mx, my, dt);
+            textField.extractRenderState(g);
+            weightField.extractRenderState(g);
+            colorField.extractRenderState(g);
+            delBtn.extractRenderState(g);
             g.fill(swatchX, swatchY, swatchX + swatchSize, swatchY + swatchSize,
                 overSwatch ? 0xFFB5F0C6 : 0xFFFFFFFF);
             g.fill(px, py, px + ps, py + ps, 0xFF000000 | (currentColor & 0xFFFFFF));
@@ -931,9 +931,9 @@ public class AppearanceScreen extends ConfigScreen {
             g.text(Minecraft.getInstance().font, Component.literal("≥"), x + 10, y + 8, 0xFFFFFFFF);
             drawBox(g, sbx, by, bw, bh, scoreField, mx, my);
             drawBox(g, tbx, by, bw, bh, textField, mx, my);
-            scoreField.extractRenderState(g, mx, my, dt);
-            textField.extractRenderState(g, mx, my, dt);
-            delBtn.extractRenderState(g, mx, my, dt);
+            scoreField.extractRenderState(g);
+            textField.extractRenderState(g);
+            delBtn.extractRenderState(g);
         }
 
         private void drawBox(GuiGraphicsExtractor g, int bx, int by, int bw, int bh, EditBox f, int mx, int my) {
@@ -1010,8 +1010,8 @@ public class AppearanceScreen extends ConfigScreen {
                 selectImageBtn.setX(rx - 110);
                 selectImageBtn.setY(by);
                 selectImageBtn.setWidth(100);
-                selectImageBtn.visible = true;
-                resetImageBtn.visible = hasImg;
+                selectImageBtn.setVisible(true);
+                resetImageBtn.setVisible(hasImg);
                 if (hasImg) {
                     resetImageBtn.setX(rx - 110 - 25);
                     resetImageBtn.setY(by);
@@ -1031,10 +1031,10 @@ public class AppearanceScreen extends ConfigScreen {
                 int px = rx - 110 - 5 - tw - (hasImg ? 25 : 0) - 5;
                 if (px < x + 10) px = x + 10;
                 g.text(Minecraft.getInstance().font, Component.literal(pt), px, y + 8, 0xFFFFFFFF);
-                resetImageBtn.extractRenderState(g, mx, my, dt);
-                selectImageBtn.extractRenderState(g, mx, my, dt);
+                resetImageBtn.extractRenderState(g);
+                selectImageBtn.extractRenderState(g);
             } else {
-                selectImageBtn.visible = false;
+                selectImageBtn.setVisible(false);
                 int sx = x + ew - 110, ps = 17, px = sx + 80, py = by + 1;
                 swatchX = px - 1;
                 swatchY = py - 1;
@@ -1044,10 +1044,10 @@ public class AppearanceScreen extends ConfigScreen {
                 colField.setY(by + 6);
                 colField.setWidth(75 - 8);
                 colField.setHeight(12);
-                colField.visible = true;
+                colField.setVisible(true);
                 g.text(Minecraft.getInstance().font, Component.literal(grade.text), x + 10, y + 8, 0xFFFFFFFF);
                 drawBox(g, sx, by, 75, 20, colField, mx, my);
-                colField.extractRenderState(g, mx, my, dt);
+                colField.extractRenderState(g);
                 g.fill(swatchX, swatchY, swatchX + swatchSize, swatchY + swatchSize, overSwatch ? 0xFFB5F0C6 : 0xFFFFFFFF);
                 g.fill(px, py, px + ps, py + ps, 0xFF000000 | (currentColor & 0xFFFFFF));
             }
@@ -1086,7 +1086,7 @@ public class AppearanceScreen extends ConfigScreen {
             if (config.ratingUseImages) {
                 List<GuiEventListener> l = new ArrayList<>();
                 l.add(selectImageBtn);
-                if (resetImageBtn.visible) l.add(resetImageBtn);
+                if (resetImageBtn.isVisible()) l.add(resetImageBtn);
                 return l;
             } else {
                 return Collections.singletonList(colField);
@@ -1098,7 +1098,7 @@ public class AppearanceScreen extends ConfigScreen {
             if (config.ratingUseImages) {
                 List<NarratableEntry> l = new ArrayList<>();
                 l.add(selectImageBtn);
-                if (resetImageBtn.visible) l.add(resetImageBtn);
+                if (resetImageBtn.isVisible()) l.add(resetImageBtn);
                 return l;
             } else {
                 return Collections.singletonList(colField);
@@ -1175,9 +1175,9 @@ public class AppearanceScreen extends ConfigScreen {
             renderLabel(g, x, y);
             drawBox(g, ix, cby, iw, cbh, idField, mx, my);
             drawBox(g, cbx, cby, cbw, cbh, colorField, mx, my);
-            idField.extractRenderState(g, mx, my, dt);
-            colorField.extractRenderState(g, mx, my, dt);
-            delBtn.extractRenderState(g, mx, my, dt);
+            idField.extractRenderState(g);
+            colorField.extractRenderState(g);
+            delBtn.extractRenderState(g);
             g.fill(swatchX, swatchY, swatchX + swatchSize, swatchY + swatchSize, overSwatch ? 0xFFB5F0C6 : 0xFFFFFFFF);
             g.fill(px, py, px + ps, py + ps, 0xFF000000 | (currentColor & 0xFFFFFF));
         }
@@ -1346,11 +1346,11 @@ public class AppearanceScreen extends ConfigScreen {
             drawBox(g, damageColorX, by, 44, 20, damageColorField, mx, my);
             drawBox(g, killTextX, by, 90, 20, killTextField, mx, my);
             drawBox(g, killColorX, by, 44, 20, killColorField, mx, my);
-            itemField.extractRenderState(g, mx, my, dt);
-            damageColorField.extractRenderState(g, mx, my, dt);
-            killTextField.extractRenderState(g, mx, my, dt);
-            killColorField.extractRenderState(g, mx, my, dt);
-            delBtn.extractRenderState(g, mx, my, dt);
+            itemField.extractRenderState(g);
+            damageColorField.extractRenderState(g);
+            killTextField.extractRenderState(g);
+            killColorField.extractRenderState(g);
+            delBtn.extractRenderState(g);
 
             g.fill(damageSwatchX, damageSwatchY, damageSwatchX + damageSwatchSize, damageSwatchY + damageSwatchSize,
                 overDamage ? 0xFFB5F0C6 : 0xFFFFFFFF);

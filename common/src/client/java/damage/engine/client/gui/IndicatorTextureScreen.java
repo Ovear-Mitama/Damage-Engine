@@ -356,7 +356,7 @@ public class IndicatorTextureScreen extends Screen {
         try {
             this.minecraft.getSoundManager().play(
                 net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                    net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
+                    net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F, 1.0F));
         } catch (Exception ignored) {
         }
     }
@@ -696,7 +696,10 @@ public class IndicatorTextureScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float delta = guiGraphics.partialTicks();
         if (fitPending) {
             fitPending = false;
             if (!manualZoom) fitPreviewZoom();
@@ -706,7 +709,7 @@ public class IndicatorTextureScreen extends Screen {
         if (Math.abs(previewZoomTarget - previewZoom) < 0.001f) previewZoom = previewZoomTarget;
 
         if (this.minecraft != null && this.minecraft.level == null) {
-            this.extractPanorama(guiGraphics, delta);
+            this.extractPanorama(guiGraphics);
         }
 
         drawPreview(guiGraphics, mouseX, mouseY);
@@ -736,7 +739,7 @@ public class IndicatorTextureScreen extends Screen {
         guiGraphics.fill(0, footerY - 1, this.width, footerY, 0xFF555555);
         for (GuiEventListener child : this.children()) {
             if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
-                widget.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+                widget.extractRenderState(guiGraphics);
             }
         }
 

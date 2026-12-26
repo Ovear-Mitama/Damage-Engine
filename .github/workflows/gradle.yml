@@ -2,9 +2,9 @@ name: Java CI with Gradle
 
 on:
   push:
-    branches: [ "26.3-sync" ]
+    branches: [ "26.4-sync" ]
   pull_request:
-    branches: [ "26.3-sync" ]
+    branches: [ "26.4-sync" ]
 
 jobs:
   build:
@@ -18,10 +18,10 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Checkout Anima library
-      run: git clone --depth 1 --branch 26.3-sync https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library-26.3
+      run: git clone --depth 1 --branch 26.4-sync https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library-26.4
 
     - name: Checkout Config Lib
-      run: git clone --depth 1 --branch 26.3 https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib-26.3
+      run: git clone --depth 1 --branch 26.4 https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib-26.4
 
     - name: Set up JDK 25
       uses: actions/setup-java@v4
@@ -34,14 +34,14 @@ jobs:
 
     - name: Build Anima library
       run: |
-        chmod +x ../texture-animation-library-26.3/gradlew
-        cd ../texture-animation-library-26.3
+        chmod +x ../texture-animation-library-26.4/gradlew
+        cd ../texture-animation-library-26.4
         ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
 
     - name: Build Config Lib
       run: |
-        chmod +x ../Mitama-s-Config-Lib-26.3/gradlew
-        cd ../Mitama-s-Config-Lib-26.3
+        chmod +x ../Mitama-s-Config-Lib-26.4/gradlew
+        cd ../Mitama-s-Config-Lib-26.4
         ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
 
     - name: Build with Gradle Wrapper
@@ -60,10 +60,10 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Checkout Anima library
-      run: git clone --depth 1 --branch 26.3-sync https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library-26.3
+      run: git clone --depth 1 --branch 26.4-sync https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library-26.4
 
     - name: Checkout Config Lib
-      run: git clone --depth 1 --branch 26.3 https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib-26.3
+      run: git clone --depth 1 --branch 26.4 https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib-26.4
 
     - name: Set up JDK 25
       uses: actions/setup-java@v4
@@ -73,14 +73,14 @@ jobs:
 
     - name: Build Anima library
       run: |
-        chmod +x ../texture-animation-library-26.3/gradlew
-        cd ../texture-animation-library-26.3
+        chmod +x ../texture-animation-library-26.4/gradlew
+        cd ../texture-animation-library-26.4
         ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
 
     - name: Build Config Lib
       run: |
-        chmod +x ../Mitama-s-Config-Lib-26.3/gradlew
-        cd ../Mitama-s-Config-Lib-26.3
+        chmod +x ../Mitama-s-Config-Lib-26.4/gradlew
+        cd ../Mitama-s-Config-Lib-26.4
         ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
 
     - name: Generate and submit dependency graph

@@ -4,7 +4,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import damage.engine.DamageEngineClient;
 import damage.engine.DamageEngineConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.resources.Identifier;
 
 import java.awt.image.BufferedImage;
@@ -16,17 +17,15 @@ public class AnimatedTexture {
     public final Identifier id;
     public final int width;
     public final int height;
-    private final DynamicTexture dynamicTexture;
     private final NativeImage[] frames;
     private final int[] delays;
     private int frameIndex;
     private long lastFrameTime;
 
-    private AnimatedTexture(Identifier id, int width, int height, DynamicTexture dynamicTexture, NativeImage[] frames, int[] delays) {
+    private AnimatedTexture(Identifier id, int width, int height, NativeImage[] frames, int[] delays) {
         this.id = id;
         this.width = width;
         this.height = height;
-        this.dynamicTexture = dynamicTexture;
         this.frames = frames;
         this.delays = delays;
     }
@@ -37,9 +36,18 @@ public class AnimatedTexture {
         if (now - lastFrameTime >= delays[frameIndex]) {
             lastFrameTime = now;
             frameIndex = (frameIndex + 1) % frames.length;
-            dynamicTexture.setPixels(frames[frameIndex]);
-            dynamicTexture.upload();
+            // 26.4.1：重新注册 provider 释放旧纹理，下次采样惰性上传新帧
+            registerTexture(Minecraft.getInstance(), id, frames[frameIndex]);
         }
+    }
+
+    private static void registerTexture(Minecraft client, Identifier id, NativeImage image) {
+        client.getTextureManager().registerProvider(id, new TextureProvider2d() {
+            @Override
+            public TextureContents prepareState(net.minecraft.server.packs.resources.ResourceManager rm, Identifier rid) {
+                return new TextureContents(image, null);
+            }
+        });
     }
 
     public static AnimatedTexture load(Minecraft client, String name, String idPrefix) {
@@ -65,18 +73,16 @@ public class AnimatedTexture {
                     frames[i] = toNativeImage((BufferedImage) getFrame.invoke(gif, i));
                     delays[i] = Math.max(20, (int) getDelay.invoke(gif, i) * 10);
                 }
-                DynamicTexture dt = new DynamicTexture(() -> "damage-engine/" + idPrefix + safe, frames[0]);
-                client.getTextureManager().register(id, dt);
-                return new AnimatedTexture(id, frames[0].getWidth(), frames[0].getHeight(), dt, frames, delays);
+                registerTexture(client, id, frames[0]);
+                return new AnimatedTexture(id, frames[0].getWidth(), frames[0].getHeight(), frames, delays);
             } else {
                 NativeImage image;
                 try (ByteArrayInputStream input = new ByteArrayInputStream(data)) {
                     image = NativeImage.read(input);
                 }
                 if (image == null) return null;
-                DynamicTexture dt = new DynamicTexture(() -> "damage-engine/" + idPrefix + safe, image);
-                client.getTextureManager().register(id, dt);
-                return new AnimatedTexture(id, image.getWidth(), image.getHeight(), dt, null, null);
+                registerTexture(client, id, image);
+                return new AnimatedTexture(id, image.getWidth(), image.getHeight(), null, null);
             }
         } catch (Exception e) {
             DamageEngineClient.LOGGER.error("Failed to load texture image '" + trimmed + "': " + e.getMessage());

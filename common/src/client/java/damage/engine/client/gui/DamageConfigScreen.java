@@ -153,7 +153,7 @@ public class DamageConfigScreen extends ConfigScreen {
             v -> { config.reduceAnimations = v; markChanged(); },
             Component.translatable("hint.damage-engine.reduceAnimations")));
         addOption(new NumericEntry("option.damage-engine.hudMaxFps", config.hudMaxFps,
-            v -> { config.hudMaxFps = Mth.clamp(Math.round(v), 0, 480); markChanged(); },
+            v -> { config.hudMaxFps = Math.clamp(Math.round(v), 0, 480); markChanged(); },
             Component.translatable("hint.damage-engine.hudMaxFps")));
         addOption(new ButtonActionEntry("option.damage-engine.edit_pos_label", "button.damage-engine.adjust", () -> {
             playClickSound();
@@ -196,10 +196,10 @@ public class DamageConfigScreen extends ConfigScreen {
     private void initDamageNumbersTab() {
         addOption(new BooleanOptionEntry("option.damage-engine.showDamageIndicator", config.showDamageIndicator, v -> { config.showDamageIndicator = v; markChanged(); }));
         addOption(new NumericEntry("option.damage-engine.indicatorMaxFps", config.indicatorMaxFps,
-            v -> { config.indicatorMaxFps = Mth.clamp(Math.round(v), 0, 480); markChanged(); },
+            v -> { config.indicatorMaxFps = Math.clamp(Math.round(v), 0, 480); markChanged(); },
             Component.translatable("hint.damage-engine.indicatorMaxFps")));
         addOption(new NumericEntry("option.damage-engine.indicatorMaxCount", config.indicatorMaxCount,
-            v -> { config.indicatorMaxCount = Mth.clamp(Math.round(v), 0, 1000); markChanged(); },
+            v -> { config.indicatorMaxCount = Math.clamp(Math.round(v), 0, 1000); markChanged(); },
             Component.translatable("hint.damage-engine.indicatorMaxCount")));
         addOption(new BooleanOptionEntry("option.damage-engine.indicator_merge", config.indicatorMerge,
             v -> { config.indicatorMerge = v; markChanged(); },
@@ -399,9 +399,9 @@ public class DamageConfigScreen extends ConfigScreen {
             distField.setHeight(12);
             drawBox(g, nx, by, nbw, bh, nameField, mx, my);
             drawBox(g, dbx, by, dbw, bh, distField, mx, my);
-            nameField.extractRenderState(g, mx, my, dt);
-            distField.extractRenderState(g, mx, my, dt);
-            delBtn.extractRenderState(g, mx, my, dt);
+            nameField.extractRenderState(g);
+            distField.extractRenderState(g);
+            delBtn.extractRenderState(g);
         }
 
         private void drawBox(GuiGraphicsExtractor g, int bx, int by, int bw, int bh, EditBox f, int mx, int my) {
