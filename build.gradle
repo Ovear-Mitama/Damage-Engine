@@ -75,15 +75,15 @@ dependencies {
 
     compileOnly "maven.modrinth:mmmmmmmmmmmm:1.20-2.0.12-fabric"
 
-    def animaJar = file("../texture-animation-library/build/devlibs/anima-${anima_version}-dev.jar")
+    def animaJar = file("../texture-animation-library/build/libs/anima-${anima_version}-Fabric-${project.minecraft_version}.jar")
     if (!animaJar.exists()) {
-        throw new GradleException("Anima dev jar 不存在: ${animaJar}\n请先在 texture-animation-library 执行 ./gradlew build")
+        throw new GradleException("Anima 正式 jar 不存在: ${animaJar}\n请先在 texture-animation-library 执行 ./gradlew build")
     }
     modImplementation files(animaJar)
 
-    def configlibJar = file("../Mitama-s-Config-Lib/build/devlibs/mitama-config-lib-${configlib_version}-dev.jar")
+    def configlibJar = file("../Mitama-s-Config-Lib/build/libs/mitama-config-lib-${configlib_version}-Fabric-${project.minecraft_version}.jar")
     if (!configlibJar.exists()) {
-        throw new GradleException("Mitama's Config Lib dev jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib 执行 ./gradlew build")
+        throw new GradleException("Mitama's Config Lib 正式 jar 不存在: ${configlibJar}\n请先在 Mitama-s-Config-Lib 执行 ./gradlew build")
     }
     modImplementation files(configlibJar)
 }

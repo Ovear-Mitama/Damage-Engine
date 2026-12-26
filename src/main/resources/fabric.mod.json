@@ -15,6 +15,7 @@
 	"license": "MIT",
 	"icon": "assets/damage-engine/icon.png",
 	"environment": "*",
+	"accessWidener": "damage-engine.accesswidener",
 	"entrypoints": {
 		"main": [
 			"damage.engine.DamageEngine"
