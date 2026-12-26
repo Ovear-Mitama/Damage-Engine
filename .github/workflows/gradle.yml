@@ -18,7 +18,7 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Checkout Anima library
-      run: git clone --depth 1 --branch 26.4-sync https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library-26.4
+      run: git clone --depth 1 --branch 26.4 https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library-26.4
 
     - name: Checkout Config Lib
       run: git clone --depth 1 --branch 26.4 https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib-26.4
@@ -60,7 +60,7 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Checkout Anima library
-      run: git clone --depth 1 --branch 26.4-sync https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library-26.4
+      run: git clone --depth 1 --branch 26.4 https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library-26.4
 
     - name: Checkout Config Lib
       run: git clone --depth 1 --branch 26.4 https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib-26.4
