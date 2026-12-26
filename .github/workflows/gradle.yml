@@ -57,9 +57,9 @@ jobs:
 
     - name: Build Config Lib NeoForge
       run: |
-        chmod +x ../Mitama-s-Config-Lib/neoforge/gradlew
-        cd ../Mitama-s-Config-Lib/neoforge
-        ./gradlew build
+        chmod +x ../Mitama-s-Config-Lib/gradlew
+        cd ../Mitama-s-Config-Lib
+        ./gradlew -p neoforge build
 
     - name: Build NeoForge with Gradle Wrapper
       run: |
