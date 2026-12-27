@@ -29,22 +29,20 @@ public class DamageEngine {
 
 		DamageEngineConfig.getInstance().load();
 
-		// 使用事件进行伤害追踪，兼容 1.21.10-1.21.11
-		NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> {
-			// Clean any stale snapshot for the same entity first: if the previous
-			// hurt() was cancelled (no Post event fires), the old snapshot would
-			// otherwise linger in the map forever.
+		// 快照在 Pre 捕获：神化的属性伤害是 Incoming 内的嵌套 hurt，在 Incoming 捕获会被其覆盖而丢掉主伤害。
+		NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) ->
+			PRE_DAMAGE_SNAPS.remove(event.getEntity()));
+
+		NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre event) -> {
 			PRE_DAMAGE_SNAPS.remove(event.getEntity());
 			PRE_DAMAGE_SNAPS.put(event.getEntity(),
-				DamageTrackerHelper.capturePreDamage(event.getEntity(), event.getSource(), event.getAmount()));
+				DamageTrackerHelper.capturePreDamage(event.getEntity(), event.getSource(), event.getNewDamage()));
 		});
 
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, (LivingDamageEvent.Post event) -> {
 			DamageTrackerHelper.Snapshot snap = PRE_DAMAGE_SNAPS.remove(event.getEntity());
 			if (snap != null) {
-				// Post damage events only fire when the hurt() was accepted.
-				// LOWEST：等所有模组改完伤害后再取值，getInflictedDamage() 是护甲/附魔/药水/减伤结算后、
-				// 尚未被剩余生命截断的最终伤害。
+				// LOWEST：待所有模组改完伤害后取结算后、未被剩余生命截断的最终伤害。
 				DamageTrackerHelper.broadcastPostDamage(event.getEntity(), event.getSource(), snap, LOGGER,
 					event.getInflictedDamage());
 			}
