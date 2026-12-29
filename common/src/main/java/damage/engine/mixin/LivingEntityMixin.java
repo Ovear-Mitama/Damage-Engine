@@ -23,7 +23,7 @@ public abstract class LivingEntityMixin extends Entity {
     @Unique
     private DamageTrackerHelper.Snapshot damageEngine$snap;
 
-    /** actuallyHurt 收到的结算后伤害（护甲/附魔/减伤已生效）。 */
+    /** actuallyHurt 入口收到的伤害（模组与嵌套属性伤害已结算）。 */
     @Unique
     private float damageEngine$effectiveDamage = Float.NaN;
 
@@ -36,8 +36,10 @@ public abstract class LivingEntityMixin extends Entity {
         if (this.level().isClientSide()) return;
         if ((Object) this instanceof Player) return;
 
+        // 仅清理残留快照：上一次 hurt 若被取消(未走到 RETURN)可能遗留旧快照。
+        // 快照本体改到 actuallyHurt 捕获，见 onActuallyHurt。
         damageEngine$effectiveDamage = Float.NaN;
-        damageEngine$snap = DamageTrackerHelper.capturePreDamage((LivingEntity) (Object) this, source, amount);
+        damageEngine$snap = null;
     }
 
     @Inject(method = "actuallyHurt", at = @At("HEAD"), require = 0)
@@ -45,7 +47,11 @@ public abstract class LivingEntityMixin extends Entity {
         if (this.level().isClientSide()) return;
         if ((Object) this instanceof Player) return;
 
+        // 快照在 actuallyHurt 捕获：此处位于 hurt 内所有模组改伤与嵌套属性伤害结算之后、
+        // 吸收/生命扣减之前，与 NeoForge 侧 LivingDamageEvent.Pre 的时机一致。
+        // 嵌套伤害各自在自己的 actuallyHurt 捕获并于自己的 hurt RETURN 消费，不会覆盖主伤害快照。
         damageEngine$effectiveDamage = amount;
+        damageEngine$snap = DamageTrackerHelper.capturePreDamage((LivingEntity) (Object) this, source, amount);
     }
 
     @Inject(method = "hurt", at = @At("RETURN"), require = 0)
