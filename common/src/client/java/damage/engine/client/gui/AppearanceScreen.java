@@ -410,19 +410,30 @@ public class AppearanceScreen extends ConfigScreen {
             mc.setScreen(new ConfigWorldNeededScreen(this));
             return;
         }
+        AnimaApi.openClipEditor(this, "伤害引擎", animationSourceList(), "hit_effect".equals(activeId) ? 1 : 0);
+    }
+
+    /** 供 Anima 按键入口 / 顶部「切换 mod」使用：本模组可编辑的动画列表。 */
+    public static java.util.List<AnimaApi.ModAnimation> animationSourceList() {
+        DamageEngineConfig config = DamageEngineConfig.getInstance();
         java.util.List<AnimaApi.ModAnimation> animations = new java.util.ArrayList<>();
         animations.add(new AnimaApi.ModAnimation("indicator", "伤害跳字",
             DamageIndicator::charClipsJson, DamageIndicator::textPropsJson, DamageIndicator.PREVIEW_TEXT, result -> {
                 config.indicatorCharClips = result.clips().toString();
                 config.indicatorTextProps = result.textProps().toString();
-                markChanged();
+                config.save();
             }));
         animations.add(new AnimaApi.ModAnimation("hit_effect", "打击粒子",
             () -> parseAnimationClips(config.hitEffectClips), com.google.gson.JsonObject::new, "CRIT", result -> {
                 config.hitEffectClips = result.clips().toString();
-                markChanged();
+                config.save();
             }));
-        AnimaApi.openClipEditor(this, "伤害引擎", animations, "hit_effect".equals(activeId) ? 1 : 0);
+        return animations;
+    }
+
+    /** 向 Anima 注册本模组的可编辑动画来源。 */
+    public static void registerAnimationSource() {
+        AnimaApi.registerAnimationSource(new AnimaApi.ModAnimationSource("damage_engine", "伤害引擎", AppearanceScreen::animationSourceList));
     }
 
     private static com.google.gson.JsonArray parseAnimationClips(String json) {

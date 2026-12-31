@@ -98,6 +98,7 @@ public class DamageEngineClient {
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.HitEffectManager::renderWorld);
         damage.engine.hud.HitEffectManager.init();
         damage.engine.hud.HitSoundManager.reloadAvailable();
+        damage.engine.client.gui.AppearanceScreen.registerAnimationSource();
     }
 
     @SubscribeEvent

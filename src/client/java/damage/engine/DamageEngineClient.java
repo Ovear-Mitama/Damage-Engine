@@ -56,6 +56,7 @@ public class DamageEngineClient implements ClientModInitializer {
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.HitEffectManager::renderWorld);
         damage.engine.hud.HitEffectManager.init();
         damage.engine.hud.HitSoundManager.reloadAvailable();
+        damage.engine.client.gui.AppearanceScreen.registerAnimationSource();
 
         // 进入服务器/世界时重置服务端 mod 检测状态；单机世界由 ClientTickMixin 直接标记
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
