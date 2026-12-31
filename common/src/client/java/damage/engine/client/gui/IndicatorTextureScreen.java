@@ -335,7 +335,7 @@ public class IndicatorTextureScreen extends Screen {
             if (ok) {
                 entry.imageFile = destName;
                 config.indicatorTextureEnabled = true;
-                fitPending = true;
+                autoScaleImportedImage(entry);
                 playClickSound();
                 try {
                     this.minecraft.gui.setOverlayMessage(
@@ -350,6 +350,17 @@ public class IndicatorTextureScreen extends Screen {
                 }
             }
         });
+    }
+
+    private void autoScaleImportedImage(DamageEngineConfig.CharacterTexture entry) {
+        try {
+            damage.engine.hud.AnimatedTexture tex = damage.engine.hud.AnimatedTexture.load(
+                this.minecraft, entry.imageFile, "indicator_glyph_");
+            if (tex != null && tex.width > 0 && tex.height > 0) {
+                entry.scale = Math.max(0.1f, Math.min(4f, 18f / tex.height));
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private void playClickSound() {
