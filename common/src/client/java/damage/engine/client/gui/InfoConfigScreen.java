@@ -419,7 +419,7 @@ public class InfoConfigScreen extends Screen {
             w = Math.max(w, tw);
         }
         w += MENU_PAD * 2;
-        int h = menuRows.size() * MENU_ROW_H + MENU_PAD * 2;
+        int h = menuRows.size() * MENU_ROW_H + 2;
         int x = menuX;
         int y = menuY;
         if (x + w > this.width) x = this.width - w;
@@ -445,7 +445,7 @@ public class InfoConfigScreen extends Screen {
         int newOwner = -1;
         for (int i = 0; i < menuRows.size(); i++) {
             MenuRow r = menuRows.get(i);
-            int ry = y + MENU_PAD + i * MENU_ROW_H;
+            int ry = y + 1 + i * MENU_ROW_H;
             menuRowYs[i] = ry;
             boolean hov = mx >= x && mx <= x + w && my >= ry && my < ry + MENU_ROW_H;
             if (r.subMenu != null && (hov || subMenuOwner == i)) {
@@ -453,7 +453,7 @@ public class InfoConfigScreen extends Screen {
                 int sw = 0;
                 for (MenuRow sr : items) sw = Math.max(sw, this.font.width(sr.text.get()));
                 sw += MENU_PAD * 2 + 8;
-                int sh = items.size() * MENU_ROW_H + MENU_PAD * 2;
+                int sh = items.size() * MENU_ROW_H + 2;
                 int sx = x + w;
                 if (sx + sw > this.width) sx = x - sw;
                 if (sx < 0) sx = 0;
@@ -475,7 +475,7 @@ public class InfoConfigScreen extends Screen {
                     g.fill(sx, sy, sx + 1, sy + sh, 0xFF555555);
                     g.fill(sx + sw - 1, sy, sx + sw, sy + sh, 0xFF555555);
                     for (int j = 0; j < items.size(); j++) {
-                        int sry = sy + MENU_PAD + j * MENU_ROW_H;
+                        int sry = sy + 1 + j * MENU_ROW_H;
                         subMenuRowYs[j] = sry;
                         boolean sHov = mx >= sx && mx <= sx + sw && my >= sry && my < sry + MENU_ROW_H;
                         if (sHov) g.fill(sx + 1, sry, sx + sw - 1, sry + MENU_ROW_H, 0x30FFFFFF);

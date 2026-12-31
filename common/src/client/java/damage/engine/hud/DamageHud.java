@@ -1807,19 +1807,32 @@ public class DamageHud {
                                         float from, float to, int rgb, int alpha) {
         float f = Mth.clamp(from, 0f, 1f);
         float t = Mth.clamp(to, 0f, 1f);
-        if (t <= f) return;
+        if (t <= f || alpha <= 0) return;
         int a = Mth.clamp(alpha, 0, 255);
-        int color = (a << 24) | (rgb & 0xFFFFFF);
         int rOut = (int) Math.ceil(outer);
-        for (int dy = -rOut; dy <= rOut; dy++) {
-            for (int dx = -rOut; dx <= rOut; dx++) {
-                float d2 = dx * dx + dy * dy;
-                if (d2 > outer * outer || d2 < inner * inner) continue;
-                float ang = (float)(Math.atan2(dx, -dy) / (Math.PI * 2));
-                if (ang < 0) ang += 1f;
-                if (ang >= f && ang < t) {
-                    guiGraphics.fill(centerX + dx, centerY + dy, centerX + dx + 1, centerY + dy + 1, color);
+        float outer2 = outer * outer;
+        float inner2 = inner * inner;
+        final int n = 4;
+        final float step = 1f / n;
+        for (int dy = -rOut; dy < rOut; dy++) {
+            for (int dx = -rOut; dx < rOut; dx++) {
+                int hits = 0;
+                for (int sy = 0; sy < n; sy++) {
+                    float py = dy + (sy + 0.5f) * step;
+                    for (int sx = 0; sx < n; sx++) {
+                        float px = dx + (sx + 0.5f) * step;
+                        float d2 = px * px + py * py;
+                        if (d2 > outer2 || d2 < inner2) continue;
+                        float ang = (float)(Math.atan2(px, -py) / (Math.PI * 2));
+                        if (ang < 0) ang += 1f;
+                        if (ang >= f && ang < t) hits++;
+                    }
                 }
+                if (hits == 0) continue;
+                int pa = a * hits / (n * n);
+                if (pa <= 0) continue;
+                guiGraphics.fill(centerX + dx, centerY + dy, centerX + dx + 1, centerY + dy + 1,
+                    (pa << 24) | (rgb & 0xFFFFFF));
             }
         }
     }
