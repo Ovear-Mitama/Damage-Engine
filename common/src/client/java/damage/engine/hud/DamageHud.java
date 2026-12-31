@@ -1812,7 +1812,7 @@ public class DamageHud {
         int rOut = (int) Math.ceil(outer);
         float outer2 = outer * outer;
         float inner2 = inner * inner;
-        final int n = 4;
+        final int n = 8;
         final float step = 1f / n;
         for (int dy = -rOut; dy < rOut; dy++) {
             for (int dx = -rOut; dx < rOut; dx++) {
@@ -1829,7 +1829,9 @@ public class DamageHud {
                     }
                 }
                 if (hits == 0) continue;
-                int pa = a * hits / (n * n);
+                float cov = hits / (float)(n * n);
+                float a01 = Mth.clamp((cov - 0.18f) / 0.64f, 0f, 1f);
+                int pa = Math.round(a * a01);
                 if (pa <= 0) continue;
                 guiGraphics.fill(centerX + dx, centerY + dy, centerX + dx + 1, centerY + dy + 1,
                     (pa << 24) | (rgb & 0xFFFFFF));

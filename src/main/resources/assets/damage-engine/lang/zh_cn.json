@@ -340,5 +340,8 @@
   "option.damage-engine.indicator_font.default": "默认",
   "title.damage-engine.font_select": "选择字体",
   "option.damage-engine.indicator_font": "字体",
-  "hint.damage-engine.indicator_font": "伤害跳字使用的字体（来自原版或资源包）。选「默认」则不覆盖字体，跟随原版默认字体。"
+  "hint.damage-engine.indicator_font": "伤害跳字使用的字体（来自原版或资源包）。选「默认」则不覆盖字体，跟随原版默认字体。",
+  "option.damage-engine.font_import": "导入字体…",
+  "message.damage-engine.font_import_bad_type": "仅支持 .ttf / .otf 字体文件",
+  "message.damage-engine.font_import_failed": "字体导入失败，详见日志"
 }

@@ -340,5 +340,8 @@
   "option.damage-engine.indicator_font.default": "Default",
   "title.damage-engine.font_select": "Choose Font",
   "option.damage-engine.indicator_font": "Font",
-  "hint.damage-engine.indicator_font": "Font used for damage numbers (from vanilla or resource packs). Picking Default leaves the font untouched and follows the vanilla default font."
+  "hint.damage-engine.indicator_font": "Font used for damage numbers (from vanilla or resource packs). Picking Default leaves the font untouched and follows the vanilla default font.",
+  "option.damage-engine.font_import": "Import Font...",
+  "message.damage-engine.font_import_bad_type": "Only .ttf / .otf font files are supported",
+  "message.damage-engine.font_import_failed": "Font import failed, see log"
 }
