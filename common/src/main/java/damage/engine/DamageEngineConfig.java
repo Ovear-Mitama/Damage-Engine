@@ -116,7 +116,6 @@ public class DamageEngineConfig {
     public boolean damageTypeColorsEnabled = true;
     public List<DamageTypeColor> damageTypeColors = new ArrayList<>();
     public List<UniqueWeapon> uniqueWeapons = new ArrayList<>();
-    public boolean indicatorTextureEnabled = false;
     public List<CharacterTexture> indicatorCharacterTextures = new ArrayList<>();
     public float indicatorTextureScale = 1.0f;
     public float indicatorTextureSpacing = 0f;
@@ -171,7 +170,6 @@ public class DamageEngineConfig {
     public InfoElement infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
     public boolean infoArmorAuto = true;
     public List<TextElement> infoTextElements = new ArrayList<>();
-    public boolean infoBarTextureEnabled = false;
     public String infoBarTexture = "";
     public boolean infoBarSmoothEnabled = true;
     public boolean infoBarDamageTailEnabled = true;
@@ -1094,7 +1092,6 @@ public class DamageEngineConfig {
         this.damageTypeColorsEnabled = loaded.damageTypeColorsEnabled;
         if (loaded.damageTypeColors != null) this.damageTypeColors = loaded.damageTypeColors;
         if (loaded.uniqueWeapons != null) this.uniqueWeapons = loaded.uniqueWeapons;
-        this.indicatorTextureEnabled = loaded.indicatorTextureEnabled;
         if (loaded.indicatorCharacterTextures != null) {
             this.indicatorCharacterTextures = loaded.indicatorCharacterTextures;
         } else {
@@ -1153,7 +1150,6 @@ public class DamageEngineConfig {
         this.infoHealth = loaded.infoHealth;
         this.infoArmor = loaded.infoArmor;
         this.infoArmorAuto = loaded.infoArmorAuto;
-        this.infoBarTextureEnabled = loaded.infoBarTextureEnabled;
         this.infoBarTexture = loaded.infoBarTexture != null ? loaded.infoBarTexture : "";
         this.infoBarSmoothEnabled = loaded.infoBarSmoothEnabled;
         this.infoBarDamageTailEnabled = loaded.infoBarDamageTailEnabled;
@@ -1302,7 +1298,6 @@ public class DamageEngineConfig {
         damageTypeColors.clear();
         damageTypeColors.addAll(defaultDamageTypeColors());
         uniqueWeapons.clear();
-        indicatorTextureEnabled = false;
         indicatorCharacterTextures.clear();
         indicatorCharacterTextures.addAll(defaultCharacterTextures());
         indicatorTextureScale = 1.0f;
@@ -1350,7 +1345,6 @@ public class DamageEngineConfig {
         infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
         infoArmorAuto = true;
         infoTextElements.clear();
-        infoBarTextureEnabled = false;
         infoBarTexture = "";
         infoBarSmoothEnabled = true;
         infoBarDamageTailEnabled = true;

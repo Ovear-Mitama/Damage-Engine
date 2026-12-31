@@ -223,20 +223,8 @@ public class AppearanceScreen extends ConfigScreen {
             Component.translatable("hint.damage-engine.indicatorMode"),
             v -> { config.indicatorMode = v; markChanged(); }, AppearanceScreen::modeText));
 
-        addOption(new ButtonActionEntry("option.damage-engine.animationEditor", "button.damage-engine.open", () -> {
-            playClickSound();
-            Minecraft mc = Minecraft.getInstance();
-            if (!AnimaApi.isConfigWorld()) {
-                mc.setScreen(new ConfigWorldNeededScreen(this));
-                return;
-            }
-            AnimaApi.openClipEditor(this, DamageIndicator.charClipsJson(), DamageIndicator.textPropsJson(),
-                DamageIndicator.PREVIEW_TEXT, result -> {
-                    config.indicatorCharClips = result.clips().toString();
-                    config.indicatorTextProps = result.textProps().toString();
-                    markChanged();
-                });
-        }));
+        addOption(new ButtonActionEntry("option.damage-engine.animationEditor", "button.damage-engine.open",
+            () -> openAnimationEditor("indicator")));
 
         addOption(new NumericEntry("option.damage-engine.indicator_text_scale", indicatorTextScale(),
             v -> { setIndicatorTextScale(v); markChanged(); },
@@ -415,6 +403,40 @@ public class AppearanceScreen extends ConfigScreen {
         }
     }
 
+    private void openAnimationEditor(String activeId) {
+        playClickSound();
+        Minecraft mc = Minecraft.getInstance();
+        if (!AnimaApi.isConfigWorld()) {
+            mc.setScreen(new ConfigWorldNeededScreen(this));
+            return;
+        }
+        java.util.List<AnimaApi.ModAnimation> animations = new java.util.ArrayList<>();
+        animations.add(new AnimaApi.ModAnimation("indicator", "伤害跳字",
+            DamageIndicator::charClipsJson, DamageIndicator::textPropsJson, DamageIndicator.PREVIEW_TEXT, result -> {
+                config.indicatorCharClips = result.clips().toString();
+                config.indicatorTextProps = result.textProps().toString();
+                markChanged();
+            }));
+        animations.add(new AnimaApi.ModAnimation("hit_effect", "打击粒子",
+            () -> parseAnimationClips(config.hitEffectClips), com.google.gson.JsonObject::new, "CRIT", result -> {
+                config.hitEffectClips = result.clips().toString();
+                markChanged();
+            }));
+        AnimaApi.openClipEditor(this, "伤害引擎", animations, "hit_effect".equals(activeId) ? 1 : 0);
+    }
+
+    private static com.google.gson.JsonArray parseAnimationClips(String json) {
+        com.google.gson.JsonArray clips = new com.google.gson.JsonArray();
+        if (json != null && !json.isBlank()) {
+            try {
+                com.google.gson.JsonElement el = com.google.gson.JsonParser.parseString(json);
+                if (el.isJsonArray()) clips = el.getAsJsonArray();
+            } catch (Exception ignored) {
+            }
+        }
+        return clips;
+    }
+
     private void openHitEffectClipEditor(String currentClips, java.util.function.Consumer<String> onSave) {
         playClickSound();
         Minecraft mc = Minecraft.getInstance();
@@ -422,14 +444,7 @@ public class AppearanceScreen extends ConfigScreen {
             mc.setScreen(new ConfigWorldNeededScreen(this));
             return;
         }
-        com.google.gson.JsonArray clips = new com.google.gson.JsonArray();
-        if (currentClips != null && !currentClips.isBlank()) {
-            try {
-                com.google.gson.JsonElement el = com.google.gson.JsonParser.parseString(currentClips);
-                if (el.isJsonArray()) clips = el.getAsJsonArray();
-            } catch (Exception ignored) {
-            }
-        }
+        com.google.gson.JsonArray clips = parseAnimationClips(currentClips);
         anima.api.AnimaApi.openClipEditor(this, clips, new com.google.gson.JsonObject(), "CRIT",
             result -> onSave.accept(result.clips().toString()));
     }
@@ -447,7 +462,7 @@ public class AppearanceScreen extends ConfigScreen {
         addOption(new BooleanOptionEntry("option.damage-engine.hitEffectEnabled", config.hitEffectEnabled,
             v -> { config.hitEffectEnabled = v; markChanged(); }));
         addOption(new ButtonActionEntry("option.damage-engine.hitEffectClips", "button.damage-engine.open",
-            () -> openHitEffectClipEditor(config.hitEffectClips, v -> { config.hitEffectClips = v; markChanged(); })));
+            () -> openAnimationEditor("hit_effect")));
 
         addOption(new ExpandableHeaderEntry("option.damage-engine.weapon_hit_effects", "weapon_hit_effects", v -> refreshOptions()));
         if (isExpanded("weapon_hit_effects")) {

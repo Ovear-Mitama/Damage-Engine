@@ -145,7 +145,6 @@ public class InfoConfigScreen extends Screen {
         String deleteLabel = Component.translatable("text.damage-engine.delete_element").getString();
         String exprLabel = Component.translatable("option.damage-engine.info_text_element").getString();
         String barWidthLabel = Component.translatable("text.damage-engine.bar_width").getString();
-        String barTextureLabel = Component.translatable("option.damage-engine.info_bar_texture").getString();
         String textureNameLabel = Component.translatable("option.damage-engine.info_bar_texture_name").getString();
         String smoothLabel = Component.translatable("option.damage-engine.info_bar_smooth").getString();
         String tailLabel = Component.translatable("option.damage-engine.info_bar_damage_tail").getString();
@@ -158,9 +157,6 @@ public class InfoConfigScreen extends Screen {
                 () -> String.valueOf(config.infoBarWidth),
                 () -> config.infoBarWidth = Math.max(20, config.infoBarWidth - 2),
                 () -> config.infoBarWidth = Math.min(600, config.infoBarWidth + 2)));
-            menuRows.add(MenuRow.action(
-                () -> barTextureLabel + ": " + onOff(config.infoBarTextureEnabled).getString(),
-                () -> config.infoBarTextureEnabled = !config.infoBarTextureEnabled));
             menuRows.add(MenuRow.action(
                 () -> textureNameLabel + ": " + (config.infoBarTexture.isEmpty() ? "-" : config.infoBarTexture),
                 () -> openInlineEditor(1, -1, menuX, menuY)));

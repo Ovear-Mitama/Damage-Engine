@@ -798,8 +798,7 @@ public class DamageIndicator {
                 }
 
                 int color = 0xFF000000 | (argbColor & 0x00FFFFFF);
-                boolean useTexture = !ind.isKill && config.indicatorTextureEnabled
-                    && IndicatorTextureRenderer.canRender(ind.rawText());
+                boolean useTexture = !ind.isKill && IndicatorTextureRenderer.canRender(ind.rawText());
                 if (useTexture) {
                     float[] screen = projectToScreenWithBob(camera, partialTick, tx, ty, tz);
                     if (screen != null) {
@@ -871,7 +870,7 @@ public class DamageIndicator {
         if (client.screen instanceof damage.engine.client.gui.DamageConfigScreen) return;
         if (client.screen instanceof damage.engine.client.gui.HudEditorScreen) return;
         DamageEngineConfig config = DamageEngineConfig.getInstance();
-        if (!config.showDamage || !config.showDamageIndicator || !config.indicatorTextureEnabled) return;
+        if (!config.showDamage || !config.showDamageIndicator) return;
         if (config.hideOnF1 && client.options.hideGui) return;
         synchronized (indicators) {
             for (Indicator ind : indicators) {

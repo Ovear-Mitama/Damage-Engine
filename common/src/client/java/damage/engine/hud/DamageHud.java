@@ -1546,8 +1546,7 @@ public class DamageHud {
         int healColorBase = DamageEngineConfig.getInstance().infoBarHealColor;
         int damageColorBase = DamageEngineConfig.getInstance().infoBarDamageColor;
 
-        AnimatedTexture barTexture = DamageEngineConfig.getInstance().infoBarTextureEnabled
-            ? loadInfoBarTexture(client, DamageEngineConfig.getInstance().infoBarTexture) : null;
+        AnimatedTexture barTexture = loadInfoBarTexture(client, DamageEngineConfig.getInstance().infoBarTexture);
 
         if (barEl.enabled) {
             elementScale(guiGraphics, barEl.width, barEl.height, drawBarX, drawBarY, () -> {
