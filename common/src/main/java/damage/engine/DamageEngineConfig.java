@@ -87,7 +87,6 @@ public class DamageEngineConfig {
     // 跳字文本属性(编辑器保存的位置/缩放/透明度/时长/距离缩放 JSON)
     public String indicatorTextProps = "";
     public boolean indicatorBold = false;
-    /** 跳字字体：字体资源 ID（如 "minecraft:uniform"）；空 = 默认字体。 */
     public String indicatorFont = "";
     /** 同时存在的跳字数量上限；0 = 无限制，超过时移除最旧的跳字。 */
     public int indicatorMaxCount = 0;
@@ -127,21 +126,14 @@ public class DamageEngineConfig {
     public int indicatorTextureGradientColor = 0xFFB1EAC6;
 
     // ========== Hit Effect ==========
-    /** 命中时播放打击粒子（Anima 剪辑：粒子 / 图片，默认关闭）。 */
     public boolean hitEffectEnabled = false;
-    /** Anima 剪辑 JSON（粒子 / 图片剪辑数组，可由 Anima 剪辑编辑器保存得到）。 */
     public String hitEffectClips = "";
-    /** 特定武器覆盖打击粒子（按物品 ID 匹配；空字符串继承全局值）。 */
     public List<WeaponHitEffect> weaponHitEffects = new ArrayList<>();
 
     // ========== Hit Sound ==========
-    /** 命中时播放打击音效（默认关闭）。 */
     public boolean hitSoundEnabled = false;
-    /** sounds 目录下的 .ogg 文件名（可带 / 不带扩展名）。 */
     public String hitSoundFile = "";
-    /** 打击音效音量：0–100，按原版音量的百分比计算。 */
     public float hitSoundVolume = 100f;
-    /** 特定武器覆盖打击音效（按物品 ID 匹配；空字段 / 0 继承全局值）。 */
     public List<WeaponHitSound> weaponHitSounds = new ArrayList<>();
     
     // ========== Entity Info ==========

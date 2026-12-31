@@ -242,12 +242,13 @@ public class AppearanceScreen extends ConfigScreen {
             v -> { setIndicatorTextScale(v); markChanged(); },
             Component.translatable("hint.damage-engine.indicator_text_scale")));
 
-        addOption(new HexColorEntry("option.damage-engine.damageIndicatorNormalColor", config.damageIndicatorNormalColor, v -> { config.damageIndicatorNormalColor = v; markChanged(); }));
-        addOption(new HexColorEntry("option.damage-engine.damageIndicatorCritColor", config.damageIndicatorCritColor, v -> { config.damageIndicatorCritColor = v; markChanged(); }));
-        addOption(new BooleanOptionEntry("option.damage-engine.indicatorBold", config.indicatorBold, v -> { config.indicatorBold = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.indicator_distance_scale", indicatorDistanceScale(),
             v -> { setIndicatorDistanceScale(v); markChanged(); },
             Component.translatable("hint.damage-engine.indicator_distance_scale")));
+
+        addOption(new HexColorEntry("option.damage-engine.damageIndicatorNormalColor", config.damageIndicatorNormalColor, v -> { config.damageIndicatorNormalColor = v; markChanged(); }));
+        addOption(new HexColorEntry("option.damage-engine.damageIndicatorCritColor", config.damageIndicatorCritColor, v -> { config.damageIndicatorCritColor = v; markChanged(); }));
+        addOption(new BooleanOptionEntry("option.damage-engine.indicatorBold", config.indicatorBold, v -> { config.indicatorBold = v; markChanged(); }));
         addOption(new TextFieldEntry("option.damage-engine.indicator_font", config.indicatorFont,
             v -> { config.indicatorFont = v; markChanged(); }, 128));
         addOption(new HexColorEntry("option.damage-engine.healIndicatorColor", config.healIndicatorColor, v -> { config.healIndicatorColor = v; markChanged(); }));
@@ -414,7 +415,6 @@ public class AppearanceScreen extends ConfigScreen {
         }
     }
 
-    /** 打开 Anima 的剪辑编辑器，编辑一段打击粒子剪辑。 */
     private void openHitEffectClipEditor(String currentClips, java.util.function.Consumer<String> onSave) {
         playClickSound();
         Minecraft mc = Minecraft.getInstance();
@@ -519,7 +519,6 @@ public class AppearanceScreen extends ConfigScreen {
         thread.start();
     }
 
-    /** 打击粒子编辑器里的「选择图片」：导入到当前 profile 的 images 目录，返回一个未被占用的图片名。 */
     public static void pickHitEffectImage(java.util.function.Consumer<String> onPicked) {
         java.io.File imagesDir = new java.io.File(Minecraft.getInstance().gameDirectory, DamageEngineConfig.getImagesDir().toString());
         String destName = "hitfx_1";

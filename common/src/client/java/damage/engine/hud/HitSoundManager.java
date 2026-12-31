@@ -24,16 +24,11 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * 打击音效：把 profile/sounds 目录下导入的 .ogg 文件通过 Anima 的虚拟资源机制
- * 暴露给原版资源系统，并用自定义 SoundInstance 直接播放（不依赖 sounds.json）。
- */
 public final class HitSoundManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("damage-engine");
     private static final String NAMESPACE = "damage-engine";
     private static final String SOUND_PATH_PREFIX = "hit_sound/";
-    /** 已注册到 Anima 虚拟资源系统的 safe 文件名 → 虚拟资源 Identifier（含 sounds/ 前缀和 .ogg 后缀）。 */
     private static final Map<String, Identifier> REGISTERED = new HashMap<>();
 
     private HitSoundManager() {
@@ -55,7 +50,6 @@ public final class HitSoundManager {
         return mc.gameDirectory.toPath().resolve(DamageEngineConfig.getSoundsDir().toString());
     }
 
-    /** 扫描 settings 目录里的 .ogg 文件并注册为 Anima 虚拟资源（客户端初始化 / 导入后调用）。 */
     public static void reloadAvailable() {
         try {
             Path dir = getSoundsDir();
@@ -73,13 +67,11 @@ public final class HitSoundManager {
                     }
                 }
             }
-            // 移除已经不存在的旧资源
             for (String old : new java.util.ArrayList<>(REGISTERED.keySet())) {
                 if (!found.containsKey(old)) {
                     AnimaApi.removeVirtualResource(REGISTERED.remove(old));
                 }
             }
-            // 注册（或更新）现有文件
             for (Map.Entry<String, byte[]> e : found.entrySet()) {
                 Identifier virtualId = Identifier.fromNamespaceAndPath(NAMESPACE,
                     "sounds/" + SOUND_PATH_PREFIX + e.getKey() + ".ogg");
@@ -91,7 +83,6 @@ public final class HitSoundManager {
         }
     }
 
-    /** 命中时调用（客户端）。 */
     public static void play(double x, double y, double z, String weaponId) {
         DamageEngineConfig cfg = DamageEngineConfig.getInstance();
         if (!cfg.hitSoundEnabled) return;
@@ -100,7 +91,6 @@ public final class HitSoundManager {
         String file = weapon != null && weapon.soundFile != null && !weapon.soundFile.isBlank()
             ? weapon.soundFile : cfg.hitSoundFile;
         if (file == null || file.isBlank()) return;
-        // 音量以 0–100 的百分比配置，换算成原版音量的 0–1 倍
         float volumePercent = weapon != null && weapon.volume > 0f ? weapon.volume : cfg.hitSoundVolume;
         if (volumePercent <= 0f) return;
         float volume = Math.max(0f, Math.min(1f, volumePercent / 100f));
@@ -109,7 +99,6 @@ public final class HitSoundManager {
         if (safe.isEmpty()) return;
         Identifier soundId = Identifier.fromNamespaceAndPath(NAMESPACE, SOUND_PATH_PREFIX + safe);
         if (!REGISTERED.containsKey(safe)) {
-            // 文件可能在运行期被放入，补一次扫描
             reloadAvailable();
         }
 
@@ -124,7 +113,6 @@ public final class HitSoundManager {
         }
     }
 
-    /** 弹出系统文件选择框导入一个 .ogg 到 sounds 目录，成功后回调导入的文件名；取消/失败回调 null。 */
     public static void importSoundFile(java.util.function.Consumer<String> onDone) {
         Thread thread = new Thread(() -> {
             String imported = null;
@@ -157,13 +145,11 @@ public final class HitSoundManager {
         thread.start();
     }
 
-    /** 在客户端资源重载（导入音效后）之后确保虚拟资源和图片缓存一致。 */
     public static void refreshAfterReload() {
         reloadAvailable();
         HitEffectManager.clearImageCache();
     }
 
-    /** 直接解析 WeighedSoundEvents 的简单音效实例：不走 sounds.json 注册表。 */
     private static final class HitSoundInstance extends AbstractSoundInstance {
         private final WeighedSoundEvents events;
 

@@ -23,12 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * 打击粒子：命中时在命中位置播放 Anima 剪辑（粒子剪辑 + 图片剪辑）。
- * 图片剪辑的图片名 / 缩放 / 时长都保存在 Anima 剪辑时间线里，不再有单独的配置项。
- *
- * 渲染由 Anima 的世界渲染钩子驱动，因此不需要额外的 tick 注册。
- */
 public final class HitEffectManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("damage-engine");
@@ -43,7 +37,6 @@ public final class HitEffectManager {
         ensureImageSource();
     }
 
-    /** 客户端初始化时调用，确保 Anima 剪辑编辑器的图片源已注册（即使还没命中过）。 */
     public static void init() {
         ensureImageSource();
     }
@@ -51,7 +44,6 @@ public final class HitEffectManager {
     private static synchronized void ensureImageSource() {
         if (imageSourceRegistered) return;
         imageSourceRegistered = true;
-        // Anima 剪辑编辑器里的「图片」剪辑通过这里解析纹理 / 弹出图片选择框
         AnimaApi.registerWorldImageSource(new AnimaApi.WorldImageSource() {
             @Override
             public AnimaApi.WorldImage resolve(String name) {
@@ -91,7 +83,6 @@ public final class HitEffectManager {
         }
     }
 
-    /** Anima 时间线里的一条「图片」剪辑（params.image / params.scale + 时间信息）。 */
     private record ImageClip(float startMs, float durationMs, float speed, String image, float scale) {
     }
 
@@ -137,7 +128,6 @@ public final class HitEffectManager {
         }
     }
 
-    /** 时间线上所有剪辑的最晚结束时间（毫秒），即整段演出的时长。 */
     private static float maxClipEnd(JsonArray clips) {
         float end = 0f;
         for (JsonElement el : clips) {
@@ -183,7 +173,6 @@ public final class HitEffectManager {
         return out;
     }
 
-    /** 命中时调用（客户端，位置为跳字所用的命中点）。 */
     public static void spawn(double x, double y, double z, String weaponId) {
         DamageEngineConfig cfg = DamageEngineConfig.getInstance();
         if (!cfg.hitEffectEnabled) return;
@@ -222,7 +211,6 @@ public final class HitEffectManager {
         ACTIVE.add(new ActiveEffect(x, y, z, System.nanoTime(), durationMs, player, images));
     }
 
-    /** Anima 世界渲染钩子。 */
     public static void renderWorld(PoseStack pose, MultiBufferSource buffers, Camera camera, float partialTick) {
         if (ACTIVE.isEmpty()) return;
         boolean reduceAnimations = DamageEngineConfig.getInstance().reduceAnimations;
@@ -252,12 +240,10 @@ public final class HitEffectManager {
         }
     }
 
-    /** 离开世界 / 配置重载时清理正在播放的特效。 */
     public static void clear() {
         ACTIVE.clear();
     }
 
-    /** 资源重载后纹理句柄可能失效，清掉图片缓存强制重新加载。 */
     public static void clearImageCache() {
         IMAGE_CACHE.clear();
     }

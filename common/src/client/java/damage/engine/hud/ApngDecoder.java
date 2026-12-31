@@ -8,12 +8,6 @@ import java.util.List;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
-/**
- * 纯 Java 的 APNG 解码器（不依赖 ImageIO）。
- * 支持 PNG 的常见颜色类型（灰度 / RGB / 索引 / 灰度+alpha / RGBA，1/2/4/8/16 位），
- * 以及 APNG 的帧控制块（fcTL）、帧数据块（fdAT）、dispose_op 与 blend_op 合成。
- * 不支持隔行扫描（interlace != 0）的图片（此时返回 null，由调用方回退到单帧读取）。
- */
 public final class ApngDecoder {
 
     private static final byte[] SIG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
@@ -22,7 +16,6 @@ public final class ApngDecoder {
     }
 
     public static final class Frame {
-        /** 合成后的整幅画布像素（ARGB）。 */
         public final int[] argb;
         public final int delayMs;
 
@@ -56,7 +49,6 @@ public final class ApngDecoder {
         final ByteArrayOutputStream data = new ByteArrayOutputStream();
     }
 
-    /** 是否带 APNG 的 acTL 块（只看块结构，不做完整校验）。 */
     public static boolean isApng(byte[] data) {
         if (data == null || data.length < 8) return false;
         for (int i = 0; i < 8; i++) {
@@ -216,7 +208,6 @@ public final class ApngDecoder {
         return (int) Math.max(20, ms);
     }
 
-    /** source-over 合成 (src 盖在 dst 上)，均为未预乘 ARGB。 */
     private static int blendOver(int dst, int src) {
         int sa = (src >>> 24) & 0xFF;
         if (sa == 0) return dst;

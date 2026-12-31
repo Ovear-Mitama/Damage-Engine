@@ -450,7 +450,6 @@ public class DamageIndicator {
             return cachedLabel;
         }
 
-        /** 把配置里的字体 ID 转成字体描述；空 / 非法返回 null（用默认字体）。 */
         private static FontDescription indicatorFont(String raw) {
             if (raw == null || raw.isBlank()) {
                 return null;
