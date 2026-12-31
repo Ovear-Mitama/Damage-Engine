@@ -331,6 +331,8 @@
   "hint.damage-engine.weapon_hit_sounds": "Per-weapon hit sound; leave empty to use the global settings",
   "option.damage-engine.indicator_distance_scale": "Distance Scaling",
   "hint.damage-engine.indicator_distance_scale": "When on, damage text scales with camera distance, matching the distance-scale switch in the Anima animation editor.",
+  "option.damage-engine.indicator_font.default": "Default",
+  "title.damage-engine.font_select": "Choose Font",
   "option.damage-engine.indicator_font": "Font",
-  "hint.damage-engine.indicator_font": "Font resource id such as minecraft:uniform or minecraft:alt; leave empty for the default font."
+  "hint.damage-engine.indicator_font": "Font used for damage numbers (from vanilla or resource packs). Picking Default leaves the font untouched and follows the vanilla default font."
 }

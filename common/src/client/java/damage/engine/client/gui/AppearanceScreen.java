@@ -237,8 +237,6 @@ public class AppearanceScreen extends ConfigScreen {
         addOption(new HexColorEntry("option.damage-engine.damageIndicatorNormalColor", config.damageIndicatorNormalColor, v -> { config.damageIndicatorNormalColor = v; markChanged(); }));
         addOption(new HexColorEntry("option.damage-engine.damageIndicatorCritColor", config.damageIndicatorCritColor, v -> { config.damageIndicatorCritColor = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.indicatorBold", config.indicatorBold, v -> { config.indicatorBold = v; markChanged(); }));
-        addOption(new TextFieldEntry("option.damage-engine.indicator_font", config.indicatorFont,
-            v -> { config.indicatorFont = v; markChanged(); }, 128));
         addOption(new HexColorEntry("option.damage-engine.healIndicatorColor", config.healIndicatorColor, v -> { config.healIndicatorColor = v; markChanged(); }));
 
         addOption(new ExpandableHeaderEntry("option.damage-engine.killText", "kill_texts", v -> refreshOptions(),
