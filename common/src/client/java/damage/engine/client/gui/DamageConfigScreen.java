@@ -314,24 +314,6 @@ public class DamageConfigScreen extends ConfigScreen {
             v -> { config.hitEffectEnabled = v; markChanged(); }));
         addOption(new ButtonActionEntry("option.damage-engine.hitEffectClips", "button.damage-engine.open",
             () -> openHitEffectClipEditor(config.hitEffectClips, v -> { config.hitEffectClips = v; markChanged(); })));
-        addOption(new TextFieldEntry("option.damage-engine.hitEffectImage", config.hitEffectImage,
-            v -> { config.hitEffectImage = v; markChanged(); }, 64));
-        addOption(new ButtonActionEntry("option.damage-engine.hitEffectImagePick", "button.damage-engine.pick_image", () -> {
-            playClickSound();
-            AppearanceScreen.pickImageFile("hit_effect", ok -> {
-                if (ok) {
-                    config.hitEffectImage = "hit_effect";
-                    markChanged();
-                    refreshOptions();
-                }
-            });
-        }));
-        addOption(new NumericEntry("option.damage-engine.hitEffectImageScale", config.hitEffectImageScale,
-            v -> { config.hitEffectImageScale = v; markChanged(); },
-            Component.translatable("hint.damage-engine.hitEffectImageScale")));
-        addOption(new NumericEntry("option.damage-engine.hitEffectDurationMs", config.hitEffectDurationMs,
-            v -> { config.hitEffectDurationMs = Math.max(50, Math.round(v)); markChanged(); },
-            Component.translatable("hint.damage-engine.hitEffectDurationMs")));
 
         addOption(new ExpandableHeaderEntry("option.damage-engine.weapon_hit_effects", "weapon_hit_effects", v -> refreshOptions()));
         if (isExpanded("weapon_hit_effects")) {
@@ -370,11 +352,8 @@ public class DamageConfigScreen extends ConfigScreen {
             });
         }));
         addOption(new NumericEntry("option.damage-engine.hitSoundVolume", config.hitSoundVolume,
-            v -> { config.hitSoundVolume = v; markChanged(); },
+            v -> { config.hitSoundVolume = Math.max(0f, Math.min(100f, Math.round(v))); markChanged(); },
             Component.translatable("hint.damage-engine.hitSoundVolume")));
-        addOption(new NumericEntry("option.damage-engine.hitSoundPitch", config.hitSoundPitch,
-            v -> { config.hitSoundPitch = v; markChanged(); },
-            Component.translatable("hint.damage-engine.hitSoundPitch")));
 
         addOption(new ExpandableHeaderEntry("option.damage-engine.weapon_hit_sounds", "weapon_hit_sounds", v -> refreshOptions()));
         if (isExpanded("weapon_hit_sounds")) {
@@ -436,10 +415,7 @@ public class DamageConfigScreen extends ConfigScreen {
     private class WeaponHitEffectEntry extends OptionEntry {
         private final DamageEngineConfig.WeaponHitEffect entry;
         private final EditBox itemField;
-        private final EditBox scaleField;
-        private final EditBox durationField;
         private final PlainTextButton clipsBtn;
-        private final PlainTextButton imageBtn;
         private final PlainTextButton delBtn;
 
         WeaponHitEffectEntry(DamageEngineConfig.WeaponHitEffect entry, Runnable onDelete) {
@@ -450,33 +426,8 @@ public class DamageConfigScreen extends ConfigScreen {
             itemField.setMaxLength(160);
             itemField.setValue(entry.itemId != null ? entry.itemId : "");
             itemField.setResponder(s -> { entry.itemId = s; markChanged(); });
-            scaleField = new EditBox(Minecraft.getInstance().font, 0, 0, 30, 20, Component.empty());
-            scaleField.setBordered(false);
-            scaleField.setMaxLength(6);
-            scaleField.setValue(entry.imageScale > 0f ? String.valueOf(entry.imageScale) : "");
-            scaleField.setResponder(s -> {
-                try { entry.imageScale = s.isBlank() ? 0f : Float.parseFloat(s); } catch (Exception ignored) { }
-                markChanged();
-            });
-            durationField = new EditBox(Minecraft.getInstance().font, 0, 0, 44, 20, Component.empty());
-            durationField.setBordered(false);
-            durationField.setMaxLength(7);
-            durationField.setValue(entry.durationMs > 0 ? String.valueOf(entry.durationMs) : "");
-            durationField.setResponder(s -> {
-                try { entry.durationMs = s.isBlank() ? 0 : Integer.parseInt(s); } catch (Exception ignored) { }
-                markChanged();
-            });
             clipsBtn = new PlainTextButton(0, 0, 42, 20, Component.translatable("button.damage-engine.particles"),
                 () -> openHitEffectClipEditor(entry.clips, v -> { entry.clips = v; markChanged(); }), 0xFFFFFFFF, 0xFFFBFB54);
-            imageBtn = new PlainTextButton(0, 0, 42, 20, Component.translatable("button.damage-engine.image"), () -> {
-                String dest = imageNameForWeapon(entry.itemId);
-                AppearanceScreen.pickImageFile(dest, ok -> {
-                    if (ok) {
-                        entry.image = dest;
-                        markChanged();
-                    }
-                });
-            }, 0xFFFFFFFF, 0xFFFBFB54);
             delBtn = new PlainTextButton(0, 0, 20, 20, Component.literal("-"), onDelete, 0xFFFFFFFF, 0xFFFBFB54);
         }
 
@@ -485,28 +436,17 @@ public class DamageConfigScreen extends ConfigScreen {
             int rx = x + ew;
             int by = y + 2;
             delBtn.setX(rx - 25); delBtn.setY(by); delBtn.setWidth(20); delBtn.setForceHover(hovered);
-            int durW = 44, scaleW = 30, btnW = 42;
-            int durX = rx - 25 - 4 - durW;
-            int scaleX = durX - 4 - scaleW;
-            int imgX = scaleX - 4 - btnW;
-            int clipX = imgX - 4 - btnW;
+            int btnW = 42;
+            int clipX = rx - 25 - 4 - btnW;
             int labelW = Minecraft.getInstance().font.width(label());
             int itemX = x + 10 + labelW + 4;
             int itemW = Math.max(50, clipX - 4 - itemX);
             renderLabel(g, x, y);
             itemField.setX(itemX + 4); itemField.setY(by + 6); itemField.setWidth(itemW - 8); itemField.setHeight(12);
-            scaleField.setX(scaleX + 4); scaleField.setY(by + 6); scaleField.setWidth(scaleW - 8); scaleField.setHeight(12);
-            durationField.setX(durX + 4); durationField.setY(by + 6); durationField.setWidth(durW - 8); durationField.setHeight(12);
             clipsBtn.setX(clipX); clipsBtn.setY(by); clipsBtn.setWidth(btnW); clipsBtn.setHeight(20);
-            imageBtn.setX(imgX); imageBtn.setY(by); imageBtn.setWidth(btnW); imageBtn.setHeight(20);
             drawBox(g, itemX, by, itemW, 20, itemField, mx, my);
-            drawBox(g, scaleX, by, scaleW, 20, scaleField, mx, my);
-            drawBox(g, durX, by, durW, 20, durationField, mx, my);
             itemField.extractRenderState(g, mx, my, dt);
-            scaleField.extractRenderState(g, mx, my, dt);
-            durationField.extractRenderState(g, mx, my, dt);
             clipsBtn.extractRenderState(g, mx, my, dt);
-            imageBtn.extractRenderState(g, mx, my, dt);
             delBtn.extractRenderState(g, mx, my, dt);
         }
 
@@ -522,21 +462,18 @@ public class DamageConfigScreen extends ConfigScreen {
         @Override
         public Component getTooltipAt(int mx, int my) {
             if (itemField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.unique_weapon_id");
-            if (scaleField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitEffectImageScale");
-            if (durationField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitEffectDurationMs");
-            if (imageBtn.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitEffectImage");
             if (clipsBtn.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitEffectClips");
             return null;
         }
 
         @Override
         public List<? extends GuiEventListener> children() {
-            return Arrays.asList(itemField, scaleField, durationField, clipsBtn, imageBtn, delBtn);
+            return Arrays.asList(itemField, clipsBtn, delBtn);
         }
 
         @Override
         public List<? extends NarratableEntry> narratables() {
-            return Arrays.asList(itemField, scaleField, durationField, clipsBtn, imageBtn, delBtn);
+            return Arrays.asList(itemField, clipsBtn, delBtn);
         }
     }
 
@@ -545,7 +482,6 @@ public class DamageConfigScreen extends ConfigScreen {
         private final EditBox itemField;
         private final EditBox fileField;
         private final EditBox volumeField;
-        private final EditBox pitchField;
         private final PlainTextButton importBtn;
         private final PlainTextButton delBtn;
 
@@ -567,15 +503,7 @@ public class DamageConfigScreen extends ConfigScreen {
             volumeField.setMaxLength(6);
             volumeField.setValue(entry.volume > 0f ? String.valueOf(entry.volume) : "");
             volumeField.setResponder(s -> {
-                try { entry.volume = s.isBlank() ? 0f : Float.parseFloat(s); } catch (Exception ignored) { }
-                markChanged();
-            });
-            pitchField = new EditBox(Minecraft.getInstance().font, 0, 0, 30, 20, Component.empty());
-            pitchField.setBordered(false);
-            pitchField.setMaxLength(6);
-            pitchField.setValue(entry.pitch > 0f ? String.valueOf(entry.pitch) : "");
-            pitchField.setResponder(s -> {
-                try { entry.pitch = s.isBlank() ? 0f : Float.parseFloat(s); } catch (Exception ignored) { }
+                try { entry.volume = s.isBlank() ? 0f : Math.max(0f, Math.min(100f, Float.parseFloat(s))); } catch (Exception ignored) { }
                 markChanged();
             });
             importBtn = new PlainTextButton(0, 0, 50, 20, Component.translatable("button.damage-engine.import_sound"), () -> {
@@ -596,8 +524,7 @@ public class DamageConfigScreen extends ConfigScreen {
             int by = y + 2;
             delBtn.setX(rx - 25); delBtn.setY(by); delBtn.setWidth(20); delBtn.setForceHover(hovered);
             int numW = 30, btnW = 50;
-            int pitchX = rx - 25 - 4 - numW;
-            int volX = pitchX - 4 - numW;
+            int volX = rx - 25 - 4 - numW;
             int impX = volX - 4 - btnW;
             int fileW = 80;
             int fileX = impX - 4 - fileW;
@@ -608,16 +535,13 @@ public class DamageConfigScreen extends ConfigScreen {
             itemField.setX(itemX + 4); itemField.setY(by + 6); itemField.setWidth(itemW - 8); itemField.setHeight(12);
             fileField.setX(fileX + 4); fileField.setY(by + 6); fileField.setWidth(fileW - 8); fileField.setHeight(12);
             volumeField.setX(volX + 4); volumeField.setY(by + 6); volumeField.setWidth(numW - 8); volumeField.setHeight(12);
-            pitchField.setX(pitchX + 4); pitchField.setY(by + 6); pitchField.setWidth(numW - 8); pitchField.setHeight(12);
             importBtn.setX(impX); importBtn.setY(by); importBtn.setWidth(btnW); importBtn.setHeight(20);
             drawBox(g, itemX, by, itemW, 20, itemField, mx, my);
             drawBox(g, fileX, by, fileW, 20, fileField, mx, my);
             drawBox(g, volX, by, numW, 20, volumeField, mx, my);
-            drawBox(g, pitchX, by, numW, 20, pitchField, mx, my);
             itemField.extractRenderState(g, mx, my, dt);
             fileField.extractRenderState(g, mx, my, dt);
             volumeField.extractRenderState(g, mx, my, dt);
-            pitchField.extractRenderState(g, mx, my, dt);
             importBtn.extractRenderState(g, mx, my, dt);
             delBtn.extractRenderState(g, mx, my, dt);
         }
@@ -636,18 +560,17 @@ public class DamageConfigScreen extends ConfigScreen {
             if (itemField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.unique_weapon_id");
             if (fileField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitSoundFile");
             if (volumeField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitSoundVolume");
-            if (pitchField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitSoundPitch");
             return null;
         }
 
         @Override
         public List<? extends GuiEventListener> children() {
-            return Arrays.asList(itemField, fileField, volumeField, pitchField, importBtn, delBtn);
+            return Arrays.asList(itemField, fileField, volumeField, importBtn, delBtn);
         }
 
         @Override
         public List<? extends NarratableEntry> narratables() {
-            return Arrays.asList(itemField, fileField, volumeField, pitchField, importBtn, delBtn);
+            return Arrays.asList(itemField, fileField, volumeField, importBtn, delBtn);
         }
     }
 

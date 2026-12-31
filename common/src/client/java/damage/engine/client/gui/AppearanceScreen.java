@@ -384,6 +384,22 @@ public class AppearanceScreen extends ConfigScreen {
         thread.start();
     }
 
+    /** 打击粒子编辑器里的「选择图片」：导入到当前 profile 的 images 目录，返回一个未被占用的图片名。 */
+    public static void pickHitEffectImage(java.util.function.Consumer<String> onPicked) {
+        java.io.File imagesDir = new java.io.File(Minecraft.getInstance().gameDirectory, DamageEngineConfig.getImagesDir().toString());
+        String destName = "hitfx_1";
+        for (int i = 1; i < 1000; i++) {
+            destName = "hitfx_" + i;
+            if (!new java.io.File(imagesDir, destName + ".png").exists()
+                && !new java.io.File(imagesDir, destName + ".gif").exists()
+                && !new java.io.File(imagesDir, destName + ".apng").exists()) break;
+        }
+        final String chosen = destName;
+        pickImageFile(chosen, ok -> {
+            if (ok) onPicked.accept(chosen);
+        });
+    }
+
     private static java.io.File showAwtImageDialog(java.io.File imagesDir) throws Exception {
         if (java.awt.GraphicsEnvironment.isHeadless()) {
             throw new IllegalStateException("headless");

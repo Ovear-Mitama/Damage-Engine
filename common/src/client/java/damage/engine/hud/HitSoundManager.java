@@ -100,9 +100,10 @@ public final class HitSoundManager {
         String file = weapon != null && weapon.soundFile != null && !weapon.soundFile.isBlank()
             ? weapon.soundFile : cfg.hitSoundFile;
         if (file == null || file.isBlank()) return;
-        float volume = weapon != null && weapon.volume > 0f ? weapon.volume : cfg.hitSoundVolume;
-        float pitch = weapon != null && weapon.pitch > 0f ? weapon.pitch : cfg.hitSoundPitch;
-        if (volume <= 0f) return;
+        // 音量以 0–100 的百分比配置，换算成原版音量的 0–1 倍
+        float volumePercent = weapon != null && weapon.volume > 0f ? weapon.volume : cfg.hitSoundVolume;
+        if (volumePercent <= 0f) return;
+        float volume = Math.max(0f, Math.min(1f, volumePercent / 100f));
 
         String safe = safeName(file);
         if (safe.isEmpty()) return;
@@ -116,7 +117,7 @@ public final class HitSoundManager {
             WeighedSoundEvents events = new WeighedSoundEvents(soundId, null);
             events.addSound(new Sound(soundId, ConstantFloat.of(1f), ConstantFloat.of(1f), 1,
                 Sound.Type.FILE, false, false, 16));
-            HitSoundInstance instance = new HitSoundInstance(soundId, events, volume, pitch, x, y, z);
+            HitSoundInstance instance = new HitSoundInstance(soundId, events, volume, x, y, z);
             Minecraft.getInstance().getSoundManager().play(instance);
         } catch (Exception e) {
             LOGGER.warn("Failed to play hit sound '" + file + "': " + e.getMessage());
@@ -166,12 +167,11 @@ public final class HitSoundManager {
     private static final class HitSoundInstance extends AbstractSoundInstance {
         private final WeighedSoundEvents events;
 
-        HitSoundInstance(Identifier id, WeighedSoundEvents events, float volume, float pitch,
+        HitSoundInstance(Identifier id, WeighedSoundEvents events, float volume,
                          double x, double y, double z) {
             super(id, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
             this.events = events;
             this.volume = volume;
-            this.pitch = pitch;
             this.x = x;
             this.y = y;
             this.z = z;

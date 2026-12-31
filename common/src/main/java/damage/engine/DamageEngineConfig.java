@@ -125,26 +125,20 @@ public class DamageEngineConfig {
     public int indicatorTextureGradientColor = 0xFFB1EAC6;
 
     // ========== Hit Effect ==========
-    /** 命中时播放打击特效（Anima 粒子剪辑 + 世界图片）。 */
-    public boolean hitEffectEnabled = true;
-    /** Anima 剪辑 JSON（粒子剪辑数组，可由 Anima 剪辑编辑器保存得到）。 */
+    /** 命中时播放打击粒子（Anima 剪辑：粒子 / 图片，默认关闭）。 */
+    public boolean hitEffectEnabled = false;
+    /** Anima 剪辑 JSON（粒子 / 图片剪辑数组，可由 Anima 剪辑编辑器保存得到）。 */
     public String hitEffectClips = "";
-    /** images 目录下的图片文件名（支持 png / gif / apng），为空则不用图片。 */
-    public String hitEffectImage = "";
-    /** 图片缩放倍率（1.0 = 原生像素大小，Anima 世界缩放 0.025 方块/像素）。 */
-    public float hitEffectImageScale = 1.0f;
-    /** 打击特效持续时间（毫秒）。 */
-    public int hitEffectDurationMs = 1000;
-    /** 特定武器覆盖打击特效（按物品 ID 匹配；空字符串 / 0 继承全局值）。 */
+    /** 特定武器覆盖打击粒子（按物品 ID 匹配；空字符串继承全局值）。 */
     public List<WeaponHitEffect> weaponHitEffects = new ArrayList<>();
 
     // ========== Hit Sound ==========
-    /** 命中时播放打击音效。 */
-    public boolean hitSoundEnabled = true;
+    /** 命中时播放打击音效（默认关闭）。 */
+    public boolean hitSoundEnabled = false;
     /** sounds 目录下的 .ogg 文件名（可带 / 不带扩展名）。 */
     public String hitSoundFile = "";
-    public float hitSoundVolume = 1.0f;
-    public float hitSoundPitch = 1.0f;
+    /** 打击音效音量：0–100，按原版音量的百分比计算。 */
+    public float hitSoundVolume = 100f;
     /** 特定武器覆盖打击音效（按物品 ID 匹配；空字段 / 0 继承全局值）。 */
     public List<WeaponHitSound> weaponHitSounds = new ArrayList<>();
     
@@ -367,9 +361,6 @@ public class DamageEngineConfig {
     public static class WeaponHitEffect {
         public String itemId = "";
         public String clips = "";
-        public String image = "";
-        public float imageScale = 0f;
-        public int durationMs = 0;
 
         public WeaponHitEffect() {
         }
@@ -388,7 +379,6 @@ public class DamageEngineConfig {
         public String itemId = "";
         public String soundFile = "";
         public float volume = 0f;
-        public float pitch = 0f;
 
         public WeaponHitSound() {
         }
@@ -1125,15 +1115,19 @@ public class DamageEngineConfig {
         // Hit Effect / Hit Sound
         this.hitEffectEnabled = loaded.hitEffectEnabled;
         this.hitEffectClips = loaded.hitEffectClips == null ? "" : loaded.hitEffectClips;
-        this.hitEffectImage = loaded.hitEffectImage == null ? "" : loaded.hitEffectImage;
-        this.hitEffectImageScale = loaded.hitEffectImageScale > 0f ? loaded.hitEffectImageScale : 1.0f;
-        this.hitEffectDurationMs = loaded.hitEffectDurationMs > 0 ? loaded.hitEffectDurationMs : 1000;
         if (loaded.weaponHitEffects != null) this.weaponHitEffects = loaded.weaponHitEffects;
         this.hitSoundEnabled = loaded.hitSoundEnabled;
         this.hitSoundFile = loaded.hitSoundFile == null ? "" : loaded.hitSoundFile;
-        this.hitSoundVolume = loaded.hitSoundVolume > 0f ? loaded.hitSoundVolume : 1.0f;
-        this.hitSoundPitch = loaded.hitSoundPitch > 0f ? loaded.hitSoundPitch : 1.0f;
-        if (loaded.weaponHitSounds != null) this.weaponHitSounds = loaded.weaponHitSounds;
+        // 旧版本音量使用 0–1 的比例（默认 1.0），新版本是 0–100 的百分比：旧值自动换算
+        float volume = loaded.hitSoundVolume;
+        if (volume > 0f && volume <= 1f) volume *= 100f;
+        this.hitSoundVolume = Math.max(0f, Math.min(100f, volume));
+        if (loaded.weaponHitSounds != null) {
+            this.weaponHitSounds = loaded.weaponHitSounds;
+            for (WeaponHitSound w : this.weaponHitSounds) {
+                if (w != null && w.volume > 0f && w.volume <= 1f) w.volume *= 100f;
+            }
+        }
         
         // Entity Info
         this.showInfo = loaded.showInfo;
@@ -1323,16 +1317,12 @@ public class DamageEngineConfig {
         indicatorTextureGradientColor = 0xFFB1EAC6;
 
         // Hit Effect / Hit Sound
-        hitEffectEnabled = true;
+        hitEffectEnabled = false;
         hitEffectClips = "";
-        hitEffectImage = "";
-        hitEffectImageScale = 1.0f;
-        hitEffectDurationMs = 1000;
         weaponHitEffects.clear();
-        hitSoundEnabled = true;
+        hitSoundEnabled = false;
         hitSoundFile = "";
-        hitSoundVolume = 1.0f;
-        hitSoundPitch = 1.0f;
+        hitSoundVolume = 100f;
         weaponHitSounds.clear();
         
         // Entity Info

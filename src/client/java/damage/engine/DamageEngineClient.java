@@ -54,6 +54,7 @@ public class DamageEngineClient implements ClientModInitializer {
         anima.api.AnimaApi.onWorldRender(DamageIndicator::renderWorld);
         // 打击特效（粒子剪辑 + 世界图片）同样挂在 Anima 的世界渲染钩子上
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.HitEffectManager::renderWorld);
+        damage.engine.hud.HitEffectManager.init();
         damage.engine.hud.HitSoundManager.reloadAvailable();
 
         // 进入服务器/世界时重置服务端 mod 检测状态；单机世界由 ClientTickMixin 直接标记

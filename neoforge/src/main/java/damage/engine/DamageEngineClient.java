@@ -96,6 +96,7 @@ public class DamageEngineClient {
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.indicator.DamageIndicator::renderWorld);
         // 打击特效（粒子剪辑 + 世界图片）同样挂在 Anima 的世界渲染钩子上
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.HitEffectManager::renderWorld);
+        damage.engine.hud.HitEffectManager.init();
         damage.engine.hud.HitSoundManager.reloadAvailable();
     }
 
