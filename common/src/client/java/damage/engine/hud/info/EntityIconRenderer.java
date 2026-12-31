@@ -26,10 +26,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 实体头像渲染器:把 3D 实体直接渲染到 HUD 的信息面板上。
@@ -61,6 +64,9 @@ public final class EntityIconRenderer {
      */
     private static final float PLAYER_HEIGHT_BLOCKS = 1.8f;
 
+    /** 头像最大边长占槽位比例，避免大模型压住名字/血条。 */
+    private static final float AVATAR_FIT_LIMIT = 0.92f;
+
     /**
      * 幼年补偿系数:{@link AgeableListModel} 的幼年缩放不在 ModelPart 树内,
      * 其合成效果为"以脚底为基准整体收缩"(头部 1.5/babyHeadScale、身体 1/babyBodyScale,
@@ -70,6 +76,9 @@ public final class EntityIconRenderer {
 
     /** 模型几何缓存(按实体类型 + 是否幼年);几何是静态的,缓存后取景比例不随行走摆动而抖动。 */
     private static final Map<CacheKey, float[]> MODEL_CACHE = new HashMap<>();
+
+    /** 渲染器 scale 方法缓存(按渲染器类)。 */
+    private static final Map<Class<?>, Optional<Method>> RENDERER_SCALE_METHOD_CACHE = new ConcurrentHashMap<>();
 
     private EntityIconRenderer() {
     }
@@ -131,23 +140,29 @@ public final class EntityIconRenderer {
             entity.setXRot(savedXRot);
             entity.xRotO = savedXRotO;
 
-            // 真实体型:1 格 = 头像槽边长 / 1.8(玩家身高)。实体多大就画多大,
-            // 不再按"填满头像槽"反推缩放,也不对模型缩放做归一化或上限限制
-            // (史莱姆/岩浆怪这类按体积放大的生物,放大由渲染器自己施加)。
-            float scale = size / PLAYER_HEIGHT_BLOCKS;
             // 用模型真实几何做垂直居中(比碰撞箱中心更贴合实际绘制范围)
             float[] bounds = computeModelBounds(entity, savedBodyRot + yawOffset);
             float focusX;
             float focusY;
+            float extent;
             if (bounds != null) {
                 // computeModelBounds 返回 {centerX, centerY, centerZ, extent}:取前两项做居中
                 focusX = bounds[0];
                 focusY = bounds[1];
+                extent = bounds[3];
             } else {
                 // 退化:按碰撞箱取景
                 float height = Math.max(entity.getBbHeight(), 0.1f);
                 focusX = 0.0f;
                 focusY = height * 0.5f;
+                extent = Math.max(entity.getBbHeight(), entity.getBbWidth()) * combinedRenderScale(entity);
+            }
+
+            // 按真实体型绘制，超过头像槽时等比收敛
+            float scale = size / PLAYER_HEIGHT_BLOCKS;
+            if (extent > 0.0f) {
+                float fitScale = size * AVATAR_FIT_LIMIT / extent;
+                if (scale > fitScale) scale = fitScale;
             }
 
             // 与原版一致:基础角度为绕 Z 轴 180°,配合 z 轴负缩放修正朝向
@@ -219,7 +234,7 @@ public final class EntityIconRenderer {
         // 总缩放 s 同时乘在几何和那 1.501 的位移上(平移先施加到顶点、缩放后施加),所以取景尺寸
         // extent 也必须一起乘 s:否则"渲染器按体积放大"的生物(史莱姆 / 岩浆怪)会按放大倍数撑爆头像
         // (体积 4 的史莱姆被放大 4 倍,这就是之前史莱姆过大的原因)。
-        float s = renderScale(entity);
+        float s = combinedRenderScale(entity);
         float rotDeg = 180.0f - renderedBodyRot;
         Vector3f rotated = new Vector3f(px, py, pz)
             .rotate(new Quaternionf().rotateY((float) Math.toRadians(rotDeg)));
@@ -251,6 +266,46 @@ public final class EntityIconRenderer {
         } catch (Throwable t) {
             return selfScale; // 取不到类型基准尺寸时退回实体自身缩放
         }
+    }
+
+    /** 渲染器总缩放，含 scale() 内部的额外缩放(如恶魂 4.5)。 */
+    private static float combinedRenderScale(LivingEntity entity) {
+        return Math.max(renderScale(entity), rendererBodyScale(entity));
+    }
+
+    private static float rendererBodyScale(LivingEntity entity) {
+        try {
+            EntityRenderer<?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+            if (!(renderer instanceof LivingEntityRenderer<?, ?>)) return 1.0f;
+            Optional<Method> maybeScaleMethod = RENDERER_SCALE_METHOD_CACHE.computeIfAbsent(
+                renderer.getClass(), EntityIconRenderer::findScaleMethod);
+            if (maybeScaleMethod.isEmpty()) return 1.0f;
+            Method scaleMethod = maybeScaleMethod.get();
+            PoseStack probe = new PoseStack();
+            scaleMethod.invoke(renderer, entity, probe, 1.0f);
+            Vector3f probeScale = probe.last().pose().getScale(new Vector3f());
+            float bodyScale = Math.abs(probeScale.y);
+            if (!Float.isFinite(bodyScale) || bodyScale < 0.001f) return 1.0f;
+            return bodyScale;
+        } catch (Throwable t) {
+            return 1.0f;
+        }
+    }
+
+    /** 按参数签名查找 scale(T, PoseStack, float)，兼容各映射环境。 */
+    private static Optional<Method> findScaleMethod(Class<?> rendererClass) {
+        for (Class<?> type = rendererClass; type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Method method : type.getDeclaredMethods()) {
+                Class<?>[] params = method.getParameterTypes();
+                if (params.length == 3 && LivingEntity.class.isAssignableFrom(params[0])
+                    && params[1] == PoseStack.class && params[2] == float.class
+                    && method.getReturnType() == void.class) {
+                    method.setAccessible(true);
+                    return Optional.of(method);
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     /** 取模型的几何包围盒 {centerX, centerY, centerZ, extent}(模型空间,单位块,已含幼年补偿)。 */

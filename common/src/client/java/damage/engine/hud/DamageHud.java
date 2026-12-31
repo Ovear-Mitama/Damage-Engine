@@ -1052,9 +1052,7 @@ public class DamageHud {
             if (wasInactive) {
                 // 面板本来就没显示时，头像槽直接按最终状态展开：
                 // 非玩家实体在开启实体渲染时也应有头像，避免出现「左侧慢慢变宽」的入场动画。
-                boolean hasAvatar = targetAvatar
-                    || (DamageEngineConfig.getInstance().entityRenderEnabled && infoAvatarEntity != null
-                        && infoAvatarEntity.level() == client.level);
+                boolean hasAvatar = shouldShowAvatar(targetAvatar, infoAvatarEntity, client);
                 infoAvatarFactor = hasAvatar ? 1.0f : 0.0f;
                 infoAvatarAlpha = infoAvatarFactor;
                 infoPrevPlayerSkin = null;
@@ -1193,7 +1191,9 @@ public class DamageHud {
         ResourceLocation playerSkin;
 
         if (isPreview) {
-            LivingEntity previewEntity = (infoPreviewEntity != null && infoPreviewEntity.isAlive()) ? infoPreviewEntity : null;
+            // 预览实体不在当前世界时回退为玩家
+            LivingEntity previewEntity = (infoPreviewEntity != null && infoPreviewEntity.isAlive()
+                && client.level != null && infoPreviewEntity.level() == client.level) ? infoPreviewEntity : null;
             if (previewEntity != null) {
                 isPlayer = previewEntity instanceof AbstractClientPlayer;
                 fullName = previewEntity.getName().getString();
@@ -1216,8 +1216,6 @@ public class DamageHud {
                 playerSkin = getPreviewSkin(client);
                 infoAvatarEntity = null;
             }
-            infoAvatarFactor = 1.0f;
-            infoAvatarAlpha = 1.0f;
         } 
         else {
             if (!infoHasSnapshot) return;
@@ -1242,12 +1240,15 @@ public class DamageHud {
         layoutDt = Mth.clamp(layoutDt, 0.0f, 0.1f);
         infoLayoutLastUpdateMs = now;
 
-        // 玩家恒有头像(皮肤脸);非玩家实体在开启实体渲染且有目标时展开头像槽
-        boolean entityRenderEnabled = DamageEngineConfig.getInstance().entityRenderEnabled;
+        // 头像槽展开条件与实际绘制条件保持一致
         boolean reduceAnimations = DamageEngineConfig.getInstance().reduceAnimations;
-        float targetAvatar = (DamageEngineConfig.getInstance().infoAvatar.enabled && (isPlayer || (entityRenderEnabled && infoAvatarEntity != null
-            && infoAvatarEntity.level() == client.level))) ? 1.0f : 0.0f;
-        if (reduceAnimations || DamageEngineConfig.getInstance().infoCustomLayoutEnabled) {
+        float targetAvatar = shouldShowAvatar(isPlayer, infoAvatarEntity, client) ? 1.0f : 0.0f;
+        if (isPreview) {
+            // 预览直接采用最终状态，不做入场/收起动画
+            infoAvatarFactor = targetAvatar;
+            infoAvatarAlpha = targetAvatar;
+        }
+        else if (reduceAnimations || DamageEngineConfig.getInstance().infoCustomLayoutEnabled) {
             // 减少动画 / 自定义布局：头像槽直接展开到最终宽度
             infoAvatarFactor = targetAvatar;
             infoAvatarAlpha = targetAvatar;
@@ -1417,9 +1418,7 @@ public class DamageHud {
                     }
                     guiGraphics.pose().popPose();
                 });
-            } else if (infoAvatarEntity != null && entityRenderEnabled
-                && !isEntityRenderBlocked(infoAvatarEntity)
-                && infoAvatarEntity.level() == client.level) {
+            } else if (canRenderEntityAvatar(infoAvatarEntity, client)) {
                 float desiredX = moduleScreenX + avatarDrawX * moduleScreenScaleX;
                 float desiredY = moduleScreenY + avatarY * moduleScreenScaleY;
                 int slotX = (int) Math.floor(desiredX);
@@ -1656,6 +1655,20 @@ public class DamageHud {
         infoBoundsMinY = baseY - 2;
         infoBoundsMaxX = baseX + panelW + 2;
         infoBoundsMaxY = baseY + panelH + 2;
+    }
+
+    /** 当前目标是否应显示头像槽。 */
+    private static boolean shouldShowAvatar(boolean isPlayer, LivingEntity entity, Minecraft client) {
+        if (!DamageEngineConfig.getInstance().infoAvatar.enabled) return false;
+        return isPlayer || canRenderEntityAvatar(entity, client);
+    }
+
+    /** 非玩家实体的 3D 头像能否绘制。 */
+    private static boolean canRenderEntityAvatar(LivingEntity entity, Minecraft client) {
+        if (entity == null || client.level == null) return false;
+        return DamageEngineConfig.getInstance().entityRenderEnabled
+            && entity.level() == client.level
+            && !isEntityRenderBlocked(entity);
     }
 
     private static boolean isEntityRenderBlocked(Entity entity) {
