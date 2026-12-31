@@ -328,5 +328,9 @@
   "hint.damage-engine.hitEffectEnabled": "Play the Anima timeline (particles / images) on hit (disabled by default)",
   "hint.damage-engine.hitSoundEnabled": "Play a hit sound on hit (disabled by default)",
   "hint.damage-engine.weapon_hit_effects": "Per-weapon hit particle clips; leave empty to use the global clips",
-  "hint.damage-engine.weapon_hit_sounds": "Per-weapon hit sound; leave empty to use the global settings"
+  "hint.damage-engine.weapon_hit_sounds": "Per-weapon hit sound; leave empty to use the global settings",
+  "option.damage-engine.indicator_distance_scale": "Distance Scaling",
+  "hint.damage-engine.indicator_distance_scale": "When on, damage text scales with camera distance, matching the distance-scale switch in the Anima animation editor.",
+  "option.damage-engine.indicator_font": "Font",
+  "hint.damage-engine.indicator_font": "Font resource id such as minecraft:uniform or minecraft:alt; leave empty for the default font."
 }

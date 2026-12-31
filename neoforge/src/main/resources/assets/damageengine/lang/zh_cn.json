@@ -328,5 +328,9 @@
   "hint.damage-engine.hitEffectEnabled": "命中时播放 Anima 剪辑中的粒子 / 图片（默认关闭）",
   "hint.damage-engine.hitSoundEnabled": "命中时播放打击音效（默认关闭）",
   "hint.damage-engine.weapon_hit_effects": "为特定武器单独指定打击粒子剪辑；剪辑为空时使用全局剪辑",
-  "hint.damage-engine.weapon_hit_sounds": "为特定武器单独指定打击音效；留空时使用全局设置"
+  "hint.damage-engine.weapon_hit_sounds": "为特定武器单独指定打击音效；留空时使用全局设置",
+  "option.damage-engine.indicator_distance_scale": "距离缩放",
+  "hint.damage-engine.indicator_distance_scale": "开启后跳字随视角距离缩放，与 Anima 动画编辑器中的距离缩放开关一致。",
+  "option.damage-engine.indicator_font": "字体",
+  "hint.damage-engine.indicator_font": "字体资源 ID，如 minecraft:uniform、minecraft:alt；留空使用默认字体。"
 }

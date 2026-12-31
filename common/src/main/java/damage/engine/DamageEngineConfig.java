@@ -87,6 +87,8 @@ public class DamageEngineConfig {
     // 跳字文本属性(编辑器保存的位置/缩放/透明度/时长/距离缩放 JSON)
     public String indicatorTextProps = "";
     public boolean indicatorBold = false;
+    /** 跳字字体：字体资源 ID（如 "minecraft:uniform"）；空 = 默认字体。 */
+    public String indicatorFont = "";
     /** 同时存在的跳字数量上限；0 = 无限制，超过时移除最旧的跳字。 */
     public int indicatorMaxCount = 0;
     public boolean showHealIndicator = false;
@@ -1066,6 +1068,7 @@ public class DamageEngineConfig {
         this.indicatorCharClips = loaded.indicatorCharClips != null ? loaded.indicatorCharClips : "";
         this.indicatorTextProps = loaded.indicatorTextProps != null ? loaded.indicatorTextProps : "";
         this.indicatorBold = loaded.indicatorBold;
+        this.indicatorFont = loaded.indicatorFont != null ? loaded.indicatorFont : "";
         this.indicatorMaxCount = Math.max(0, loaded.indicatorMaxCount);
         this.showHealIndicator = loaded.showHealIndicator;
         this.healIndicatorColor = loaded.healIndicatorColor;
@@ -1283,6 +1286,7 @@ public class DamageEngineConfig {
         indicatorCharClips = "";
         indicatorTextProps = "";
         indicatorBold = false;
+        indicatorFont = "";
         indicatorMaxCount = 0;
         showHealIndicator = false;
         healIndicatorColor = 0xFFB1EAC2;
