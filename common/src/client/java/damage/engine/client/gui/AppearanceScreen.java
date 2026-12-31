@@ -393,7 +393,7 @@ public class AppearanceScreen extends ConfigScreen {
             java.awt.Frame frame = new java.awt.Frame();
             java.awt.FileDialog dialog = new java.awt.FileDialog(frame, "Choose Image", java.awt.FileDialog.LOAD);
             dialog.setDirectory(imagesDir.getAbsolutePath());
-            dialog.setFile("*.png;*.gif");
+            dialog.setFile("*.png;*.gif;*.apng");
             dialog.setMultipleMode(false);
             dialog.setAlwaysOnTop(true);
             dialog.setVisible(true);
@@ -414,7 +414,7 @@ public class AppearanceScreen extends ConfigScreen {
             "[System.Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms') | Out-Null;" +
             "$dlg = New-Object System.Windows.Forms.OpenFileDialog;" +
             "$dlg.InitialDirectory = '" + imagesDir.getAbsolutePath().replace("'", "''") + "';" +
-            "$dlg.Filter = 'Images (*.png;*.gif)|*.png;*.gif|All Files (*.*)|*.*';" +
+            "$dlg.Filter = 'Images (*.png;*.gif;*.apng)|*.png;*.gif;*.apng|All Files (*.*)|*.*';" +
             "$dlg.Title = 'Choose Image';" +
             "$dlg.ShowDialog() | Out-Null;" +
             "'DE_PATH:' + $dlg.FileName";
@@ -443,12 +443,15 @@ public class AppearanceScreen extends ConfigScreen {
         if (selectedFile == null || !selectedFile.exists()) return false;
         try {
             String lower = selectedFile.getName().toLowerCase();
-            String ext = lower.endsWith(".gif") ? ".gif" : ".png";
-            String otherExt = ext.equals(".gif") ? ".png" : ".gif";
+            String ext = lower.endsWith(".gif") ? ".gif" : lower.endsWith(".apng") ? ".apng" : ".png";
             java.io.File destFile = new java.io.File(imagesDir, destName + ext);
             java.nio.file.Files.copy(selectedFile.toPath(), destFile.toPath(),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            java.nio.file.Files.deleteIfExists(new java.io.File(imagesDir, destName + otherExt).toPath());
+            for (String otherExt : new String[]{".png", ".gif", ".apng"}) {
+                if (!otherExt.equals(ext)) {
+                    java.nio.file.Files.deleteIfExists(new java.io.File(imagesDir, destName + otherExt).toPath());
+                }
+            }
             damage.engine.DamageEngineClient.LOGGER.info("[DE] image imported: {} -> {}", selectedFile, destFile);
             return true;
         } catch (Exception e) {

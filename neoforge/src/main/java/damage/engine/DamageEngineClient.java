@@ -87,11 +87,16 @@ public class DamageEngineClient {
         });
 
         // 离开世界时清掉降级警告，避免残留到下一次进入
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) ->
-            damage.engine.client.ClientDowngradeOverlay.reset());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            damage.engine.client.ClientDowngradeOverlay.reset();
+            damage.engine.hud.HitEffectManager.clear();
+        });
 
         // 伤害跳字交给 Anima 在世界渲染阶段画真 3D 文字（有透视、随距离缩放、会被方块遮挡）
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.indicator.DamageIndicator::renderWorld);
+        // 打击特效（粒子剪辑 + 世界图片）同样挂在 Anima 的世界渲染钩子上
+        anima.api.AnimaApi.onWorldRender(damage.engine.hud.HitEffectManager::renderWorld);
+        damage.engine.hud.HitSoundManager.reloadAvailable();
     }
 
     @SubscribeEvent

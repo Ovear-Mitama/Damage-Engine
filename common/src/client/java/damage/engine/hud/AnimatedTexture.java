@@ -53,6 +53,20 @@ public class AnimatedTexture {
             String safe = trimmed.replaceAll("[^a-zA-Z0-9_.-]", "_");
             Identifier id = Identifier.fromNamespaceAndPath("damage-engine", idPrefix + safe);
 
+            if (imageFile.getName().toLowerCase().endsWith(".apng")) {
+                ApngDecoder.Animation anim = ApngDecoder.decode(data);
+                if (anim != null && !anim.frames.isEmpty()) {
+                    NativeImage[] frames = new NativeImage[anim.frames.size()];
+                    int[] delays = new int[anim.frames.size()];
+                    for (int i = 0; i < frames.length; i++) {
+                        frames[i] = toNativeImage(anim.frames.get(i).argb, anim.width, anim.height);
+                        delays[i] = anim.frames.get(i).delayMs;
+                    }
+                    DynamicTexture dt = new DynamicTexture(() -> "damage-engine/" + idPrefix + safe, frames[0]);
+                    client.getTextureManager().register(id, dt);
+                    return new AnimatedTexture(id, anim.width, anim.height, dt, frames, delays);
+                }
+            }
             if (imageFile.getName().toLowerCase().endsWith(".gif")) {
                 Class<?> decoder = Class.forName("de.keksuccino.konkrete.rendering.GifDecoder");
                 Object gif = decoder.getMethod("read", byte[].class).invoke(null, (Object) data);
@@ -95,6 +109,21 @@ public class AnimatedTexture {
                 int r = (argb >> 16) & 0xFF;
                 int g = (argb >> 8) & 0xFF;
                 int b = argb & 0xFF;
+                img.setPixelABGR(x, y, (a << 24) | (b << 16) | (g << 8) | r);
+            }
+        }
+        return img;
+    }
+
+    private static NativeImage toNativeImage(int[] argb, int w, int h) {
+        NativeImage img = new NativeImage(NativeImage.Format.RGBA, w, h, false);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int p = argb[y * w + x];
+                int a = (p >>> 24) & 0xFF;
+                int r = (p >> 16) & 0xFF;
+                int g = (p >> 8) & 0xFF;
+                int b = p & 0xFF;
                 img.setPixelABGR(x, y, (a << 24) | (b << 16) | (g << 8) | r);
             }
         }
