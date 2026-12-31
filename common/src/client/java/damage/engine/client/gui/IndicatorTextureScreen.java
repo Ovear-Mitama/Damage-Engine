@@ -307,10 +307,14 @@ public class IndicatorTextureScreen extends Screen {
     }
 
     private void buildGlobalMenu() {
+        String enabledLabel = Component.translatable("option.damage-engine.indicator_texture_enabled").getString();
         String gradientLabel = Component.translatable("option.damage-engine.indicator_texture_gradient").getString();
         String gradientColorLabel = Component.translatable("option.damage-engine.indicator_texture_gradient_color").getString();
 
         menuRows.clear();
+        menuRows.add(MenuRow.action(
+            () -> enabledLabel + ": " + onOff(config.indicatorTextureEnabled),
+            () -> config.indicatorTextureEnabled = !config.indicatorTextureEnabled));
         menuRows.add(MenuRow.action(
             () -> gradientLabel + ": " + onOff(config.indicatorTextureGradient),
             () -> config.indicatorTextureGradient = !config.indicatorTextureGradient));
@@ -330,6 +334,7 @@ public class IndicatorTextureScreen extends Screen {
         AppearanceScreen.pickImageFile(destName, ok -> {
             if (ok) {
                 entry.imageFile = destName;
+                config.indicatorTextureEnabled = true;
                 autoScaleImportedImage(entry);
                 playClickSound();
                 try {
@@ -521,7 +526,7 @@ public class IndicatorTextureScreen extends Screen {
     private void drawLeftPanel(GuiGraphicsExtractor g, int mx, int my) {
         panelX = 8;
         panelY = TOP_BAR_HEIGHT + 8;
-        int h = 3 * PANEL_ROW_H + PANEL_PAD * 2;
+        int h = 4 * PANEL_ROW_H + PANEL_PAD * 2;
         g.fill(panelX, panelY, panelX + PANEL_W, panelY + h, 0xE0121212);
         g.fill(panelX, panelY, panelX + PANEL_W, panelY + 1, 0xFF555555);
         g.fill(panelX, panelY + h - 1, panelX + PANEL_W, panelY + h, 0xFF555555);
@@ -530,13 +535,23 @@ public class IndicatorTextureScreen extends Screen {
 
         panelPlusX = panelX + PANEL_W - PANEL_PAD - PANEL_BTN_W;
         panelMinusX = panelPlusX - 2 - PANEL_BTN_W;
-        panelRowYs = new int[3];
+        panelRowYs = new int[4];
         drawPanelRow(g, 0, Component.translatable("text.damage-engine.preview_line_gap").getString(),
             String.valueOf(Math.round(previewLineGap)), mx, my);
         drawPanelRow(g, 1, Component.translatable("option.damage-engine.indicator_texture_spacing").getString(),
             String.valueOf(Math.round(config.indicatorTextureSpacing)), mx, my);
         drawPanelRow(g, 2, Component.translatable("option.damage-engine.indicator_texture_scale").getString(),
             Math.round(globalTextureScale() * 100f) + "%", mx, my);
+        drawPanelToggleRow(g, 3, Component.translatable("option.damage-engine.indicator_texture_enabled").getString(),
+            onOff(config.indicatorTextureEnabled), mx, my);
+    }
+
+    private void drawPanelToggleRow(GuiGraphicsExtractor g, int row, String label, String value, int mx, int my) {
+        int ry = panelY + PANEL_PAD + row * PANEL_ROW_H;
+        panelRowYs[row] = ry;
+        boolean hov = mx >= panelX && mx <= panelX + PANEL_W && my >= ry && my < ry + PANEL_ROW_H;
+        if (hov) g.fill(panelX + 1, ry, panelX + PANEL_W - 1, ry + PANEL_ROW_H, 0x30FFFFFF);
+        g.text(this.font, label + ": " + value, panelX + PANEL_PAD, ry + 3, 0xFFFFFFFF, false);
     }
 
     private void drawPanelRow(GuiGraphicsExtractor g, int row, String label, String value, int mx, int my) {
@@ -584,6 +599,10 @@ public class IndicatorTextureScreen extends Screen {
         int panelRow = panelRowAt(event.x(), event.y());
         if (panelRow >= 0) {
             playClickSound();
+            if (panelRow == 3) {
+                config.indicatorTextureEnabled = !config.indicatorTextureEnabled;
+                return true;
+            }
             if (event.x() >= panelMinusX && event.x() <= panelMinusX + PANEL_BTN_W) {
                 adjustPanelRow(panelRow, false);
                 return true;

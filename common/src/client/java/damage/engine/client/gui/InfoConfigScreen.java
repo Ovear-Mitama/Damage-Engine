@@ -58,6 +58,10 @@ public class InfoConfigScreen extends Screen {
     private int menuBoxX, menuBoxY, menuBoxW, menuBoxH;
     private int[] menuRowYs;
     private int menuMinusX, menuPlusX;
+    private List<MenuRow> subMenuRows = null;
+    private int[] subMenuRowYs = null;
+    private int subMenuBoxX, subMenuBoxY, subMenuBoxW, subMenuBoxH;
+    private int subMenuOwner = -1;
 
     private EditBox inlineEditor = null;
     private float previewZoom = 1.0f;
@@ -120,7 +124,8 @@ public class InfoConfigScreen extends Screen {
                 case 1 -> config.infoAvatar;
                 case 2 -> config.infoBar;
                 case 3 -> config.infoHealth;
-                default -> config.infoArmor;
+                case 4 -> config.infoArmor;
+                default -> config.infoEntity;
             };
         }
         return config.infoTextElements.get(r.textIndex);
@@ -144,22 +149,46 @@ public class InfoConfigScreen extends Screen {
         String resetSize = Component.translatable("option.damage-engine.info_reset_size").getString();
         String deleteLabel = Component.translatable("text.damage-engine.delete_element").getString();
         String exprLabel = Component.translatable("option.damage-engine.info_text_element").getString();
-        String barWidthLabel = Component.translatable("text.damage-engine.bar_width").getString();
-        String textureNameLabel = Component.translatable("option.damage-engine.info_bar_texture_name").getString();
+        String pickImageLabel = Component.translatable("text.damage-engine.pick_image").getString();
+        String clearImageLabel = Component.translatable("text.damage-engine.clear_image").getString();
+        String ringLabel = Component.translatable("option.damage-engine.info_bar_ring").getString();
+        String ringRadiusLabel = Component.translatable("option.damage-engine.info_bar_ring_radius").getString();
+        String ringInnerLabel = Component.translatable("option.damage-engine.info_bar_ring_inner").getString();
+        String entityTypeLabel = Component.translatable("option.damage-engine.info_entity_type").getString();
         String smoothLabel = Component.translatable("option.damage-engine.info_bar_smooth").getString();
         String tailLabel = Component.translatable("option.damage-engine.info_bar_damage_tail").getString();
         String healLabel = Component.translatable("option.damage-engine.info_bar_heal").getString();
 
         menuRows.clear();
         if (r.builtinOrdinal == 2) {
-            menuRows.add(MenuRow.step(
-                () -> barWidthLabel,
-                () -> String.valueOf(config.infoBarWidth),
-                () -> config.infoBarWidth = Math.max(20, config.infoBarWidth - 2),
-                () -> config.infoBarWidth = Math.min(600, config.infoBarWidth + 2)));
+            menuRows.add(MenuRow.action(() -> pickImageLabel, () -> {
+                contextMenuOpen = false;
+                AppearanceScreen.pickImageFile("info_bar", ok -> {
+                    if (ok) {
+                        config.infoBarTexture = "info_bar";
+                        config.infoBarTextureEnabled = true;
+                        DamageHud.clearInfoBarTextureCache();
+                    }
+                });
+            }));
+            menuRows.add(MenuRow.action(() -> clearImageLabel, () -> {
+                config.infoBarTexture = "";
+                config.infoBarTextureEnabled = false;
+                DamageHud.clearInfoBarTextureCache();
+            }));
             menuRows.add(MenuRow.action(
-                () -> textureNameLabel + ": " + (config.infoBarTexture.isEmpty() ? "-" : config.infoBarTexture),
-                () -> openInlineEditor(1, -1, menuX, menuY)));
+                () -> ringLabel + ": " + onOff(config.infoBarRingEnabled).getString(),
+                () -> config.infoBarRingEnabled = !config.infoBarRingEnabled));
+            menuRows.add(MenuRow.step(
+                () -> ringRadiusLabel,
+                () -> String.valueOf(Math.round(config.infoBarRingRadius)),
+                () -> config.infoBarRingRadius = Math.max(4f, config.infoBarRingRadius - 1f),
+                () -> config.infoBarRingRadius = Math.min(80f, config.infoBarRingRadius + 1f)));
+            menuRows.add(MenuRow.step(
+                () -> ringInnerLabel,
+                () -> String.valueOf(Math.round(config.infoBarRingInnerRadius)),
+                () -> config.infoBarRingInnerRadius = Math.max(1f, config.infoBarRingInnerRadius - 1f),
+                () -> config.infoBarRingInnerRadius = Math.min(60f, config.infoBarRingInnerRadius + 1f)));
             menuRows.add(MenuRow.action(
                 () -> smoothLabel + ": " + onOff(config.infoBarSmoothEnabled).getString(),
                 () -> config.infoBarSmoothEnabled = !config.infoBarSmoothEnabled));
@@ -169,6 +198,11 @@ public class InfoConfigScreen extends Screen {
             menuRows.add(MenuRow.action(
                 () -> healLabel + ": " + onOff(config.infoBarHealEnabled).getString(),
                 () -> config.infoBarHealEnabled = !config.infoBarHealEnabled));
+        }
+        if (r.builtinOrdinal == 5) {
+            menuRows.add(MenuRow.action(
+                () -> entityTypeLabel + ": " + config.infoEntityType,
+                () -> openInlineEditor(2, -1, menuX, menuY)));
         }
         if (r.builtinOrdinal < 0) {
             DamageEngineConfig.TextElement te = (DamageEngineConfig.TextElement) el;
@@ -190,11 +224,13 @@ public class InfoConfigScreen extends Screen {
             () -> String.valueOf(Math.round(el.offsetY)),
             () -> el.offsetY -= 1f,
             () -> el.offsetY += 1f));
-        menuRows.add(MenuRow.step(
-            () -> widthLabel,
-            () -> String.format("%.1f", el.width),
-            () -> el.width = Math.max(0.05f, el.width - 0.1f),
-            () -> el.width = Math.min(5f, el.width + 0.1f)));
+        if (r.builtinOrdinal != 2) {
+            menuRows.add(MenuRow.step(
+                () -> widthLabel,
+                () -> String.format("%.1f", el.width),
+                () -> el.width = Math.max(0.05f, el.width - 0.1f),
+                () -> el.width = Math.min(5f, el.width + 0.1f)));
+        }
         menuRows.add(MenuRow.step(
             () -> heightLabel,
             () -> String.format("%.1f", el.height),
@@ -241,25 +277,26 @@ public class InfoConfigScreen extends Screen {
             config.infoBackgroundWidth = 0;
             config.infoBackgroundHeight = 0;
         }));
-        menuRows.add(MenuRow.actionKeepOpen(() -> addLabel, this::buildAddMenu));
+        menuRows.add(MenuRow.submenu(() -> addLabel + " >", this::addMenuRows));
     }
 
-    private void buildAddMenu() {
+    private List<MenuRow> addMenuRows() {
         String name = Component.translatable("option.damage-engine.info_name").getString();
         String avatar = Component.translatable("option.damage-engine.info_avatar").getString();
         String bar = Component.translatable("option.damage-engine.info_bar").getString();
         String health = Component.translatable("option.damage-engine.info_health").getString();
         String armor = Component.translatable("option.damage-engine.info_armor").getString();
+        String entity = Component.translatable("option.damage-engine.info_entity").getString();
         String textEl = Component.translatable("option.damage-engine.info_text_element").getString();
-        menuRows.clear();
-        if (!config.infoName.enabled) menuRows.add(MenuRow.action(() -> name, () -> config.infoName.enabled = true));
-        if (!config.infoAvatar.enabled) menuRows.add(MenuRow.action(() -> avatar, () -> config.infoAvatar.enabled = true));
-        if (!config.infoBar.enabled) menuRows.add(MenuRow.action(() -> bar, () -> config.infoBar.enabled = true));
-        if (!config.infoHealth.enabled) menuRows.add(MenuRow.action(() -> health, () -> config.infoHealth.enabled = true));
-        if (!config.infoArmor.enabled) menuRows.add(MenuRow.action(() -> armor, () -> config.infoArmor.enabled = true));
-        menuRows.add(MenuRow.action(() -> textEl, () -> {
-            config.infoTextElements.add(new DamageEngineConfig.TextElement("{health}"));
-        }));
+        List<MenuRow> rows = new ArrayList<>();
+        if (!config.infoName.enabled) rows.add(MenuRow.action(() -> name, () -> config.infoName.enabled = true));
+        if (!config.infoAvatar.enabled) rows.add(MenuRow.action(() -> avatar, () -> config.infoAvatar.enabled = true));
+        if (!config.infoBar.enabled) rows.add(MenuRow.action(() -> bar, () -> config.infoBar.enabled = true));
+        if (!config.infoHealth.enabled) rows.add(MenuRow.action(() -> health, () -> config.infoHealth.enabled = true));
+        if (!config.infoArmor.enabled) rows.add(MenuRow.action(() -> armor, () -> config.infoArmor.enabled = true));
+        if (!config.infoEntity.enabled) rows.add(MenuRow.action(() -> entity, () -> config.infoEntity.enabled = true));
+        rows.add(MenuRow.action(() -> textEl, () -> config.infoTextElements.add(new DamageEngineConfig.TextElement("{health}"))));
+        return rows;
     }
 
     private void openInlineEditor(int kind, int textIndex, int atX, int atY) {
@@ -267,6 +304,8 @@ public class InfoConfigScreen extends Screen {
         String initial;
         if (kind == 0) {
             initial = config.infoTextElements.get(textIndex).expression;
+        } else if (kind == 2) {
+            initial = config.infoEntityType;
         } else {
             initial = config.infoBarTexture;
         }
@@ -281,6 +320,8 @@ public class InfoConfigScreen extends Screen {
                 if (te != null) te.expression = s;
             } else if (kind == 1) {
                 config.infoBarTexture = s;
+            } else if (kind == 2) {
+                config.infoEntityType = s;
             }
         });
         this.addRenderableWidget(box);
@@ -399,11 +440,50 @@ public class InfoConfigScreen extends Screen {
         menuPlusX = x + w - MENU_PAD - MENU_BTN_W;
         menuMinusX = menuPlusX - 2 - MENU_BTN_W;
         menuRowYs = new int[menuRows.size()];
+        subMenuRows = null;
+        subMenuRowYs = null;
+        int newOwner = -1;
         for (int i = 0; i < menuRows.size(); i++) {
             MenuRow r = menuRows.get(i);
             int ry = y + MENU_PAD + i * MENU_ROW_H;
             menuRowYs[i] = ry;
             boolean hov = mx >= x && mx <= x + w && my >= ry && my < ry + MENU_ROW_H;
+            if (r.subMenu != null && (hov || subMenuOwner == i)) {
+                List<MenuRow> items = r.subMenu.get();
+                int sw = 0;
+                for (MenuRow sr : items) sw = Math.max(sw, this.font.width(sr.text.get()));
+                sw += MENU_PAD * 2 + 8;
+                int sh = items.size() * MENU_ROW_H + MENU_PAD * 2;
+                int sx = x + w;
+                if (sx + sw > this.width) sx = x - sw;
+                if (sx < 0) sx = 0;
+                int sy = ry;
+                if (sy + sh > this.height) sy = this.height - sh;
+                if (sy < 0) sy = 0;
+                boolean inSub = mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh;
+                if (hov || inSub) {
+                    newOwner = i;
+                    subMenuBoxX = sx;
+                    subMenuBoxY = sy;
+                    subMenuBoxW = sw;
+                    subMenuBoxH = sh;
+                    subMenuRows = items;
+                    subMenuRowYs = new int[items.size()];
+                    g.fill(sx, sy, sx + sw, sy + sh, 0xF0121212);
+                    g.fill(sx, sy, sx + sw, sy + 1, 0xFF555555);
+                    g.fill(sx, sy + sh - 1, sx + sw, sy + sh, 0xFF555555);
+                    g.fill(sx, sy, sx + 1, sy + sh, 0xFF555555);
+                    g.fill(sx + sw - 1, sy, sx + sw, sy + sh, 0xFF555555);
+                    for (int j = 0; j < items.size(); j++) {
+                        int sry = sy + MENU_PAD + j * MENU_ROW_H;
+                        subMenuRowYs[j] = sry;
+                        boolean sHov = mx >= sx && mx <= sx + sw && my >= sry && my < sry + MENU_ROW_H;
+                        if (sHov) g.fill(sx + 1, sry, sx + sw - 1, sry + MENU_ROW_H, 0x30FFFFFF);
+                        g.text(this.font, items.get(j).text.get(), sx + MENU_PAD, sry + 2, sHov ? 0xFFB5F0C6 : 0xFFFFFFFF, false);
+                    }
+                    hov = hov || inSub;
+                }
+            }
             if (hov) g.fill(x + 1, ry, x + w - 1, ry + MENU_ROW_H, 0x30FFFFFF);
             if (r.step) {
                 g.text(this.font, r.text.get() + ": " + r.value.get(), x + MENU_PAD, ry + 2, 0xFFFFFFFF, false);
@@ -415,6 +495,7 @@ public class InfoConfigScreen extends Screen {
                 g.text(this.font, r.text.get(), x + MENU_PAD, ry + 2, hov ? 0xFFB5F0C6 : 0xFFFFFFFF, false);
             }
         }
+        subMenuOwner = newOwner;
     }
 
     private void drawMenuBtn(GuiGraphicsExtractor g, int bx, int by, String s, boolean hov) {
@@ -471,9 +552,12 @@ public class InfoConfigScreen extends Screen {
             base = switch (r.builtinOrdinal) {
                 case 0 -> new float[]{this.font.width("Player"), this.font.lineHeight};
                 case 1 -> new float[]{24, 24};
-                case 2 -> new float[]{barW(), 5};
+                case 2 -> config.infoBarRingEnabled
+                    ? new float[]{config.infoBarRingRadius * 2f, config.infoBarRingRadius * 2f}
+                    : new float[]{barW(), 5};
                 case 3 -> new float[]{9 + 10 + this.font.width("20/20"), 9};
-                default -> new float[]{9 + 10 + this.font.width("0"), 9};
+                case 4 -> new float[]{9 + 10 + this.font.width("0"), 9};
+                default -> new float[]{24, 24};
             };
         } else {
             DamageEngineConfig.TextElement te = (DamageEngineConfig.TextElement) elementData(r);
@@ -519,6 +603,7 @@ public class InfoConfigScreen extends Screen {
         if (config.infoBar.enabled) list.add(new ElemRef(2, -1));
         if (config.infoHealth.enabled) list.add(new ElemRef(3, -1));
         if (config.infoArmor.enabled) list.add(new ElemRef(4, -1));
+        if (config.infoEntity.enabled) list.add(new ElemRef(5, -1));
         for (int i = 0; i < config.infoTextElements.size(); i++) {
             if (config.infoTextElements.get(i) != null && config.infoTextElements.get(i).enabled) {
                 list.add(new ElemRef(-1, i));
@@ -543,8 +628,27 @@ public class InfoConfigScreen extends Screen {
         if (contextMenuOpen) {
             boolean insideMenu = event.x() >= menuBoxX && event.x() <= menuBoxX + menuBoxW
                 && event.y() >= menuBoxY && event.y() <= menuBoxY + menuBoxH;
-            if (!insideMenu) {
+            boolean insideSub = subMenuRows != null && event.x() >= subMenuBoxX && event.x() <= subMenuBoxX + subMenuBoxW
+                && event.y() >= subMenuBoxY && event.y() <= subMenuBoxY + subMenuBoxH;
+            if (!insideMenu && !insideSub) {
                 contextMenuOpen = false;
+                subMenuRows = null;
+                subMenuOwner = -1;
+                return true;
+            }
+            if (insideSub) {
+                int srow = -1;
+                if (subMenuRowYs != null) {
+                    for (int i = 0; i < subMenuRowYs.length; i++) {
+                        if (event.y() >= subMenuRowYs[i] && event.y() < subMenuRowYs[i] + MENU_ROW_H) { srow = i; break; }
+                    }
+                }
+                if (srow >= 0 && srow < subMenuRows.size()) {
+                    MenuRow sr = subMenuRows.get(srow);
+                    playClickSound();
+                    config.infoCustomLayoutEnabled = true;
+                    if (sr.onAction != null) sr.onAction.run();
+                }
                 return true;
             }
             int row = menuRowAt(event.y());
@@ -552,6 +656,7 @@ public class InfoConfigScreen extends Screen {
                 MenuRow r = menuRows.get(row);
                 playClickSound();
                 config.infoCustomLayoutEnabled = true;
+                if (r.subMenu != null) return true;
                 if (r.step) {
                     if (event.x() >= menuMinusX && event.x() <= menuMinusX + MENU_BTN_W) {
                         r.onMinus.run();
@@ -624,7 +729,10 @@ public class InfoConfigScreen extends Screen {
                 return true;
             }
             saveStateForUndo();
-            buildAddMenu();
+            menuRows.clear();
+            menuRows.add(MenuRow.submenu(
+                () -> Component.translatable("text.damage-engine.add_element").getString() + " >",
+                this::addMenuRows));
             menuX = (int) event.x();
             menuY = (int) event.y();
             contextMenuOpen = true;
@@ -849,9 +957,16 @@ public class InfoConfigScreen extends Screen {
         final Runnable onMinus;
         final Runnable onPlus;
         final boolean stayOpen;
+        final Supplier<List<MenuRow>> subMenu;
 
         private MenuRow(Supplier<String> text, boolean step, Supplier<String> value,
                         Runnable onAction, Runnable onMinus, Runnable onPlus, boolean stayOpen) {
+            this(text, step, value, onAction, onMinus, onPlus, stayOpen, null);
+        }
+
+        private MenuRow(Supplier<String> text, boolean step, Supplier<String> value,
+                        Runnable onAction, Runnable onMinus, Runnable onPlus, boolean stayOpen,
+                        Supplier<List<MenuRow>> subMenu) {
             this.text = text;
             this.step = step;
             this.value = value;
@@ -859,6 +974,7 @@ public class InfoConfigScreen extends Screen {
             this.onMinus = onMinus;
             this.onPlus = onPlus;
             this.stayOpen = stayOpen;
+            this.subMenu = subMenu;
         }
 
         static MenuRow action(Supplier<String> text, Runnable onAction) {
@@ -871,6 +987,10 @@ public class InfoConfigScreen extends Screen {
 
         static MenuRow step(Supplier<String> text, Supplier<String> value, Runnable onMinus, Runnable onPlus) {
             return new MenuRow(text, true, value, null, onMinus, onPlus, false);
+        }
+
+        static MenuRow submenu(Supplier<String> text, Supplier<List<MenuRow>> subMenu) {
+            return new MenuRow(text, false, null, null, null, null, false, subMenu);
         }
     }
 
@@ -885,7 +1005,12 @@ public class InfoConfigScreen extends Screen {
         int backgroundHeight,
         int barWidth,
         boolean showBackground,
-        boolean customLayout
+        boolean customLayout,
+        DamageEngineConfig.InfoElement entity,
+        boolean ringEnabled,
+        float ringRadius,
+        float ringInner,
+        String entityType
     ) {
         static InfoSnapshot capture(DamageEngineConfig c) {
             List<DamageEngineConfig.TextElement> texts = new ArrayList<>();
@@ -895,7 +1020,8 @@ public class InfoConfigScreen extends Screen {
             return new InfoSnapshot(
                 copy(c.infoName), copy(c.infoAvatar), copy(c.infoBar), copy(c.infoHealth), copy(c.infoArmor),
                 texts, c.infoBackgroundWidth, c.infoBackgroundHeight, c.infoBarWidth, c.showInfoBackground,
-                c.infoCustomLayoutEnabled);
+                c.infoCustomLayoutEnabled, copy(c.infoEntity), c.infoBarRingEnabled, c.infoBarRingRadius,
+                c.infoBarRingInnerRadius, c.infoEntityType);
         }
 
         void apply(DamageEngineConfig c) {
@@ -910,6 +1036,11 @@ public class InfoConfigScreen extends Screen {
             c.infoBarWidth = barWidth;
             c.showInfoBackground = showBackground;
             c.infoCustomLayoutEnabled = customLayout;
+            c.infoEntity = entity;
+            c.infoBarRingEnabled = ringEnabled;
+            c.infoBarRingRadius = ringRadius;
+            c.infoBarRingInnerRadius = ringInner;
+            c.infoEntityType = entityType;
         }
 
         private static DamageEngineConfig.InfoElement copy(DamageEngineConfig.InfoElement e) {

@@ -25,7 +25,7 @@ public final class IndicatorTextureRenderer {
     }
 
     public static boolean canRender(String text) {
-        if (text == null || text.isEmpty()) return false;
+        if (!DamageEngineConfig.getInstance().indicatorTextureEnabled || text == null || text.isEmpty()) return false;
         refreshCache();
         for (int i = 0; i < text.length(); i++) {
             if (glyphFor(text.charAt(i)) == null) return false;
@@ -68,7 +68,7 @@ public final class IndicatorTextureRenderer {
         if (now - lastRefreshMs < 500L) return;
         lastRefreshMs = now;
         DamageEngineConfig config = DamageEngineConfig.getInstance();
-        StringBuilder key = new StringBuilder();
+        StringBuilder key = new StringBuilder(config.indicatorTextureEnabled ? "1" : "0");
         if (config.indicatorCharacterTextures != null) {
             for (DamageEngineConfig.CharacterTexture ct : config.indicatorCharacterTextures) {
                 if (ct == null) continue;
@@ -166,7 +166,7 @@ public final class IndicatorTextureRenderer {
 
     public static void draw(GuiGraphicsExtractor g, String text, float centerX, float centerY, int color,
                             float alpha, float scale, long timeMs, WorldText3D.Glyph[] glyphs) {
-        if (text == null || text.isEmpty()) return;
+        if (!DamageEngineConfig.getInstance().indicatorTextureEnabled || text == null || text.isEmpty()) return;
         refreshCache();
         DamageEngineConfig config = DamageEngineConfig.getInstance();
         Layout layout = layout(text, scale, false);

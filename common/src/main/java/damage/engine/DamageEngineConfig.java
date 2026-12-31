@@ -116,6 +116,7 @@ public class DamageEngineConfig {
     public boolean damageTypeColorsEnabled = true;
     public List<DamageTypeColor> damageTypeColors = new ArrayList<>();
     public List<UniqueWeapon> uniqueWeapons = new ArrayList<>();
+    public boolean indicatorTextureEnabled = false;
     public List<CharacterTexture> indicatorCharacterTextures = new ArrayList<>();
     public float indicatorTextureScale = 1.0f;
     public float indicatorTextureSpacing = 0f;
@@ -170,10 +171,16 @@ public class DamageEngineConfig {
     public InfoElement infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
     public boolean infoArmorAuto = true;
     public List<TextElement> infoTextElements = new ArrayList<>();
+    public boolean infoBarTextureEnabled = false;
     public String infoBarTexture = "";
     public boolean infoBarSmoothEnabled = true;
     public boolean infoBarDamageTailEnabled = true;
     public boolean infoBarHealEnabled = true;
+    public boolean infoBarRingEnabled = false;
+    public float infoBarRingRadius = 22f;
+    public float infoBarRingInnerRadius = 15f;
+    public InfoElement infoEntity = new InfoElement("BOTTOM_RIGHT", 0f, 3f);
+    public String infoEntityType = "minecraft:zombie";
     
     // ========== Rating ==========
     // 评分等级默认关闭（分数显示仍保持默认开启）
@@ -700,6 +707,7 @@ public class DamageEngineConfig {
     }
 
     private DamageEngineConfig() {
+        infoEntity.enabled = false;
         damageThresholds.add(new DamageThreshold(0f, 0xFFFFFFFF));
         damageThresholds.add(new DamageThreshold(25f, 0x3FA9F0));
         damageThresholds.add(new DamageThreshold(50f, 0xFC54FC));
@@ -979,7 +987,10 @@ public class DamageEngineConfig {
                     if (loaded.infoBar == null) loaded.infoBar = new InfoElement("TOP_LEFT", 0f, 0f);
                     if (loaded.infoHealth == null) loaded.infoHealth = new InfoElement("BOTTOM_LEFT", 0f, 3f);
                     if (loaded.infoArmor == null) loaded.infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
-                    for (InfoElement el : new InfoElement[]{loaded.infoName, loaded.infoAvatar, loaded.infoBar, loaded.infoHealth, loaded.infoArmor}) {
+                    if (loaded.infoEntity == null) loaded.infoEntity = new InfoElement("BOTTOM_RIGHT", 0f, 3f);
+                    if (!raw.has("infoEntity")) loaded.infoEntity.enabled = false;
+                    if (loaded.infoEntityType == null || loaded.infoEntityType.isEmpty()) loaded.infoEntityType = "minecraft:zombie";
+                    for (InfoElement el : new InfoElement[]{loaded.infoName, loaded.infoAvatar, loaded.infoBar, loaded.infoHealth, loaded.infoArmor, loaded.infoEntity}) {
                         if (el.width <= 0f) el.width = 1f;
                         if (el.height <= 0f) el.height = 1f;
                     }
@@ -1092,6 +1103,7 @@ public class DamageEngineConfig {
         this.damageTypeColorsEnabled = loaded.damageTypeColorsEnabled;
         if (loaded.damageTypeColors != null) this.damageTypeColors = loaded.damageTypeColors;
         if (loaded.uniqueWeapons != null) this.uniqueWeapons = loaded.uniqueWeapons;
+        this.indicatorTextureEnabled = loaded.indicatorTextureEnabled;
         if (loaded.indicatorCharacterTextures != null) {
             this.indicatorCharacterTextures = loaded.indicatorCharacterTextures;
         } else {
@@ -1150,10 +1162,18 @@ public class DamageEngineConfig {
         this.infoHealth = loaded.infoHealth;
         this.infoArmor = loaded.infoArmor;
         this.infoArmorAuto = loaded.infoArmorAuto;
+        this.infoBarTextureEnabled = loaded.infoBarTextureEnabled;
         this.infoBarTexture = loaded.infoBarTexture != null ? loaded.infoBarTexture : "";
         this.infoBarSmoothEnabled = loaded.infoBarSmoothEnabled;
         this.infoBarDamageTailEnabled = loaded.infoBarDamageTailEnabled;
         this.infoBarHealEnabled = loaded.infoBarHealEnabled;
+        this.infoBarRingEnabled = loaded.infoBarRingEnabled;
+        this.infoBarRingRadius = loaded.infoBarRingRadius > 0f ? loaded.infoBarRingRadius : 22f;
+        this.infoBarRingInnerRadius = loaded.infoBarRingInnerRadius > 0f ? loaded.infoBarRingInnerRadius : 15f;
+        this.infoEntity = loaded.infoEntity;
+        this.infoEntityType = loaded.infoEntityType;
+        this.infoBackgroundWidth = loaded.infoBackgroundWidth;
+        this.infoBackgroundHeight = loaded.infoBackgroundHeight;
         if (loaded.infoTextElements != null) this.infoTextElements = loaded.infoTextElements;
         
         // Rating
@@ -1298,6 +1318,7 @@ public class DamageEngineConfig {
         damageTypeColors.clear();
         damageTypeColors.addAll(defaultDamageTypeColors());
         uniqueWeapons.clear();
+        indicatorTextureEnabled = false;
         indicatorCharacterTextures.clear();
         indicatorCharacterTextures.addAll(defaultCharacterTextures());
         indicatorTextureScale = 1.0f;
@@ -1345,10 +1366,17 @@ public class DamageEngineConfig {
         infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
         infoArmorAuto = true;
         infoTextElements.clear();
+        infoBarTextureEnabled = false;
         infoBarTexture = "";
         infoBarSmoothEnabled = true;
         infoBarDamageTailEnabled = true;
         infoBarHealEnabled = true;
+        infoBarRingEnabled = false;
+        infoBarRingRadius = 22f;
+        infoBarRingInnerRadius = 15f;
+        infoEntity = new InfoElement("BOTTOM_RIGHT", 0f, 3f);
+        infoEntity.enabled = false;
+        infoEntityType = "minecraft:zombie";
         
         // Rating
         showRating = false;
