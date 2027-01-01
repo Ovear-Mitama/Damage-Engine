@@ -164,6 +164,7 @@ public class DamageEngineConfig {
     public boolean infoCustomLayoutEnabled = false;
     public int infoBackgroundWidth = 0;
     public int infoBackgroundHeight = 0;
+    public int infoBackgroundLayer = 0;
     public InfoElement infoName = new InfoElement("TOP_LEFT", 0f, -12f);
     public InfoElement infoAvatar = new InfoElement("TOP_LEFT", -29f, -9f);
     public InfoElement infoBar = new InfoElement("TOP_LEFT", 0f, 0f);
@@ -1175,6 +1176,7 @@ public class DamageEngineConfig {
         this.infoEntityType = loaded.infoEntityType;
         this.infoBackgroundWidth = loaded.infoBackgroundWidth;
         this.infoBackgroundHeight = loaded.infoBackgroundHeight;
+        this.infoBackgroundLayer = loaded.infoBackgroundLayer;
         if (loaded.infoTextElements != null) this.infoTextElements = loaded.infoTextElements;
         
         // Rating
@@ -1360,6 +1362,7 @@ public class DamageEngineConfig {
         infoCustomLayoutEnabled = false;
         infoBackgroundWidth = 0;
         infoBackgroundHeight = 0;
+        infoBackgroundLayer = 0;
         infoName = new InfoElement("TOP_LEFT", 0f, -12f);
         infoAvatar = new InfoElement("TOP_LEFT", -29f, -9f);
         infoBar = new InfoElement("TOP_LEFT", 0f, 0f);

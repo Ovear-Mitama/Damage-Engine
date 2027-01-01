@@ -405,7 +405,7 @@ public class AppearanceScreen extends ConfigScreen {
         playClickSound();
         Minecraft mc = Minecraft.getInstance();
         if (!AnimaApi.isConfigWorld()) {
-            mc.setScreen(new ConfigWorldNeededScreen(this));
+            mc.setScreen(new ConfigWorldNeededScreen(this, () -> openAnimationEditor(activeId)));
             return;
         }
         AnimaApi.openClipEditor(this, "伤害引擎", animationSourceList(), "hit_effect".equals(activeId) ? 1 : 0);
@@ -450,7 +450,7 @@ public class AppearanceScreen extends ConfigScreen {
         playClickSound();
         Minecraft mc = Minecraft.getInstance();
         if (!anima.api.AnimaApi.isConfigWorld()) {
-            mc.setScreen(new ConfigWorldNeededScreen(this));
+            mc.setScreen(new ConfigWorldNeededScreen(this, () -> openHitEffectClipEditor(currentClips, onSave)));
             return;
         }
         com.google.gson.JsonArray clips = parseAnimationClips(currentClips);

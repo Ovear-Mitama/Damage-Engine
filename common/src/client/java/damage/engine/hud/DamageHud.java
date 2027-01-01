@@ -1332,15 +1332,6 @@ public class DamageHud {
             panelW = cfg.infoBackgroundWidth;
             baseX = centerX - panelW / 2;
         }
-        if (cfg.showInfoBackground) {
-            if (cfg.infoNoRoundedBorder) {
-                guiGraphics.fill(baseX - 2, baseY - 2, baseX + panelW + 2, baseY + panelH + 2, bg);
-            }
-            else {
-                drawRoundedRect(guiGraphics, baseX - 2, baseY - 2, panelW + 4, panelH + 4, 3, bg);
-            }
-        }
-
         float[] avatarAnchor = anchorPoint(DamageEngineConfig.getInstance().infoAvatar.anchor, barX, barY, barW, barH);
         int avatarDrawX = Math.round(avatarAnchor[0] + DamageEngineConfig.getInstance().infoAvatar.offsetX);
         int avatarY = Math.round(avatarAnchor[1] + DamageEngineConfig.getInstance().infoAvatar.offsetY);
@@ -1377,6 +1368,8 @@ public class DamageHud {
 
         int layerMin = 0;
         int layerMax = 0;
+        layerMin = Math.min(layerMin, cfg.infoBackgroundLayer);
+        layerMax = Math.max(layerMax, cfg.infoBackgroundLayer);
         for (DamageEngineConfig.InfoElement le : new DamageEngineConfig.InfoElement[]{cfg.infoName, cfg.infoAvatar, cfg.infoBar, cfg.infoHealth, cfg.infoArmor, cfg.infoEntity}) {
             if (le == null) continue;
             layerMin = Math.min(layerMin, le.layer);
@@ -1390,6 +1383,14 @@ public class DamageHud {
             }
         }
         for (int layer = layerMin; layer <= layerMax; layer++) {
+        if (cfg.showInfoBackground && cfg.infoBackgroundLayer == layer) {
+            if (cfg.infoNoRoundedBorder) {
+                guiGraphics.fill(baseX - 2, baseY - 2, baseX + panelW + 2, baseY + panelH + 2, bg);
+            }
+            else {
+                drawRoundedRect(guiGraphics, baseX - 2, baseY - 2, panelW + 4, panelH + 4, 3, bg);
+            }
+        }
         final float avSwitchT = switchT;
         if (infoAvatarAlpha > 0.01f && cfg.infoAvatar.layer == layer) {
             if (isPlayer) {
