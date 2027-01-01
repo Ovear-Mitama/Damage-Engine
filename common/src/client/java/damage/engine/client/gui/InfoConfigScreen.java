@@ -71,6 +71,18 @@ public class InfoConfigScreen extends Screen {
     private int subMenuBoxX, subMenuBoxY, subMenuBoxW, subMenuBoxH;
     private int subMenuOwner = -1;
 
+    private static final int LAYER_WIN_W = 110;
+    private static final int LAYER_WIN_HEAD = 14;
+    private static final int LAYER_WIN_ROW_H = 12;
+    private static final int LAYER_WIN_PAD = 3;
+    private int layerWinX = 8;
+    private int layerWinY = TOP_BAR_HEIGHT + 8;
+    private boolean layerWinDragging = false;
+    private double layerWinGrabDX, layerWinGrabDY;
+    private int[] layerWinRowYs = new int[0];
+    private int layerWinMinusX, layerWinPlusX;
+    private final List<LayerField> layerWinFields = new ArrayList<>();
+
     private EditBox inlineEditor = null;
     private float previewZoom = 1.0f;
     private float previewZoomTarget = 1.0f;
@@ -168,8 +180,6 @@ public class InfoConfigScreen extends Screen {
         String smoothLabel = Component.translatable("option.damage-engine.info_bar_smooth").getString();
         String tailLabel = Component.translatable("option.damage-engine.info_bar_damage_tail").getString();
         String healLabel = Component.translatable("option.damage-engine.info_bar_heal").getString();
-        String layerLabel = Component.translatable("option.damage-engine.info_layer").getString();
-
         menuRows.clear();
         if (r.builtinOrdinal == 2) {
             menuRows.add(MenuRow.action(() -> pickImageLabel, () -> {
@@ -249,11 +259,6 @@ public class InfoConfigScreen extends Screen {
             () -> el.height = Math.min(5f, el.height + 0.1f)));
         menuRows.add(MenuRow.action(() -> resetPos, () -> { el.offsetX = 0f; el.offsetY = 0f; }));
         menuRows.add(MenuRow.action(() -> resetSize, () -> { el.width = 1f; el.height = 1f; }));
-        menuRows.add(MenuRow.step(
-            () -> layerLabel,
-            () -> String.valueOf(el.layer),
-            () -> el.layer = Math.max(-10, el.layer - 1),
-            () -> el.layer = Math.min(10, el.layer + 1)));
         menuRows.add(MenuRow.action(() -> deleteLabel, () -> deleteElement(r)));
     }
 
@@ -272,7 +277,6 @@ public class InfoConfigScreen extends Screen {
         String bgLabel = Component.translatable("option.damage-engine.info_background").getString();
         String bgWLabel = Component.translatable("option.damage-engine.info_background_width").getString();
         String bgHLabel = Component.translatable("option.damage-engine.info_background_height").getString();
-        String layerLabel = Component.translatable("option.damage-engine.info_layer").getString();
         String resetBg = Component.translatable("text.damage-engine.reset_background").getString();
         String addLabel = Component.translatable("text.damage-engine.add_element").getString();
 
@@ -290,11 +294,6 @@ public class InfoConfigScreen extends Screen {
             () -> String.valueOf(backgroundHeightValue()),
             () -> config.infoBackgroundHeight = Math.max(0, backgroundHeightValue() - 5),
             () -> config.infoBackgroundHeight = backgroundHeightValue() + 5));
-        menuRows.add(MenuRow.step(
-            () -> layerLabel,
-            () -> String.valueOf(config.infoBackgroundLayer),
-            () -> config.infoBackgroundLayer = Math.max(-10, config.infoBackgroundLayer - 1),
-            () -> config.infoBackgroundLayer = Math.min(10, config.infoBackgroundLayer + 1)));
         menuRows.add(MenuRow.action(() -> resetBg, () -> {
             config.infoBackgroundWidth = 0;
             config.infoBackgroundHeight = 0;
@@ -564,6 +563,130 @@ public class InfoConfigScreen extends Screen {
         g.text(this.font, s, bx + (MENU_BTN_W - this.font.width(s)) / 2, by + 1, color, false);
     }
 
+    /** 悬浮层级窗口中的一行：当前显示的启用元素/背景。 */
+    private static class LayerField {
+        final String label;
+        final java.util.function.IntSupplier getter;
+        final java.util.function.IntConsumer setter;
+
+        LayerField(String label, java.util.function.IntSupplier getter, java.util.function.IntConsumer setter) {
+            this.label = label;
+            this.getter = getter;
+            this.setter = setter;
+        }
+    }
+
+    private List<LayerField> layerFields() {
+        List<LayerField> list = new ArrayList<>();
+        if (config.showInfoBackground) {
+            list.add(new LayerField(Component.translatable("option.damage-engine.info_background").getString(),
+                () -> config.infoBackgroundLayer, v -> config.infoBackgroundLayer = v));
+        }
+        if (config.infoName.enabled) {
+            list.add(new LayerField(Component.translatable("option.damage-engine.info_name").getString(),
+                () -> config.infoName.layer, v -> config.infoName.layer = v));
+        }
+        if (config.infoAvatar.enabled) {
+            list.add(new LayerField(Component.translatable("option.damage-engine.info_avatar").getString(),
+                () -> config.infoAvatar.layer, v -> config.infoAvatar.layer = v));
+        }
+        if (config.infoBar.enabled) {
+            list.add(new LayerField(Component.translatable("option.damage-engine.info_bar").getString(),
+                () -> config.infoBar.layer, v -> config.infoBar.layer = v));
+        }
+        if (config.infoHealth.enabled) {
+            list.add(new LayerField(Component.translatable("option.damage-engine.info_health").getString(),
+                () -> config.infoHealth.layer, v -> config.infoHealth.layer = v));
+        }
+        if (config.infoArmor.enabled) {
+            list.add(new LayerField(Component.translatable("option.damage-engine.info_armor").getString(),
+                () -> config.infoArmor.layer, v -> config.infoArmor.layer = v));
+        }
+        if (config.infoEntity.enabled) {
+            list.add(new LayerField(Component.translatable("option.damage-engine.info_entity").getString(),
+                () -> config.infoEntity.layer, v -> config.infoEntity.layer = v));
+        }
+        String textLabel = Component.translatable("option.damage-engine.info_text_element").getString();
+        for (int i = 0; i < config.infoTextElements.size(); i++) {
+            final int idx = i;
+            if (config.infoTextElements.get(i) == null) continue;
+            list.add(new LayerField(textLabel + " " + (i + 1),
+                () -> config.infoTextElements.get(idx).layer,
+                v -> config.infoTextElements.get(idx).layer = v));
+        }
+        return list;
+    }
+
+    private int layerWinHeight() {
+        return LAYER_WIN_HEAD + layerWinRowYs.length * LAYER_WIN_ROW_H + LAYER_WIN_PAD;
+    }
+
+    private void renderLayerWindow(GuiGraphicsExtractor g, int mx, int my) {
+        layerWinFields.clear();
+        layerWinFields.addAll(layerFields());
+        int rows = layerWinFields.size();
+        int h = LAYER_WIN_HEAD + rows * LAYER_WIN_ROW_H + LAYER_WIN_PAD;
+        layerWinX = Math.max(0, Math.min(layerWinX, Math.max(0, this.width - LAYER_WIN_W)));
+        layerWinY = Math.max(0, Math.min(layerWinY, Math.max(0, this.height - h)));
+        g.fill(layerWinX, layerWinY, layerWinX + LAYER_WIN_W, layerWinY + h, 0xE0121212);
+        g.fill(layerWinX, layerWinY, layerWinX + LAYER_WIN_W, layerWinY + 1, 0xFF555555);
+        g.fill(layerWinX, layerWinY + h - 1, layerWinX + LAYER_WIN_W, layerWinY + h, 0xFF555555);
+        g.fill(layerWinX, layerWinY, layerWinX + 1, layerWinY + h, 0xFF555555);
+        g.fill(layerWinX + LAYER_WIN_W - 1, layerWinY, layerWinX + LAYER_WIN_W, layerWinY + h, 0xFF555555);
+
+        boolean headHov = mx >= layerWinX && mx <= layerWinX + LAYER_WIN_W
+            && my >= layerWinY && my < layerWinY + LAYER_WIN_HEAD;
+        if (headHov || layerWinDragging) {
+            g.fill(layerWinX + 1, layerWinY + 1, layerWinX + LAYER_WIN_W - 1, layerWinY + LAYER_WIN_HEAD, 0x30FFFFFF);
+        }
+        g.text(this.font, Component.translatable("option.damage-engine.info_layer"),
+            layerWinX + LAYER_WIN_PAD, layerWinY + 3, 0xFFFFFFFF, false);
+
+        layerWinPlusX = layerWinX + LAYER_WIN_W - LAYER_WIN_PAD - MENU_BTN_W;
+        layerWinMinusX = layerWinPlusX - 2 - MENU_BTN_W;
+        layerWinRowYs = new int[rows];
+        for (int i = 0; i < rows; i++) {
+            LayerField f = layerWinFields.get(i);
+            int ry = layerWinY + LAYER_WIN_HEAD + i * LAYER_WIN_ROW_H;
+            layerWinRowYs[i] = ry;
+            boolean hov = mx >= layerWinX && mx <= layerWinX + LAYER_WIN_W && my >= ry && my < ry + LAYER_WIN_ROW_H;
+            if (hov) g.fill(layerWinX + 1, ry, layerWinX + LAYER_WIN_W - 1, ry + LAYER_WIN_ROW_H, 0x30FFFFFF);
+            g.text(this.font, f.label + ": " + f.getter.getAsInt(),
+                layerWinX + LAYER_WIN_PAD, ry + 2, 0xFFFFFFFF, false);
+            boolean minusHov = mx >= layerWinMinusX && mx <= layerWinMinusX + MENU_BTN_W && my >= ry + 1 && my <= ry + 11;
+            boolean plusHov = mx >= layerWinPlusX && mx <= layerWinPlusX + MENU_BTN_W && my >= ry + 1 && my <= ry + 11;
+            drawMenuBtn(g, layerWinMinusX, ry + 1, "-", minusHov);
+            drawMenuBtn(g, layerWinPlusX, ry + 1, "+", plusHov);
+        }
+    }
+
+    private boolean clickLayerWindow(MouseButtonEvent event) {
+        double mx = event.x(), my = event.y();
+        if (mx < layerWinX || mx > layerWinX + LAYER_WIN_W) return false;
+        if (my < layerWinY || my > layerWinY + layerWinHeight()) return false;
+        if (event.button() == 0) {
+            if (my < layerWinY + LAYER_WIN_HEAD) {
+                layerWinDragging = true;
+                layerWinGrabDX = mx - layerWinX;
+                layerWinGrabDY = my - layerWinY;
+                return true;
+            }
+            for (int i = 0; i < layerWinRowYs.length; i++) {
+                int ry = layerWinRowYs[i];
+                if (my >= ry && my < ry + LAYER_WIN_ROW_H && i < layerWinFields.size()) {
+                    LayerField f = layerWinFields.get(i);
+                    if (mx >= layerWinMinusX && mx < layerWinMinusX + MENU_BTN_W) {
+                        f.setter.accept(Math.max(-10, f.getter.getAsInt() - 1));
+                    } else if (mx >= layerWinPlusX && mx < layerWinPlusX + MENU_BTN_W) {
+                        f.setter.accept(Math.min(10, f.getter.getAsInt() + 1));
+                    }
+                    return true;
+                }
+            }
+        }
+        return true;
+    }
+
     private static float[] anchorPoint(String anchor, float barX, float barY, float barW, float barH) {
         float cx = barX + barW / 2f;
         float cy = barY + barH / 2f;
@@ -684,6 +807,7 @@ public class InfoConfigScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
+        if (clickLayerWindow(event)) return true;
         if (inlineEditor != null) {
             boolean inside = event.x() >= inlineEditor.getX() && event.x() <= inlineEditor.getX() + inlineEditor.getWidth()
                 && event.y() >= inlineEditor.getY() && event.y() <= inlineEditor.getY() + inlineEditor.getHeight();
@@ -839,6 +963,11 @@ public class InfoConfigScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        if (layerWinDragging) {
+            layerWinX = Math.max(0, Math.min((int)(event.x() - layerWinGrabDX), Math.max(0, this.width - LAYER_WIN_W)));
+            layerWinY = Math.max(0, Math.min((int)(event.y() - layerWinGrabDY), Math.max(0, this.height - layerWinHeight())));
+            return true;
+        }
         if (resizing && backgroundSelected && resizeHandle != null) {
             float zoom = Math.max(0.05f, previewZoom);
             float dx = (float)((event.x() - resizeMouseStartX) / zoom);
@@ -938,6 +1067,10 @@ public class InfoConfigScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (layerWinDragging) {
+            layerWinDragging = false;
+            return true;
+        }
         if (draggingElement != null || resizing) {
             draggingElement = null;
             resizing = false;
@@ -979,6 +1112,7 @@ public class InfoConfigScreen extends Screen {
         if (Math.abs(previewZoomTarget - previewZoom) < 0.001f) previewZoom = previewZoomTarget;
 
         drawScreenContent(guiGraphics, mouseX, mouseY, delta);
+        renderLayerWindow(guiGraphics, mouseX, mouseY);
 
         if (contextMenuOpen) {
             renderContextMenu(guiGraphics, mouseX, mouseY);
