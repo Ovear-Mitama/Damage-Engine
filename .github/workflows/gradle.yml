@@ -15,7 +15,7 @@ jobs:
 
     steps:
     - name: Checkout Damage-Engine
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Checkout Anima library
       run: git clone --depth 1 --branch 26.1.x https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library
@@ -24,7 +24,7 @@ jobs:
       run: git clone --depth 1 --branch 26.1.x https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib-26.1.x
 
     - name: Set up JDK 25
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6
       with:
         java-version: '25'
         distribution: 'temurin'
@@ -50,7 +50,7 @@ jobs:
         ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
 
     - name: Upload Fabric artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: damage-engine-26.1.x-fabric
         path: build/libs/damage-engine-*-Fabric-*.jar
@@ -75,7 +75,7 @@ jobs:
         ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
 
     - name: Upload NeoForge artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: damage-engine-26.1.x-neoforge
         path: neoforge/build/libs/damage-engine-*-NeoForge-*.jar
@@ -89,7 +89,7 @@ jobs:
 
     steps:
     - name: Checkout Damage-Engine
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Checkout Anima library
       run: git clone --depth 1 --branch 26.1.x https://github.com/Ovear-Mitama/Anima.git ../texture-animation-library
@@ -98,7 +98,7 @@ jobs:
       run: git clone --depth 1 --branch 26.1.x https://github.com/Ovear-Mitama/Mitama-s-Config-Lib.git ../Mitama-s-Config-Lib-26.1.x
 
     - name: Set up JDK 25
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6
       with:
         java-version: '25'
         distribution: 'temurin'
