@@ -146,7 +146,7 @@
   "text.damage-engine.pick_image": "选择图片",
   "option.damage-engine.info_health": "血量文本",
   "option.damage-engine.info_armor": "护甲",
-	"option.damage-engine.info_layer": "层级",
+  "option.damage-engine.info_layer": "层级",
   "option.damage-engine.info_anchor": "锚点",
   "option.damage-engine.info_offset_x": "横向偏移",
   "option.damage-engine.info_offset_y": "纵向偏移",
@@ -312,7 +312,7 @@
   "button.damage-engine.save_exit": "保存并退出",
   "text.damage-engine.reset_background": "复位背景",
   "text.damage-engine.delete_element": "删除元素",
-  "option.damage-engine.info_text_element": "文本元素",
+  "option.damage-engine.info_text_element": "文本源",
   "text.damage-engine.bar_width": "血条宽度",
   "text.damage-engine.clear_image": "清除图片",
   "text.damage-engine.profile_drag_hint": "拖入以导入配置文件",
@@ -346,5 +346,6 @@
   "hint.damage-engine.indicator_font": "伤害跳字使用的字体（来自原版或资源包）。选「默认」则不覆盖字体，跟随原版默认字体。",
   "option.damage-engine.font_import": "导入字体…",
   "message.damage-engine.font_import_bad_type": "仅支持 .ttf / .otf 字体文件",
-  "message.damage-engine.font_import_failed": "字体导入失败，详见日志"
+  "message.damage-engine.font_import_failed": "字体导入失败，详见日志",
+  "option.damage-engine.info_text_color": "文本颜色"
 }

@@ -171,6 +171,7 @@ public class InfoConfigScreen extends Screen {
         String resetSize = Component.translatable("option.damage-engine.info_reset_size").getString();
         String deleteLabel = Component.translatable("text.damage-engine.delete_element").getString();
         String exprLabel = Component.translatable("option.damage-engine.info_text_element").getString();
+        String colorLabel = Component.translatable("option.damage-engine.info_text_color").getString();
         String pickImageLabel = Component.translatable("text.damage-engine.pick_image").getString();
         String clearImageLabel = Component.translatable("text.damage-engine.clear_image").getString();
         String ringLabel = Component.translatable("option.damage-engine.info_bar_ring").getString();
@@ -231,6 +232,9 @@ public class InfoConfigScreen extends Screen {
             menuRows.add(MenuRow.action(
                 () -> exprLabel + ": " + te.expression,
                 () -> openInlineEditor(0, idx, menuX, menuY)));
+            menuRows.add(MenuRow.action(
+                () -> colorLabel + ": #" + String.format("%06X", te.color & 0xFFFFFF),
+                () -> openInlineEditor(3, idx, menuX, menuY)));
         }
         menuRows.add(MenuRow.action(
             () -> anchorLabel + ": " + anchorText(el.anchor).getString(),
@@ -340,6 +344,8 @@ public class InfoConfigScreen extends Screen {
             initial = config.infoTextElements.get(textIndex).expression;
         } else if (kind == 2) {
             initial = config.infoEntityType;
+        } else if (kind == 3) {
+            initial = String.format("%06X", config.infoTextElements.get(textIndex).color & 0xFFFFFF);
         } else {
             initial = config.infoBarTexture;
         }
@@ -356,6 +362,12 @@ public class InfoConfigScreen extends Screen {
                 config.infoBarTexture = s;
             } else if (kind == 2) {
                 config.infoEntityType = s;
+            } else if (kind == 3 && textIndex >= 0 && textIndex < config.infoTextElements.size()) {
+                String hex = s.trim();
+                if (hex.startsWith("#")) hex = hex.substring(1);
+                if (hex.matches("[0-9a-fA-F]{6}")) {
+                    config.infoTextElements.get(textIndex).color = Integer.parseInt(hex, 16);
+                }
             }
         });
         this.addRenderableWidget(box);
@@ -640,7 +652,7 @@ public class InfoConfigScreen extends Screen {
             g.fill(layerWinX + 1, layerWinY + 1, layerWinX + LAYER_WIN_W - 1, layerWinY + LAYER_WIN_HEAD, 0x30FFFFFF);
         }
         g.text(this.font, Component.translatable("option.damage-engine.info_layer"),
-            layerWinX + LAYER_WIN_PAD, layerWinY + 3, 0xFFFFFFFF, false);
+            layerWinX + LAYER_WIN_PAD, layerWinY + 3, 0xFF9E9E9E, false);
 
         layerWinPlusX = layerWinX + LAYER_WIN_W - LAYER_WIN_PAD - MENU_BTN_W;
         layerWinMinusX = layerWinPlusX - 2 - MENU_BTN_W;
@@ -1341,6 +1353,7 @@ public class InfoConfigScreen extends Screen {
             n.width = e.width;
             n.height = e.height;
             n.layer = e.layer;
+            n.color = e.color;
             return n;
         }
     }

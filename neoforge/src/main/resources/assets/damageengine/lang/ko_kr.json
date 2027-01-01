@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "체력바 너비",
   "text.damage-engine.clear_image": "이미지 지우기",
   "text.damage-engine.profile_drag_hint": "설정 파일을 끌어 놓아 가져오기",
-  "text.damage-engine.image_imported": "이미지를 가져왔습니다: %s"
+  "text.damage-engine.image_imported": "이미지를 가져왔습니다: %s",
+  "option.damage-engine.info_text_color": "Text Color"
 }

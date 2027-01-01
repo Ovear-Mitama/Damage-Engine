@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "Balkenbreite",
   "text.damage-engine.clear_image": "Bild entfernen",
   "text.damage-engine.profile_drag_hint": "Konfigurationsdatei hier ablegen zum Importieren",
-  "text.damage-engine.image_imported": "Bild importiert: %s"
+  "text.damage-engine.image_imported": "Bild importiert: %s",
+  "option.damage-engine.info_text_color": "Text Color"
 }

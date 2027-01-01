@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "Ancho de la barra",
   "text.damage-engine.clear_image": "Borrar imagen",
   "text.damage-engine.profile_drag_hint": "Arrastra un archivo de configuración aquí para importarlo",
-  "text.damage-engine.image_imported": "Imagen importada: %s"
+  "text.damage-engine.image_imported": "Imagen importada: %s",
+  "option.damage-engine.info_text_color": "Text Color"
 }

@@ -818,15 +818,13 @@ public class DamageIndicator {
                 } else {
                     // 双绘（同原版名字牌）：先 see-through 一遍（不做深度测试 → 不被方块 / 实体遮挡），
                     // 再常规画一遍（有遮挡）——这样即使穿透那遍在某些渲染阶段没生效，跳字也一定可见。
-                    // 减少动画模式下只保留穿透那遍：文字仍然完整可见，但每帧提交的几何量减半。
+                    // 减少动画时也要保留这两遍：只画穿透那遍时，有反馈跳字会被生物 / 方块挡住一部分。
                     AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
                         offsetX, offsetY, color, null,
                         trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, true);
-                    if (!reduceAnimations) {
-                        AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
-                            offsetX, offsetY, color, null,
-                            trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, false);
-                    }
+                    AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
+                        offsetX, offsetY, color, null,
+                        trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, false);
                 }
             }
         }

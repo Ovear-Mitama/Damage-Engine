@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "बार चौड़ाई",
   "text.damage-engine.clear_image": "छवि हटाएँ",
   "text.damage-engine.profile_drag_hint": "आयात करने के लिए कॉन्फ़िग फ़ाइल यहाँ छोड़ें",
-  "text.damage-engine.image_imported": "छवि आयात हुई: %s"
+  "text.damage-engine.image_imported": "छवि आयात हुई: %s",
+  "option.damage-engine.info_text_color": "Text Color"
 }

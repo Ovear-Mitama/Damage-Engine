@@ -146,7 +146,7 @@
   "text.damage-engine.pick_image": "Pick image",
   "option.damage-engine.info_health": "Health Text",
   "option.damage-engine.info_armor": "Armor",
-	"option.damage-engine.info_layer": "Layer",
+  "option.damage-engine.info_layer": "Layer",
   "option.damage-engine.info_anchor": "Anchor",
   "option.damage-engine.info_offset_x": "Offset X",
   "option.damage-engine.info_offset_y": "Offset Y",
@@ -346,5 +346,6 @@
   "hint.damage-engine.indicator_font": "Font used for damage numbers (from vanilla or resource packs). Picking Default leaves the font untouched and follows the vanilla default font.",
   "option.damage-engine.font_import": "Import Font...",
   "message.damage-engine.font_import_bad_type": "Only .ttf / .otf font files are supported",
-  "message.damage-engine.font_import_failed": "Font import failed, see log"
+  "message.damage-engine.font_import_failed": "Font import failed, see log",
+  "option.damage-engine.info_text_color": "Text Color"
 }

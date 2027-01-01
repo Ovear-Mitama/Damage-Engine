@@ -293,6 +293,7 @@ public class DamageEngineConfig {
 
     public static class TextElement extends InfoElement {
         public String expression = "{health}";
+        public int color = 0xFFFFFF;
 
         public TextElement() {
         }

@@ -58,7 +58,7 @@
   "hint.damage-engine.showDamageOverflow": "显示伤害不受目标剩余生命限制。原版会把伤害截断到目标血量（满血打死 20 血的怪只显示 20），开启后显示武器实际打出的伤害，便于测试伤害上限。",
   "option.damage-engine.showDamage": "HUD显示",
   "option.damage-engine.reduceAnimations": "减少动画",
-  "hint.damage-engine.reduceAnimations": "关闭 HUD 惯性、伤害记录滑入、评分滚动、血条平滑与跳字逐字动画等装饰性动画，并简化跳字的绘制层数，在高负载战斗时换回帧率。关闭时保持原有表现。",
+  "hint.damage-engine.reduceAnimations": "关闭 HUD 惯性、伤害记录滑入、评分滚动、血条平滑与跳字逐字动画等装饰性动画，在高负载战斗时换回帧率。关闭时保持原有表现。",
   "option.damage-engine.hudMaxFps": "HUD帧率上限",
   "hint.damage-engine.hudMaxFps": "整个 DE HUD（伤害统计、实体信息、评分等）的刷新率上限（FPS）。0 = 跟随游戏帧率；默认 60。HUD 仍然每帧绘制，只限制动画与状态更新频率。低于 30 时 HUD 惯性会自动关闭，避免低帧率下抖动。",
   "option.damage-engine.indicatorMaxFps": "跳字帧率上限",
@@ -146,7 +146,7 @@
   "text.damage-engine.pick_image": "选择图片",
   "option.damage-engine.info_health": "血量文本",
   "option.damage-engine.info_armor": "护甲",
-	"option.damage-engine.info_layer": "层级",
+  "option.damage-engine.info_layer": "层级",
   "option.damage-engine.info_anchor": "锚点",
   "option.damage-engine.info_offset_x": "横向偏移",
   "option.damage-engine.info_offset_y": "纵向偏移",
@@ -312,7 +312,7 @@
   "button.damage-engine.save_exit": "保存并退出",
   "text.damage-engine.reset_background": "复位背景",
   "text.damage-engine.delete_element": "删除元素",
-  "option.damage-engine.info_text_element": "文本元素",
+  "option.damage-engine.info_text_element": "文本源",
   "text.damage-engine.bar_width": "血条宽度",
   "text.damage-engine.clear_image": "清除图片",
   "text.damage-engine.profile_drag_hint": "拖入以导入配置文件",
@@ -346,5 +346,6 @@
   "hint.damage-engine.indicator_font": "伤害跳字使用的字体（来自原版或资源包）。选「默认」则不覆盖字体，跟随原版默认字体。",
   "option.damage-engine.font_import": "导入字体…",
   "message.damage-engine.font_import_bad_type": "仅支持 .ttf / .otf 字体文件",
-  "message.damage-engine.font_import_failed": "字体导入失败，详见日志"
+  "message.damage-engine.font_import_failed": "字体导入失败，详见日志",
+  "option.damage-engine.info_text_color": "文本颜色"
 }

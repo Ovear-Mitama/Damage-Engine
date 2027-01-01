@@ -1673,8 +1673,9 @@ public class DamageHud {
             float[] ta = anchorPoint(te.anchor, barX, barY, barW, barH);
             int tx = Math.round(ta[0] + te.offsetX);
             int ty = Math.round(ta[1] + te.offsetY);
+            int teColor = (te.color & 0x00FFFFFF) | (textColor & 0xFF000000);
             elementScale(guiGraphics, te.width, te.height, tx, ty,
-                () -> guiGraphics.text(font, Component.literal(text), tx, ty, textColor));
+                () -> guiGraphics.text(font, Component.literal(text), tx, ty, teColor));
         }
 
         }

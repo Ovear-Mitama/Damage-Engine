@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "体力バーの幅",
   "text.damage-engine.clear_image": "画像をクリア",
   "text.damage-engine.profile_drag_hint": "設定ファイルをここにドロップして読み込む",
-  "text.damage-engine.image_imported": "画像を取り込みました: %s"
+  "text.damage-engine.image_imported": "画像を取り込みました: %s",
+  "option.damage-engine.info_text_color": "Text Color"
 }

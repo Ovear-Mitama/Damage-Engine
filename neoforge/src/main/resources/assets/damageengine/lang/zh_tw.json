@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "血條寬度",
   "text.damage-engine.clear_image": "清除圖片",
   "text.damage-engine.profile_drag_hint": "拖入以匯入設定檔",
-  "text.damage-engine.image_imported": "已匯入圖片：%s"
+  "text.damage-engine.image_imported": "已匯入圖片：%s",
+  "option.damage-engine.info_text_color": "文字顏色"
 }

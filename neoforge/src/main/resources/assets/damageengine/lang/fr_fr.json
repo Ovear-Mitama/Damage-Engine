@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "Largeur de la barre",
   "text.damage-engine.clear_image": "Effacer l'image",
   "text.damage-engine.profile_drag_hint": "Déposez un fichier de configuration ici pour l'importer",
-  "text.damage-engine.image_imported": "Image importée : %s"
+  "text.damage-engine.image_imported": "Image importée : %s",
+  "option.damage-engine.info_text_color": "Text Color"
 }

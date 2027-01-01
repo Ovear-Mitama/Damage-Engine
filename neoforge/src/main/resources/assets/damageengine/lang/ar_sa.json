@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "عرض الشريط",
   "text.damage-engine.clear_image": "مسح الصورة",
   "text.damage-engine.profile_drag_hint": "أفلت ملف إعدادات هنا للاستيراد",
-  "text.damage-engine.image_imported": "تم استيراد الصورة: %s"
+  "text.damage-engine.image_imported": "تم استيراد الصورة: %s",
+  "option.damage-engine.info_text_color": "Text Color"
 }

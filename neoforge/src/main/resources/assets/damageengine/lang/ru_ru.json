@@ -310,5 +310,6 @@
   "text.damage-engine.bar_width": "Ширина полосы",
   "text.damage-engine.clear_image": "Очистить изображение",
   "text.damage-engine.profile_drag_hint": "Перетащите файл конфигурации сюда для импорта",
-  "text.damage-engine.image_imported": "Изображение импортировано: %s"
+  "text.damage-engine.image_imported": "Изображение импортировано: %s",
+  "option.damage-engine.info_text_color": "Text Color"
 }
