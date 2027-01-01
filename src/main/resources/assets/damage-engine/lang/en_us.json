@@ -296,6 +296,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "Glyph Spacing",
   "option.damage-engine.indicator_texture_char_scale": "Glyph Scale",
   "option.damage-engine.indicator_texture_char_offset": "Glyph Y Offset",
+  "text.damage-engine.preview_settings": "Preview Settings",
   "text.damage-engine.preview_line_gap": "Preview Line Gap",
   "option.damage-engine.indicator_texture_blink": "Blink Effect",
   "option.damage-engine.indicator_texture_blink_speed": "Blink Speed",

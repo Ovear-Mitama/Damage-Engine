@@ -290,6 +290,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "문자 간격",
   "option.damage-engine.indicator_texture_char_scale": "문자 배율",
   "option.damage-engine.indicator_texture_char_offset": "세로 오프셋",
+  "text.damage-engine.preview_settings": "Preview Settings",
   "text.damage-engine.preview_line_gap": "미리보기 줄 간격",
   "option.damage-engine.indicator_texture_blink": "깜박임 효과",
   "option.damage-engine.indicator_texture_blink_speed": "깜박임 속도",

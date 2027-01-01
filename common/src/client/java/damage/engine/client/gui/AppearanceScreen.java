@@ -453,7 +453,7 @@ public class AppearanceScreen extends ConfigScreen {
 
     /** 向 Anima 注册本模组的可编辑动画来源。 */
     public static void registerAnimationSource() {
-        AnimaApi.registerAnimationSource(new AnimaApi.ModAnimationSource("damage_engine", "伤害引擎", AppearanceScreen::animationSourceList, AppearanceScreen::new));
+        AnimaApi.registerAnimationSource(new AnimaApi.ModAnimationSource("damage_engine", "伤害引擎", AppearanceScreen::animationSourceList, HomeScreen::new));
     }
 
     private static com.google.gson.JsonArray parseAnimationClips(String json) {

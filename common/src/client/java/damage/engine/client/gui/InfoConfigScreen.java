@@ -71,10 +71,9 @@ public class InfoConfigScreen extends Screen {
     private int subMenuBoxX, subMenuBoxY, subMenuBoxW, subMenuBoxH;
     private int subMenuOwner = -1;
 
-    private static final int LAYER_WIN_W = 110;
     private static final int LAYER_WIN_HEAD = 14;
     private static final int LAYER_WIN_ROW_H = 12;
-    private static final int LAYER_WIN_PAD = 3;
+    private static final int LAYER_WIN_PAD = 2;
     private int layerWinX = 8;
     private int layerWinY = TOP_BAR_HEIGHT + 8;
     private boolean layerWinDragging = false;
@@ -629,40 +628,44 @@ public class InfoConfigScreen extends Screen {
         return list;
     }
 
+    private int layerWinWidth() {
+        int w = 0;
+        for (LayerField f : layerWinFields) {
+            w = Math.max(w, this.font.width(f.label + ": " + f.getter.getAsInt()) + 36);
+        }
+        return w + LAYER_WIN_PAD * 2;
+    }
+
     private int layerWinHeight() {
-        return LAYER_WIN_HEAD + layerWinRowYs.length * LAYER_WIN_ROW_H + LAYER_WIN_PAD;
+        return LAYER_WIN_HEAD + layerWinRowYs.length * LAYER_WIN_ROW_H + 1;
     }
 
     private void renderLayerWindow(GuiGraphicsExtractor g, int mx, int my) {
         layerWinFields.clear();
         layerWinFields.addAll(layerFields());
         int rows = layerWinFields.size();
-        int h = LAYER_WIN_HEAD + rows * LAYER_WIN_ROW_H + LAYER_WIN_PAD;
-        layerWinX = Math.max(0, Math.min(layerWinX, Math.max(0, this.width - LAYER_WIN_W)));
+        int w = layerWinWidth();
+        int h = LAYER_WIN_HEAD + rows * LAYER_WIN_ROW_H + 1;
+        layerWinX = Math.max(0, Math.min(layerWinX, Math.max(0, this.width - w)));
         layerWinY = Math.max(0, Math.min(layerWinY, Math.max(0, this.height - h)));
-        g.fill(layerWinX, layerWinY, layerWinX + LAYER_WIN_W, layerWinY + h, 0xE0121212);
-        g.fill(layerWinX, layerWinY, layerWinX + LAYER_WIN_W, layerWinY + 1, 0xFF555555);
-        g.fill(layerWinX, layerWinY + h - 1, layerWinX + LAYER_WIN_W, layerWinY + h, 0xFF555555);
+        g.fill(layerWinX, layerWinY, layerWinX + w, layerWinY + h, 0x99121212);
+        g.fill(layerWinX, layerWinY, layerWinX + w, layerWinY + 1, 0xFF555555);
+        g.fill(layerWinX, layerWinY + h - 1, layerWinX + w, layerWinY + h, 0xFF555555);
         g.fill(layerWinX, layerWinY, layerWinX + 1, layerWinY + h, 0xFF555555);
-        g.fill(layerWinX + LAYER_WIN_W - 1, layerWinY, layerWinX + LAYER_WIN_W, layerWinY + h, 0xFF555555);
-
-        boolean headHov = mx >= layerWinX && mx <= layerWinX + LAYER_WIN_W
-            && my >= layerWinY && my < layerWinY + LAYER_WIN_HEAD;
-        if (headHov || layerWinDragging) {
-            g.fill(layerWinX + 1, layerWinY + 1, layerWinX + LAYER_WIN_W - 1, layerWinY + LAYER_WIN_HEAD, 0x30FFFFFF);
-        }
+        g.fill(layerWinX + w - 1, layerWinY, layerWinX + w, layerWinY + h, 0xFF555555);
+        g.fill(layerWinX + 1, layerWinY + 1, layerWinX + w - 1, layerWinY + LAYER_WIN_HEAD, 0x30B5F0C6);
         g.text(this.font, Component.translatable("option.damage-engine.info_layer"),
-            layerWinX + LAYER_WIN_PAD, layerWinY + 3, 0xFF9E9E9E, false);
+            layerWinX + LAYER_WIN_PAD, layerWinY + 3, 0xFFB5F0C6, false);
 
-        layerWinPlusX = layerWinX + LAYER_WIN_W - LAYER_WIN_PAD - MENU_BTN_W;
+        layerWinPlusX = layerWinX + w - LAYER_WIN_PAD - MENU_BTN_W;
         layerWinMinusX = layerWinPlusX - 2 - MENU_BTN_W;
         layerWinRowYs = new int[rows];
         for (int i = 0; i < rows; i++) {
             LayerField f = layerWinFields.get(i);
             int ry = layerWinY + LAYER_WIN_HEAD + i * LAYER_WIN_ROW_H;
             layerWinRowYs[i] = ry;
-            boolean hov = mx >= layerWinX && mx <= layerWinX + LAYER_WIN_W && my >= ry && my < ry + LAYER_WIN_ROW_H;
-            if (hov) g.fill(layerWinX + 1, ry, layerWinX + LAYER_WIN_W - 1, ry + LAYER_WIN_ROW_H, 0x30FFFFFF);
+            boolean hov = mx >= layerWinX && mx <= layerWinX + w && my >= ry && my < ry + LAYER_WIN_ROW_H;
+            if (hov) g.fill(layerWinX + 1, ry, layerWinX + w - 1, ry + LAYER_WIN_ROW_H, 0x30FFFFFF);
             g.text(this.font, f.label + ": " + f.getter.getAsInt(),
                 layerWinX + LAYER_WIN_PAD, ry + 2, 0xFFFFFFFF, false);
             boolean minusHov = mx >= layerWinMinusX && mx <= layerWinMinusX + MENU_BTN_W && my >= ry + 1 && my <= ry + 11;
@@ -674,7 +677,8 @@ public class InfoConfigScreen extends Screen {
 
     private boolean clickLayerWindow(MouseButtonEvent event) {
         double mx = event.x(), my = event.y();
-        if (mx < layerWinX || mx > layerWinX + LAYER_WIN_W) return false;
+        int w = layerWinWidth();
+        if (mx < layerWinX || mx > layerWinX + w) return false;
         if (my < layerWinY || my > layerWinY + layerWinHeight()) return false;
         if (event.button() == 0) {
             if (my < layerWinY + LAYER_WIN_HEAD) {
@@ -976,7 +980,7 @@ public class InfoConfigScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
         if (layerWinDragging) {
-            layerWinX = Math.max(0, Math.min((int)(event.x() - layerWinGrabDX), Math.max(0, this.width - LAYER_WIN_W)));
+            layerWinX = Math.max(0, Math.min((int)(event.x() - layerWinGrabDX), Math.max(0, this.width - layerWinWidth())));
             layerWinY = Math.max(0, Math.min((int)(event.y() - layerWinGrabDY), Math.max(0, this.height - layerWinHeight())));
             return true;
         }

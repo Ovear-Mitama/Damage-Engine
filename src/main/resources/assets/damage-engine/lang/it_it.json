@@ -290,6 +290,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "Spaziatura carattere",
   "option.damage-engine.indicator_texture_char_scale": "Scala carattere",
   "option.damage-engine.indicator_texture_char_offset": "Offset Y",
+  "text.damage-engine.preview_settings": "Preview Settings",
   "text.damage-engine.preview_line_gap": "Interlinea anteprima",
   "option.damage-engine.indicator_texture_blink": "Effetto lampeggio",
   "option.damage-engine.indicator_texture_blink_speed": "Velocità lampeggio",

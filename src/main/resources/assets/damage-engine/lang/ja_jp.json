@@ -290,6 +290,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "文字間隔",
   "option.damage-engine.indicator_texture_char_scale": "文字の拡大率",
   "option.damage-engine.indicator_texture_char_offset": "縦オフセット",
+  "text.damage-engine.preview_settings": "Preview Settings",
   "text.damage-engine.preview_line_gap": "プレビューの行間",
   "option.damage-engine.indicator_texture_blink": "点滅エフェクト",
   "option.damage-engine.indicator_texture_blink_speed": "点滅速度",

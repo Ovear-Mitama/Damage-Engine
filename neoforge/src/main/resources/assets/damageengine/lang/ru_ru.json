@@ -290,6 +290,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "Интервал символа",
   "option.damage-engine.indicator_texture_char_scale": "Масштаб символа",
   "option.damage-engine.indicator_texture_char_offset": "Смещение по Y",
+  "text.damage-engine.preview_settings": "Preview Settings",
   "text.damage-engine.preview_line_gap": "Межстрочный интервал",
   "option.damage-engine.indicator_texture_blink": "Эффект мерцания",
   "option.damage-engine.indicator_texture_blink_speed": "Скорость мерцания",

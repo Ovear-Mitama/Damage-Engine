@@ -290,6 +290,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "字間距",
   "option.damage-engine.indicator_texture_char_scale": "字元縮放",
   "option.damage-engine.indicator_texture_char_offset": "縱向偏移",
+  "text.damage-engine.preview_settings": "預覽設定",
   "text.damage-engine.preview_line_gap": "預覽行距",
   "option.damage-engine.indicator_texture_blink": "閃爍特效",
   "option.damage-engine.indicator_texture_blink_speed": "閃爍速度",

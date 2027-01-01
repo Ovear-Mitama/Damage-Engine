@@ -290,6 +290,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "Espaçamento do caractere",
   "option.damage-engine.indicator_texture_char_scale": "Escala do caractere",
   "option.damage-engine.indicator_texture_char_offset": "Deslocamento Y",
+  "text.damage-engine.preview_settings": "Preview Settings",
   "text.damage-engine.preview_line_gap": "Espaçamento entre linhas",
   "option.damage-engine.indicator_texture_blink": "Efeito de piscar",
   "option.damage-engine.indicator_texture_blink_speed": "Velocidade do piscar",

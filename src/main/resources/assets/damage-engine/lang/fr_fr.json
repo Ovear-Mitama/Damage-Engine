@@ -290,6 +290,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "Espacement des caractères",
   "option.damage-engine.indicator_texture_char_scale": "Échelle du caractère",
   "option.damage-engine.indicator_texture_char_offset": "Décalage Y",
+  "text.damage-engine.preview_settings": "Preview Settings",
   "text.damage-engine.preview_line_gap": "Interligne de l'aperçu",
   "option.damage-engine.indicator_texture_blink": "Effet de clignotement",
   "option.damage-engine.indicator_texture_blink_speed": "Vitesse de clignotement",

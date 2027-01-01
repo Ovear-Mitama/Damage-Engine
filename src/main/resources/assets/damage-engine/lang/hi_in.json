@@ -290,6 +290,7 @@
   "option.damage-engine.indicator_texture_char_spacing": "अक्षर अंतराल",
   "option.damage-engine.indicator_texture_char_scale": "अक्षर स्केल",
   "option.damage-engine.indicator_texture_char_offset": "Y ऑफ़सेट",
+  "text.damage-engine.preview_settings": "Preview Settings",
   "text.damage-engine.preview_line_gap": "प्रीव्यू पंक्ति अंतराल",
   "option.damage-engine.indicator_texture_blink": "ब्लिंक प्रभाव",
   "option.damage-engine.indicator_texture_blink_speed": "ब्लिंक गति",

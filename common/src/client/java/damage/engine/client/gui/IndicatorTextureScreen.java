@@ -28,9 +28,9 @@ public class IndicatorTextureScreen extends Screen {
     };
     private static final String FIXED_CHARS = "0123456789.-+,";
 
-    private static final int PANEL_W = 132;
-    private static final int PANEL_ROW_H = 14;
-    private static final int PANEL_PAD = 3;
+    private static final int PANEL_HEAD = 14;
+    private static final int PANEL_ROW_H = 12;
+    private static final int PANEL_PAD = 2;
     private static final int PANEL_BTN_W = 12;
 
     private final Screen parent;
@@ -54,9 +54,11 @@ public class IndicatorTextureScreen extends Screen {
     private float previewZoomTarget = 2.0f;
     private float previewLineGap = 24f;
 
-    private int panelX, panelY;
+    private int panelX = 8, panelY = TOP_BAR_HEIGHT + 8, panelW;
     private int panelMinusX, panelPlusX;
     private int[] panelRowYs = new int[0];
+    private boolean panelDragging = false;
+    private double panelGrabDX, panelGrabDY;
 
     private List<float[]> previewBoxes = new ArrayList<>();
 
@@ -531,50 +533,69 @@ public class IndicatorTextureScreen extends Screen {
     }
 
     private void drawLeftPanel(GuiGraphicsExtractor g, int mx, int my) {
-        panelX = 8;
-        panelY = TOP_BAR_HEIGHT + 8;
-        int h = 4 * PANEL_ROW_H + PANEL_PAD * 2;
-        g.fill(panelX, panelY, panelX + PANEL_W, panelY + h, 0xE0121212);
-        g.fill(panelX, panelY, panelX + PANEL_W, panelY + 1, 0xFF555555);
-        g.fill(panelX, panelY + h - 1, panelX + PANEL_W, panelY + h, 0xFF555555);
+        String[] labels = {
+            Component.translatable("text.damage-engine.preview_line_gap").getString(),
+            Component.translatable("option.damage-engine.indicator_texture_spacing").getString(),
+            Component.translatable("option.damage-engine.indicator_texture_scale").getString(),
+            Component.translatable("option.damage-engine.indicator_texture_enabled").getString()
+        };
+        String[] values = {
+            String.valueOf(Math.round(previewLineGap)),
+            String.valueOf(Math.round(config.indicatorTextureSpacing)),
+            Math.round(globalTextureScale() * 100f) + "%",
+            onOff(config.indicatorTextureEnabled)
+        };
+        int w = 0;
+        for (int i = 0; i < 4; i++) {
+            int tw = this.font.width(labels[i] + ": " + values[i]);
+            if (i < 3) tw += 36;
+            w = Math.max(w, tw);
+        }
+        w += PANEL_PAD * 2;
+        panelW = w;
+        int h = PANEL_HEAD + 4 * PANEL_ROW_H + 1;
+        panelX = Math.max(0, Math.min(panelX, Math.max(0, this.width - w)));
+        panelY = Math.max(0, Math.min(panelY, Math.max(0, this.height - h)));
+        g.fill(panelX, panelY, panelX + w, panelY + h, 0x99121212);
+        g.fill(panelX, panelY, panelX + w, panelY + 1, 0xFF555555);
+        g.fill(panelX, panelY + h - 1, panelX + w, panelY + h, 0xFF555555);
         g.fill(panelX, panelY, panelX + 1, panelY + h, 0xFF555555);
-        g.fill(panelX + PANEL_W - 1, panelY, panelX + PANEL_W, panelY + h, 0xFF555555);
+        g.fill(panelX + w - 1, panelY, panelX + w, panelY + h, 0xFF555555);
+        g.fill(panelX + 1, panelY + 1, panelX + w - 1, panelY + PANEL_HEAD, 0x30B5F0C6);
+        g.text(this.font, Component.translatable("text.damage-engine.preview_settings"),
+            panelX + PANEL_PAD, panelY + 3, 0xFFB5F0C6, false);
 
-        panelPlusX = panelX + PANEL_W - PANEL_PAD - PANEL_BTN_W;
+        panelPlusX = panelX + w - PANEL_PAD - PANEL_BTN_W;
         panelMinusX = panelPlusX - 2 - PANEL_BTN_W;
         panelRowYs = new int[4];
-        drawPanelRow(g, 0, Component.translatable("text.damage-engine.preview_line_gap").getString(),
-            String.valueOf(Math.round(previewLineGap)), mx, my);
-        drawPanelRow(g, 1, Component.translatable("option.damage-engine.indicator_texture_spacing").getString(),
-            String.valueOf(Math.round(config.indicatorTextureSpacing)), mx, my);
-        drawPanelRow(g, 2, Component.translatable("option.damage-engine.indicator_texture_scale").getString(),
-            Math.round(globalTextureScale() * 100f) + "%", mx, my);
-        drawPanelToggleRow(g, 3, Component.translatable("option.damage-engine.indicator_texture_enabled").getString(),
-            onOff(config.indicatorTextureEnabled), mx, my);
+        drawPanelRow(g, 0, labels[0], values[0], mx, my);
+        drawPanelRow(g, 1, labels[1], values[1], mx, my);
+        drawPanelRow(g, 2, labels[2], values[2], mx, my);
+        drawPanelToggleRow(g, 3, labels[3], values[3], mx, my);
     }
 
     private void drawPanelToggleRow(GuiGraphicsExtractor g, int row, String label, String value, int mx, int my) {
-        int ry = panelY + PANEL_PAD + row * PANEL_ROW_H;
+        int ry = panelY + PANEL_HEAD + row * PANEL_ROW_H;
         panelRowYs[row] = ry;
-        boolean hov = mx >= panelX && mx <= panelX + PANEL_W && my >= ry && my < ry + PANEL_ROW_H;
-        if (hov) g.fill(panelX + 1, ry, panelX + PANEL_W - 1, ry + PANEL_ROW_H, 0x30FFFFFF);
-        g.text(this.font, label + ": " + value, panelX + PANEL_PAD, ry + 3, 0xFFFFFFFF, false);
+        boolean hov = mx >= panelX && mx <= panelX + panelW && my >= ry && my < ry + PANEL_ROW_H;
+        if (hov) g.fill(panelX + 1, ry, panelX + panelW - 1, ry + PANEL_ROW_H, 0x30FFFFFF);
+        g.text(this.font, label + ": " + value, panelX + PANEL_PAD, ry + 2, 0xFFFFFFFF, false);
     }
 
     private void drawPanelRow(GuiGraphicsExtractor g, int row, String label, String value, int mx, int my) {
-        int ry = panelY + PANEL_PAD + row * PANEL_ROW_H;
+        int ry = panelY + PANEL_HEAD + row * PANEL_ROW_H;
         panelRowYs[row] = ry;
-        boolean hov = mx >= panelX && mx <= panelX + PANEL_W && my >= ry && my < ry + PANEL_ROW_H;
-        if (hov) g.fill(panelX + 1, ry, panelX + PANEL_W - 1, ry + PANEL_ROW_H, 0x30FFFFFF);
-        g.text(this.font, label + ": " + value, panelX + PANEL_PAD, ry + 3, 0xFFFFFFFF, false);
-        boolean minusHov = mx >= panelMinusX && mx <= panelMinusX + PANEL_BTN_W && my >= ry + 1 && my <= ry + 13;
-        boolean plusHov = mx >= panelPlusX && mx <= panelPlusX + PANEL_BTN_W && my >= ry + 1 && my <= ry + 13;
+        boolean hov = mx >= panelX && mx <= panelX + panelW && my >= ry && my < ry + PANEL_ROW_H;
+        if (hov) g.fill(panelX + 1, ry, panelX + panelW - 1, ry + PANEL_ROW_H, 0x30FFFFFF);
+        g.text(this.font, label + ": " + value, panelX + PANEL_PAD, ry + 2, 0xFFFFFFFF, false);
+        boolean minusHov = mx >= panelMinusX && mx <= panelMinusX + PANEL_BTN_W && my >= ry + 1 && my <= ry + 11;
+        boolean plusHov = mx >= panelPlusX && mx <= panelPlusX + PANEL_BTN_W && my >= ry + 1 && my <= ry + 11;
         drawMenuBtn(g, panelMinusX, ry + 1, "-", minusHov);
         drawMenuBtn(g, panelPlusX, ry + 1, "+", plusHov);
     }
 
     private int panelRowAt(double mx, double my) {
-        if (mx < panelX || mx > panelX + PANEL_W) return -1;
+        if (mx < panelX || mx > panelX + panelW) return -1;
         for (int i = 0; i < panelRowYs.length; i++) {
             if (my >= panelRowYs[i] && my < panelRowYs[i] + PANEL_ROW_H) return i;
         }
@@ -595,6 +616,25 @@ public class IndicatorTextureScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        if (panelDragging) {
+            panelX = Math.max(0, Math.min((int)(event.x() - panelGrabDX), Math.max(0, this.width - panelW)));
+            panelY = Math.max(0, Math.min((int)(event.y() - panelGrabDY), Math.max(0, this.height - (PANEL_HEAD + 4 * PANEL_ROW_H + 1))));
+            return true;
+        }
+        return super.mouseDragged(event, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (panelDragging) {
+            panelDragging = false;
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
         if (inlineEditor != null) {
             boolean inside = event.x() >= inlineEditor.getX() && event.x() <= inlineEditor.getX() + inlineEditor.getWidth()
@@ -602,6 +642,14 @@ public class IndicatorTextureScreen extends Screen {
             if (!inside) closeInlineEditor();
         }
         if (super.mouseClicked(event, bl)) return true;
+
+        if (event.button() == 0 && event.x() >= panelX && event.x() <= panelX + panelW
+            && event.y() >= panelY && event.y() < panelY + PANEL_HEAD) {
+            panelDragging = true;
+            panelGrabDX = event.x() - panelX;
+            panelGrabDY = event.y() - panelY;
+            return true;
+        }
 
         int panelRow = panelRowAt(event.x(), event.y());
         if (panelRow >= 0) {
