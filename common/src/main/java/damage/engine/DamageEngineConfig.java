@@ -274,6 +274,7 @@ public class DamageEngineConfig {
         public float offsetY = 0f;
         public float width = 1f;
         public float height = 1f;
+        public int layer = 0;
 
         public InfoElement() {
         }

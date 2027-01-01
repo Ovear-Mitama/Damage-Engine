@@ -144,6 +144,7 @@
   "text.damage-engine.pick_image": "选择图片",
   "option.damage-engine.info_health": "血量文本",
   "option.damage-engine.info_armor": "护甲",
+	"option.damage-engine.info_layer": "层级",
   "option.damage-engine.info_anchor": "锚点",
   "option.damage-engine.info_offset_x": "横向偏移",
   "option.damage-engine.info_offset_y": "纵向偏移",

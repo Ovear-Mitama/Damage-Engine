@@ -1375,8 +1375,23 @@ public class DamageHud {
 
         boolean isSameSkin = (infoPrevPlayerSkin != null && skinToDraw != null && infoPrevPlayerSkin.equals(skinToDraw));
 
+        int layerMin = 0;
+        int layerMax = 0;
+        for (DamageEngineConfig.InfoElement le : new DamageEngineConfig.InfoElement[]{cfg.infoName, cfg.infoAvatar, cfg.infoBar, cfg.infoHealth, cfg.infoArmor, cfg.infoEntity}) {
+            if (le == null) continue;
+            layerMin = Math.min(layerMin, le.layer);
+            layerMax = Math.max(layerMax, le.layer);
+        }
+        if (cfg.infoTextElements != null) {
+            for (DamageEngineConfig.TextElement te : cfg.infoTextElements) {
+                if (te == null) continue;
+                layerMin = Math.min(layerMin, te.layer);
+                layerMax = Math.max(layerMax, te.layer);
+            }
+        }
+        for (int layer = layerMin; layer <= layerMax; layer++) {
         final float avSwitchT = switchT;
-        if (infoAvatarAlpha > 0.01f) {
+        if (infoAvatarAlpha > 0.01f && cfg.infoAvatar.layer == layer) {
             if (isPlayer) {
                 DamageEngineConfig.InfoElement avEl = DamageEngineConfig.getInstance().infoAvatar;
                 elementScale(guiGraphics, avEl.width, avEl.height, avatarDrawX, avatarY, () -> {
@@ -1427,7 +1442,7 @@ public class DamageHud {
         }
 
         DamageEngineConfig.InfoElement entityEl = DamageEngineConfig.getInstance().infoEntity;
-        if (entityEl.enabled && entityRenderEnabled && client.level != null) {
+        if (entityEl.enabled && entityRenderEnabled && client.level != null && entityEl.layer == layer) {
             LivingEntity infoEntity = resolveInfoEntity(client);
             if (infoEntity != null && !isEntityRenderBlocked(infoEntity) && infoEntity.level() == client.level) {
                 float[] entityAnchor = anchorPoint(entityEl.anchor, barX, barY, barW, barH);
@@ -1454,7 +1469,7 @@ public class DamageHud {
 
         int textColor = (0x00FFFFFF) | (baseAlpha << 24);
 
-        if (DamageEngineConfig.getInstance().infoName.enabled) {
+        if (DamageEngineConfig.getInstance().infoName.enabled && DamageEngineConfig.getInstance().infoName.layer == layer) {
             DamageEngineConfig.InfoElement nameEl = DamageEngineConfig.getInstance().infoName;
             float[] nameAnchor = anchorPoint(nameEl.anchor, barX, barY, barW, barH);
             int nameX = Math.round(nameAnchor[0] + nameEl.offsetX);
@@ -1484,7 +1499,7 @@ public class DamageHud {
         int ringCx = drawBarX + Math.round(ringOuter);
         int ringCy = drawBarY + Math.round(ringOuter);
 
-        if (barEl.enabled) {
+        if (barEl.enabled && barEl.layer == layer) {
             int barBg = ((int)(128 * globalAlpha) << 24);
             elementScale(guiGraphics, barEl.width, barEl.height, drawBarX, drawBarY, () -> {
                 if (ringBar) {
@@ -1497,6 +1512,7 @@ public class DamageHud {
             });
         }
 
+        if (layer == layerMin) {
         float dt = infoHealthLastUpdateMs == 0 ? 0.016f : (now - infoHealthLastUpdateMs) / 1000.0f;
         infoHealthLastUpdateMs = now;
         dt = Mth.clamp(dt, 0.0f, 0.1f);
@@ -1573,6 +1589,7 @@ public class DamageHud {
         infoSmoothRatio = Mth.clamp(infoSmoothRatio, 0.0f, 1.0f);
         infoLagRatio = Mth.clamp(infoLagRatio, 0.0f, 1.0f);
         infoHealRatio = Mth.clamp(infoHealRatio, 0.0f, 1.0f);
+        }
         int barColor = DamageEngineConfig.getInstance().infoBarColor;
         int healColorBase = DamageEngineConfig.getInstance().infoBarHealColor;
         int damageColorBase = DamageEngineConfig.getInstance().infoBarDamageColor;
@@ -1580,7 +1597,7 @@ public class DamageHud {
         AnimatedTexture barTexture = DamageEngineConfig.getInstance().infoBarTextureEnabled
             ? loadInfoBarTexture(client, DamageEngineConfig.getInstance().infoBarTexture) : null;
 
-        if (barEl.enabled) {
+        if (barEl.enabled && barEl.layer == layer) {
             elementScale(guiGraphics, barEl.width, barEl.height, drawBarX, drawBarY, () -> {
             if (oldAlphaMul() > 0.01f && infoPrevSmoothRatio >= 0) {
                 float oldMul = oldAlphaMul();
@@ -1628,7 +1645,7 @@ public class DamageHud {
             });
         }
 
-        if (hpEl.enabled) {
+        if (hpEl.enabled && hpEl.layer == layer) {
             boolean hasAbsorption = absorption > 0.01f;
             Identifier heartTexture = Identifier.withDefaultNamespace(hasAbsorption ? "hud/heart/absorbing_full" : "hud/heart/full");
             elementScale(guiGraphics, hpEl.width, hpEl.height, heartX, heartY, () -> {
@@ -1640,7 +1657,7 @@ public class DamageHud {
             });
         }
 
-        if (showArmor) {
+        if (showArmor && armorEl.layer == layer) {
             elementScale(guiGraphics, armorEl.width, armorEl.height, armorX, armorY, () -> {
                 guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/armor_full"), armorX, armorY, 9, 9);
                 guiGraphics.text(font, Component.literal(armorText), armorX + 10, armorY, textColor);
@@ -1648,7 +1665,7 @@ public class DamageHud {
         }
 
         for (DamageEngineConfig.TextElement te : DamageEngineConfig.getInstance().infoTextElements) {
-            if (te == null || !te.enabled) continue;
+            if (te == null || !te.enabled || te.layer != layer) continue;
             String text = resolveTextExpression(te.expression, fullName, health, maxHealth, absorption, armor, hp, maxHp);
             float[] ta = anchorPoint(te.anchor, barX, barY, barW, barH);
             int tx = Math.round(ta[0] + te.offsetX);
@@ -1657,6 +1674,7 @@ public class DamageHud {
                 () -> guiGraphics.text(font, Component.literal(text), tx, ty, textColor));
         }
 
+        }
         infoBoundsMinX = baseX - 2;
         infoBoundsMinY = baseY - 2;
         infoBoundsMaxX = baseX + panelW + 2;
@@ -1743,6 +1761,26 @@ public class DamageHud {
         pose.translate(-ox, -oy);
         draw.run();
         pose.popMatrix();
+    }
+
+    public static String previewText(String expr, Minecraft client) {
+        LivingEntity e = (infoPreviewEntity != null && infoPreviewEntity.isAlive()) ? infoPreviewEntity : null;
+        float health, maxHealth, absorption;
+        String name;
+        if (e != null) {
+            health = e.getHealth();
+            maxHealth = e.getMaxHealth();
+            absorption = e.getAbsorptionAmount();
+            name = e.getName().getString();
+        } else {
+            health = infoPreviewHealth;
+            maxHealth = 20.0f;
+            absorption = 0.0f;
+            name = client != null && client.player != null ? client.player.getName().getString() : "Player";
+        }
+        int hp = Math.max(0, Math.round(health + absorption));
+        int maxHp = maxHealth > 0f ? Math.max(1, Math.round(maxHealth)) : 0;
+        return resolveTextExpression(expr, name, health, maxHealth, absorption, 0, hp, maxHp);
     }
 
     private static String resolveTextExpression(String expr, String name, float health, float maxHealth, float absorption, int armor, int hp, int maxHp) {

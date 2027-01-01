@@ -144,6 +144,7 @@
   "text.damage-engine.pick_image": "Pick image",
   "option.damage-engine.info_health": "Health Text",
   "option.damage-engine.info_armor": "Armor",
+	"option.damage-engine.info_layer": "Layer",
   "option.damage-engine.info_anchor": "Anchor",
   "option.damage-engine.info_offset_x": "Offset X",
   "option.damage-engine.info_offset_y": "Offset Y",

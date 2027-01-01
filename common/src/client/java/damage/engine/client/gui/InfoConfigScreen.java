@@ -53,6 +53,8 @@ public class InfoConfigScreen extends Screen {
     private double resizeMouseStartY;
 
     private boolean contextMenuOpen = false;
+    private long contextMenuOpenNanos = 0L;
+    private static final float MENU_POP_MS = 140f;
     private int menuX, menuY;
     private final List<MenuRow> menuRows = new ArrayList<>();
     private int menuBoxX, menuBoxY, menuBoxW, menuBoxH;
@@ -158,6 +160,7 @@ public class InfoConfigScreen extends Screen {
         String smoothLabel = Component.translatable("option.damage-engine.info_bar_smooth").getString();
         String tailLabel = Component.translatable("option.damage-engine.info_bar_damage_tail").getString();
         String healLabel = Component.translatable("option.damage-engine.info_bar_heal").getString();
+        String layerLabel = Component.translatable("option.damage-engine.info_layer").getString();
 
         menuRows.clear();
         if (r.builtinOrdinal == 2) {
@@ -238,6 +241,11 @@ public class InfoConfigScreen extends Screen {
             () -> el.height = Math.min(5f, el.height + 0.1f)));
         menuRows.add(MenuRow.action(() -> resetPos, () -> { el.offsetX = 0f; el.offsetY = 0f; }));
         menuRows.add(MenuRow.action(() -> resetSize, () -> { el.width = 1f; el.height = 1f; }));
+        menuRows.add(MenuRow.step(
+            () -> layerLabel,
+            () -> String.valueOf(el.layer),
+            () -> el.layer = Math.max(-10, el.layer - 1),
+            () -> el.layer = Math.min(10, el.layer + 1)));
         menuRows.add(MenuRow.action(() -> deleteLabel, () -> deleteElement(r)));
     }
 
@@ -431,6 +439,10 @@ public class InfoConfigScreen extends Screen {
         menuBoxW = w;
         menuBoxH = h;
 
+        float pop = Math.min(1f, Math.max(0f, (System.nanoTime() - contextMenuOpenNanos) / (MENU_POP_MS * 1000000f)));
+        pop = 1f - (1f - pop) * (1f - pop);
+        g.pose().pushMatrix();
+        g.pose().translate(0f, (1f - pop) * 5f);
         g.fill(x, y, x + w, y + h, 0xF0121212);
         g.fill(x, y, x + w, y + 1, 0xFF555555);
         g.fill(x, y + h - 1, x + w, y + h, 0xFF555555);
@@ -457,7 +469,7 @@ public class InfoConfigScreen extends Screen {
                 int sx = x + w;
                 if (sx + sw > this.width) sx = x - sw;
                 if (sx < 0) sx = 0;
-                int sy = ry;
+                int sy = ry - 1;
                 if (sy + sh > this.height) sy = this.height - sh;
                 if (sy < 0) sy = 0;
                 boolean inSub = mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh;
@@ -496,6 +508,7 @@ public class InfoConfigScreen extends Screen {
             }
         }
         subMenuOwner = newOwner;
+        g.pose().popMatrix();
     }
 
     private void drawMenuBtn(GuiGraphicsExtractor g, int bx, int by, String s, boolean hov) {
@@ -561,7 +574,7 @@ public class InfoConfigScreen extends Screen {
             };
         } else {
             DamageEngineConfig.TextElement te = (DamageEngineConfig.TextElement) elementData(r);
-            base = new float[]{this.font.width(te.expression), this.font.lineHeight};
+            base = new float[]{this.font.width(DamageHud.previewText(te.expression, this.minecraft)), this.font.lineHeight};
         }
         return new float[]{base[0] * previewZoom, base[1] * previewZoom};
     }
@@ -716,6 +729,7 @@ public class InfoConfigScreen extends Screen {
                 menuX = (int) event.x();
                 menuY = (int) event.y();
                 contextMenuOpen = true;
+                contextMenuOpenNanos = System.nanoTime();
                 return true;
             }
             float[] bg = backgroundScreenRect();
@@ -726,6 +740,7 @@ public class InfoConfigScreen extends Screen {
                 menuX = (int) event.x();
                 menuY = (int) event.y();
                 contextMenuOpen = true;
+                contextMenuOpenNanos = System.nanoTime();
                 return true;
             }
             saveStateForUndo();
@@ -736,6 +751,7 @@ public class InfoConfigScreen extends Screen {
             menuX = (int) event.x();
             menuY = (int) event.y();
             contextMenuOpen = true;
+            contextMenuOpenNanos = System.nanoTime();
             return true;
         }
         return false;
@@ -855,6 +871,8 @@ public class InfoConfigScreen extends Screen {
 
         if (this.minecraft != null && this.minecraft.level == null) {
             this.extractPanorama(guiGraphics, delta);
+        } else {
+            this.extractBlurredBackground(guiGraphics);
         }
 
         drawFullscreenPreview(guiGraphics, mouseX, mouseY);
@@ -1048,6 +1066,7 @@ public class InfoConfigScreen extends Screen {
             n.enabled = e.enabled;
             n.width = e.width;
             n.height = e.height;
+            n.layer = e.layer;
             return n;
         }
 
@@ -1059,6 +1078,7 @@ public class InfoConfigScreen extends Screen {
             n.offsetY = e.offsetY;
             n.width = e.width;
             n.height = e.height;
+            n.layer = e.layer;
             return n;
         }
     }

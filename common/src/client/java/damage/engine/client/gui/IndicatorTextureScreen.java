@@ -41,6 +41,8 @@ public class IndicatorTextureScreen extends Screen {
     private boolean manualZoom = false;
 
     private boolean contextMenuOpen = false;
+    private long contextMenuOpenNanos = 0L;
+    private static final float MENU_POP_MS = 140f;
     private int menuX, menuY;
     private final List<MenuRow> menuRows = new ArrayList<>();
     private int menuBoxX, menuBoxY, menuBoxW, menuBoxH;
@@ -491,6 +493,10 @@ public class IndicatorTextureScreen extends Screen {
         menuBoxW = w;
         menuBoxH = h;
 
+        float pop = Math.min(1f, Math.max(0f, (System.nanoTime() - contextMenuOpenNanos) / (MENU_POP_MS * 1000000f)));
+        pop = 1f - (1f - pop) * (1f - pop);
+        g.pose().pushMatrix();
+        g.pose().translate(0f, (1f - pop) * 5f);
         g.fill(x, y, x + w, y + h, 0xF0121212);
         g.fill(x, y, x + w, y + 1, 0xFF555555);
         g.fill(x, y + h - 1, x + w, y + h, 0xFF555555);
@@ -516,6 +522,7 @@ public class IndicatorTextureScreen extends Screen {
                 g.text(this.font, r.text.get(), x + MENU_PAD, ry + 2, hov ? 0xFFB5F0C6 : 0xFFFFFFFF, false);
             }
         }
+        g.pose().popMatrix();
     }
 
     private void drawMenuBtn(GuiGraphicsExtractor g, int bx, int by, String s, boolean hov) {
@@ -669,6 +676,7 @@ public class IndicatorTextureScreen extends Screen {
                 menuY = (int) event.y();
                 buildCharMenu(index);
                 contextMenuOpen = true;
+                contextMenuOpenNanos = System.nanoTime();
                 return true;
             }
             return true;
@@ -680,6 +688,7 @@ public class IndicatorTextureScreen extends Screen {
             menuY = (int) event.y();
             buildGlobalMenu();
             contextMenuOpen = true;
+            contextMenuOpenNanos = System.nanoTime();
             return true;
         }
         return false;
@@ -718,6 +727,8 @@ public class IndicatorTextureScreen extends Screen {
 
         if (this.minecraft != null && this.minecraft.level == null) {
             this.extractPanorama(guiGraphics, delta);
+        } else {
+            this.extractBlurredBackground(guiGraphics);
         }
 
         drawPreview(guiGraphics, mouseX, mouseY);
