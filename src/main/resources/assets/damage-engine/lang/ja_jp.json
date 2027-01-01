@@ -98,6 +98,8 @@
   "option.damage-engine.infoTrackTime": "情報の表示時間（秒）",
   "option.damage-engine.entity_render": "エンティティを描画",
   "hint.damage-engine.entity_render": "情報パネルにエンティティのモデルを表示します",
+  "option.damage-engine.player_entity_render": "Player Entity Render",
+  "hint.damage-engine.player_entity_render": "Off: show the player's avatar; On: render the player entity.",
   "option.damage-engine.entity_render_rotation": "エンティティの向き",
   "hint.damage-engine.entity_render_rotation": "追従: 視点に対して、こちらを向いたときに正面が見えます。\nカスタム: 指定した角度を使用します。",
   "option.damage-engine.entity_render_rotation_angle": "回転角度",

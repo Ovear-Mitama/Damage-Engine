@@ -98,6 +98,8 @@
   "option.damage-engine.infoTrackTime": "Durée d'affichage (s)",
   "option.damage-engine.entity_render": "Rendu de l'entité",
   "hint.damage-engine.entity_render": "Afficher le modèle de l'entité dans le panneau d'informations",
+  "option.damage-engine.player_entity_render": "Player Entity Render",
+  "hint.damage-engine.player_entity_render": "Off: show the player's avatar; On: render the player entity.",
   "option.damage-engine.entity_render_rotation": "Rotation de l'entité",
   "hint.damage-engine.entity_render_rotation": "Suivre : par rapport à votre vue, l'entité montre son avant lorsque vous la regardez.\nPersonnalisé : utilise votre propre angle.",
   "option.damage-engine.entity_render_rotation_angle": "Angle de rotation",

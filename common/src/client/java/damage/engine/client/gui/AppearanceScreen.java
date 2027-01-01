@@ -26,6 +26,7 @@ public class AppearanceScreen extends ConfigScreen {
     private String configSnapshot;
 
     private static final String[] TAB_KEYS = {
+        "tab.damage-engine.general",
         "tab.damage-engine.appearance_display",
         "tab.damage-engine.appearance_indicator",
         "tab.damage-engine.appearance_entity",
@@ -53,13 +54,27 @@ public class AppearanceScreen extends ConfigScreen {
     @Override
     protected void buildTab(int tab) {
         switch (tab) {
-            case 0 -> initDisplayTab();
-            case 1 -> initIndicatorTab();
-            case 2 -> initEntityTab();
-            case 3 -> initRatingTab();
-            case 4 -> initHitEffectTab();
-            case 5 -> initHitSoundTab();
+            case 0 -> initGeneralTab();
+            case 1 -> initDisplayTab();
+            case 2 -> initIndicatorTab();
+            case 3 -> initEntityTab();
+            case 4 -> initRatingTab();
+            case 5 -> initHitEffectTab();
+            case 6 -> initHitSoundTab();
         }
+    }
+
+    private void initGeneralTab() {
+        addOption(new ButtonActionEntry("option.damage-engine.indicator_font", fontButtonText(),
+            () -> this.minecraft.setScreen(new FontSelectScreen(this, config.indicatorFont, v -> {
+                config.indicatorFont = v;
+                markChanged();
+            }))));
+    }
+
+    private Component fontButtonText() {
+        String f = config.indicatorFont == null ? "" : config.indicatorFont.trim();
+        return f.isEmpty() ? Component.translatable("option.damage-engine.indicator_font.default") : Component.literal(f);
     }
 
     @Override
@@ -317,13 +332,20 @@ public class AppearanceScreen extends ConfigScreen {
         addOption(new BooleanOptionEntry("option.damage-engine.entity_render", config.entityRenderEnabled,
             v -> { config.entityRenderEnabled = v; markChanged(); },
             Component.translatable("hint.damage-engine.entity_render")));
+        addOption(new BooleanOptionEntry("option.damage-engine.player_entity_render", config.playerEntityRenderEnabled,
+            v -> { config.playerEntityRenderEnabled = v; markChanged(); },
+            Component.translatable("hint.damage-engine.player_entity_render")));
         addOption(new ModeSelectorEntry("option.damage-engine.entity_render_rotation", config.entityRenderRotation,
             new String[]{"follow", "custom"}, Component.translatable("hint.damage-engine.entity_render_rotation"),
             v -> { config.entityRenderRotation = v; markChanged(); refreshOptions(); }, AppearanceScreen::modeText));
-        if ("custom".equals(config.entityRenderRotation)) {
-            addOption(new IntegerSliderEntry("option.damage-engine.entity_render_rotation_angle", config.entityRenderRotationAngle,
-                0, 360, v -> { config.entityRenderRotationAngle = v; markChanged(); }, true));
-        }
+        IntegerSliderEntry angleEntry = new IntegerSliderEntry("option.damage-engine.entity_render_rotation_angle",
+            config.entityRenderRotationAngle, 0, 360, v -> {
+                config.entityRenderRotationAngle = v;
+                markChanged();
+                DamageHud.infoPreviewEntity = this.minecraft.player;
+            }, true);
+        angleEntry.setEnabled("custom".equals(config.entityRenderRotation));
+        addOption(angleEntry);
         addOption(new ExpandableHeaderEntry("option.damage-engine.entity_render_block", "entity_render_block",
             v -> refreshOptions(), Component.translatable("hint.damage-engine.entity_registry_name")));
         if (isExpanded("entity_render_block")) {

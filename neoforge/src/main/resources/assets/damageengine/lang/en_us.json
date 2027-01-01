@@ -114,6 +114,8 @@
   "option.damage-engine.showInfoArmor": "Show Entity Armor",
   "option.damage-engine.entity_render": "Entity Render",
   "hint.damage-engine.entity_render": "Render the entity model in the entity info panel",
+  "option.damage-engine.player_entity_render": "Player Entity Render",
+  "hint.damage-engine.player_entity_render": "Off: show the player's avatar; On: render the player entity.",
   "option.damage-engine.entity_render_rotation": "Entity Render Rotation",
   "hint.damage-engine.entity_render_rotation": "Follow: relative to your view, so the entity shows its front when facing you.\nCustom: use your own rotation angle.",
   "option.damage-engine.entity_render_rotation_angle": "Rotation Angle",

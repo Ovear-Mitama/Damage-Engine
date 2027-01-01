@@ -98,6 +98,8 @@
   "option.damage-engine.infoTrackTime": "مدة عرض المعلومات (ث)",
   "option.damage-engine.entity_render": "رسم الكيان",
   "hint.damage-engine.entity_render": "رسم نموذج الكيان في لوحة المعلومات",
+  "option.damage-engine.player_entity_render": "Player Entity Render",
+  "hint.damage-engine.player_entity_render": "Off: show the player's avatar; On: render the player entity.",
   "option.damage-engine.entity_render_rotation": "دوران الكيان",
   "hint.damage-engine.entity_render_rotation": "متابعة: نسبةً إلى نظرك، يظهر وجه الكيان عند النظر إليه.\nمخصص: استخدام الزاوية التي تحددها.",
   "option.damage-engine.entity_render_rotation_angle": "زاوية الدوران",

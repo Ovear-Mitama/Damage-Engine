@@ -472,34 +472,6 @@ public class IndicatorTextureScreen extends Screen {
         return -1;
     }
 
-    private void layoutContextMenu(int mx, int my) {
-        if (menuRows.isEmpty()) return;
-        int w = 0;
-        for (MenuRow r : menuRows) {
-            int tw = this.font.width(r.text.get());
-            if (r.step) tw += this.font.width(": " + r.value.get()) + 36;
-            w = Math.max(w, tw);
-        }
-        w += MENU_PAD * 2;
-        int h = menuRows.size() * MENU_ROW_H + MENU_PAD * 2;
-        int x = menuX;
-        int y = menuY;
-        if (x + w > this.width) x = this.width - w;
-        if (y + h > this.height) y = this.height - h;
-        if (x < 0) x = 0;
-        if (y < 0) y = 0;
-        menuBoxX = x;
-        menuBoxY = y;
-        menuBoxW = w;
-        menuBoxH = h;
-        menuPlusX = x + w - MENU_PAD - MENU_BTN_W;
-        menuMinusX = menuPlusX - 2 - MENU_BTN_W;
-        menuRowYs = new int[menuRows.size()];
-        for (int i = 0; i < menuRows.size(); i++) {
-            menuRowYs[i] = y + MENU_PAD + i * MENU_ROW_H;
-        }
-    }
-
     private void renderContextMenu(GuiGraphicsExtractor g, int mx, int my) {
         if (menuRows.isEmpty()) return;
         int w = 0;
@@ -525,7 +497,7 @@ public class IndicatorTextureScreen extends Screen {
         pop = 1f - (1f - pop) * (1f - pop);
         g.pose().pushMatrix();
         g.pose().translate(0f, (1f - pop) * 5f);
-        g.fill(x, y, x + w, y + h, 0xB8121212);
+        g.fill(x, y, x + w, y + h, 0x99121212);
         g.fill(x, y, x + w, y + 1, 0xFF555555);
         g.fill(x, y + h - 1, x + w, y + h, 0xFF555555);
         g.fill(x, y, x + 1, y + h, 0xFF555555);
@@ -744,19 +716,6 @@ public class IndicatorTextureScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
-        if (!(contextMenuOpen && !menuRows.isEmpty())) {
-            super.extractBackground(guiGraphics, mouseX, mouseY, delta);
-            return;
-        }
-        // 右键菜单打开时先不模糊：等界面画完、菜单之前再一次性模糊，菜单才真正是毛玻璃。
-        if (this.minecraft != null && this.minecraft.level == null) {
-            this.extractPanorama(guiGraphics, delta);
-        }
-        this.extractMenuBackground(guiGraphics);
-    }
-
-    @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
         if (fitPending) {
             fitPending = false;
@@ -769,17 +728,12 @@ public class IndicatorTextureScreen extends Screen {
         drawScreenContent(guiGraphics, mouseX, mouseY, delta);
 
         if (contextMenuOpen) {
-            if (!menuRows.isEmpty()) {
-                layoutContextMenu(mouseX, mouseY);
-                guiGraphics.nextStratum();
-                guiGraphics.blurBeforeThisStratum();
-                drawOutsideMenu(guiGraphics, mouseX, mouseY, delta);
-            }
             renderContextMenu(guiGraphics, mouseX, mouseY);
         }
     }
 
     private void drawScreenContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+        drawPreview(guiGraphics, mouseX, mouseY);
 
         if (boxAt(mouseX, mouseY) != null) {
             guiGraphics.requestCursor(mitama.configlib.client.gui.ConfigCursors.HAND);
@@ -810,36 +764,6 @@ public class IndicatorTextureScreen extends Screen {
             }
         }
 
-    }
-
-    private void drawOutsideMenu(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
-        List<int[]> areas = new ArrayList<>();
-        areas.add(new int[]{0, 0, this.width, this.height});
-        areas = subtractArea(areas, menuBoxX, menuBoxY, menuBoxX + menuBoxW, menuBoxY + menuBoxH);
-        for (int[] a : areas) {
-            if (a[2] <= a[0] || a[3] <= a[1]) continue;
-            guiGraphics.enableScissor(a[0], a[1], a[2], a[3]);
-            drawScreenContent(guiGraphics, mouseX, mouseY, delta);
-            guiGraphics.disableScissor();
-        }
-    }
-
-    private static List<int[]> subtractArea(List<int[]> areas, int rx1, int ry1, int rx2, int ry2) {
-        List<int[]> out = new ArrayList<>();
-        for (int[] a : areas) {
-            int x1 = a[0], y1 = a[1], x2 = a[2], y2 = a[3];
-            int ix1 = Math.max(x1, rx1), iy1 = Math.max(y1, ry1);
-            int ix2 = Math.min(x2, rx2), iy2 = Math.min(y2, ry2);
-            if (ix1 >= ix2 || iy1 >= iy2) {
-                out.add(a);
-                continue;
-            }
-            if (iy1 > y1) out.add(new int[]{x1, y1, x2, iy1});
-            if (iy2 < y2) out.add(new int[]{x1, iy2, x2, y2});
-            if (ix1 > x1) out.add(new int[]{x1, iy1, ix1, iy2});
-            if (ix2 < x2) out.add(new int[]{ix2, iy1, x2, iy2});
-        }
-        return out;
     }
 
     private void drawPreview(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {

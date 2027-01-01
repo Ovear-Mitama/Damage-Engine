@@ -1137,7 +1137,8 @@ public class DamageHud {
         infoIsPlayer = target instanceof AbstractClientPlayer;
         if (infoIsPlayer) {
             infoPlayerSkin = ((AbstractClientPlayer) target).getSkin().body().texturePath();
-            infoAvatarEntity = null;
+            // 玩家开启玩家实体渲染时也直接绘制 3D 模型
+            infoAvatarEntity = target;
         }
         else {
             infoPlayerSkin = null;
@@ -1193,7 +1194,7 @@ public class DamageHud {
                 absorption = previewEntity.getAbsorptionAmount();
                 if (isPlayer) {
                     playerSkin = ((AbstractClientPlayer) previewEntity).getSkin().body().texturePath();
-                    infoAvatarEntity = null;
+                    infoAvatarEntity = previewEntity;
                 } else {
                     playerSkin = null;
                     infoAvatarEntity = previewEntity;
@@ -1205,7 +1206,7 @@ public class DamageHud {
                 isPlayer = true;
                 fullName = client.player != null ? client.player.getName().getString() : "Player";
                 playerSkin = getPreviewSkin(client);
-                infoAvatarEntity = null;
+                infoAvatarEntity = client.player;
             }
             infoAvatarFactor = 1.0f;
             infoAvatarAlpha = 1.0f;
@@ -1392,8 +1393,10 @@ public class DamageHud {
             }
         }
         final float avSwitchT = switchT;
+        boolean playerEntityRender = isPlayer && cfg.playerEntityRenderEnabled && infoAvatarEntity != null
+            && infoAvatarEntity.level() == client.level;
         if (infoAvatarAlpha > 0.01f && cfg.infoAvatar.layer == layer) {
-            if (isPlayer) {
+            if (isPlayer && !playerEntityRender) {
                 DamageEngineConfig.InfoElement avEl = DamageEngineConfig.getInstance().infoAvatar;
                 elementScale(guiGraphics, avEl.width, avEl.height, avatarDrawX, avatarY, () -> {
                     guiGraphics.pose().pushMatrix();
@@ -1421,8 +1424,7 @@ public class DamageHud {
                     }
                     guiGraphics.pose().popMatrix();
                 });
-            } else if (infoAvatarEntity != null && entityRenderEnabled
-                && !isEntityRenderBlocked(infoAvatarEntity)
+            } else if (infoAvatarEntity != null && (playerEntityRender || (entityRenderEnabled && !isEntityRenderBlocked(infoAvatarEntity)))
                 && infoAvatarEntity.level() == client.level) {
                 float desiredX = moduleScreenX + avatarDrawX * moduleScreenScaleX;
                 float desiredY = moduleScreenY + avatarY * moduleScreenScaleY;

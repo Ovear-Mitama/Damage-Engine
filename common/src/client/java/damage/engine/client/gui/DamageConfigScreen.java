@@ -143,11 +143,6 @@ public class DamageConfigScreen extends ConfigScreen {
             .withColor(off ? 0xFFFC887E : 0xFFB5F0C6);
     }
 
-    private Component fontButtonText() {
-        String f = config.indicatorFont == null ? "" : config.indicatorFont.trim();
-        return f.isEmpty() ? Component.translatable("option.damage-engine.indicator_font.default") : Component.literal(f);
-    }
-
     private void initGeneralTab() {
         addOption(new BooleanOptionEntry("option.damage-engine.showDamage", config.showDamage, v -> { config.showDamage = v; markChanged(); }));
         addOption(new BooleanOptionEntry("option.damage-engine.client_downgrade_warning",
@@ -177,11 +172,6 @@ public class DamageConfigScreen extends ConfigScreen {
         addOption(new BooleanOptionEntry("option.damage-engine.showDamageOverflow", config.showDamageOverflow,
             v -> { config.showDamageOverflow = v; markChanged(); },
             Component.translatable("hint.damage-engine.showDamageOverflow")));
-        addOption(new ButtonActionEntry("option.damage-engine.indicator_font", fontButtonText(),
-            () -> this.minecraft.setScreen(new FontSelectScreen(this, config.indicatorFont, v -> {
-                config.indicatorFont = v;
-                markChanged();
-            }))));
         addOption(new BooleanOptionEntry("option.damage-engine.hideOnF1", config.hideOnF1, v -> { config.hideOnF1 = v; markChanged(); }));
     }
 

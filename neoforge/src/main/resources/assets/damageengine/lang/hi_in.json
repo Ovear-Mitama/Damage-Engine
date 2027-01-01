@@ -98,6 +98,8 @@
   "option.damage-engine.infoTrackTime": "जानकारी दिखाने का समय (से.)",
   "option.damage-engine.entity_render": "एंटिटी रेंडर",
   "hint.damage-engine.entity_render": "जानकारी पैनल में एंटिटी का मॉडल दिखाएँ",
+  "option.damage-engine.player_entity_render": "Player Entity Render",
+  "hint.damage-engine.player_entity_render": "Off: show the player's avatar; On: render the player entity.",
   "option.damage-engine.entity_render_rotation": "एंटिटी रोटेशन",
   "hint.damage-engine.entity_render_rotation": "फ़ॉलो: आपके व्यू के सापेक्ष, देखने पर एंटिटी का सामने वाला भाग दिखता है।\nकस्टम: अपना कोण उपयोग करें।",
   "option.damage-engine.entity_render_rotation_angle": "रोटेशन कोण",

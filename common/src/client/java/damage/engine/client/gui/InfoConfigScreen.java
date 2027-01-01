@@ -445,67 +445,6 @@ public class InfoConfigScreen extends Screen {
         return -1;
     }
 
-    private void layoutContextMenu(int mx, int my) {
-        if (menuRows.isEmpty()) return;
-        int w = 0;
-        for (MenuRow r : menuRows) {
-            int tw = this.font.width(r.text.get());
-            if (r.step) tw += this.font.width(": " + r.value.get()) + 36;
-            if (r.subMenu != null) tw += 4 + this.font.width(">");
-            w = Math.max(w, tw);
-        }
-        w += MENU_PAD * 2;
-        int h = menuRows.size() * MENU_ROW_H + 2;
-        int x = menuX;
-        int y = menuY;
-        if (x + w > this.width) x = this.width - w;
-        if (y + h > this.height) y = this.height - h;
-        if (x < 0) x = 0;
-        if (y < 0) y = 0;
-        menuBoxX = x;
-        menuBoxY = y;
-        menuBoxW = w;
-        menuBoxH = h;
-        menuPlusX = x + w - MENU_PAD - MENU_BTN_W;
-        menuMinusX = menuPlusX - 2 - MENU_BTN_W;
-        menuRowYs = new int[menuRows.size()];
-        subMenuRows = null;
-        subMenuRowYs = null;
-        int newOwner = -1;
-        for (int i = 0; i < menuRows.size(); i++) {
-            MenuRow r = menuRows.get(i);
-            int ry = y + 1 + i * MENU_ROW_H;
-            menuRowYs[i] = ry;
-            boolean hov = mx >= x && mx <= x + w && my >= ry && my < ry + MENU_ROW_H;
-            if (r.subMenu != null && (hov || subMenuOwner == i)) {
-                List<MenuRow> items = r.subMenu.get();
-                int sw = 0;
-                for (MenuRow sr : items) sw = Math.max(sw, this.font.width(sr.text.get()));
-                sw += MENU_PAD * 2 + 8;
-                int sh = items.size() * MENU_ROW_H + 2;
-                int sx = x + w;
-                if (sx + sw > this.width) sx = x - sw;
-                if (sx < 0) sx = 0;
-                int sy = ry - 1;
-                if (sy + sh > this.height) sy = this.height - sh;
-                if (sy < 0) sy = 0;
-                if (subMenuOwner != i) subMenuOpenNanos = System.nanoTime();
-                boolean inSub = mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh;
-                if (hov || inSub) {
-                    newOwner = i;
-                    subMenuBoxX = sx;
-                    subMenuBoxY = sy;
-                    subMenuBoxW = sw;
-                    subMenuBoxH = sh;
-                    subMenuRows = items;
-                    subMenuRowYs = new int[items.size()];
-                    for (int j = 0; j < items.size(); j++) subMenuRowYs[j] = sy + 1 + j * MENU_ROW_H;
-                }
-            }
-        }
-        subMenuOwner = newOwner;
-    }
-
     private void renderContextMenu(GuiGraphicsExtractor g, int mx, int my) {
         if (menuRows.isEmpty()) return;
         int w = 0;
@@ -532,7 +471,7 @@ public class InfoConfigScreen extends Screen {
         pop = 1f - (1f - pop) * (1f - pop);
         g.pose().pushMatrix();
         g.pose().translate(0f, (1f - pop) * 5f);
-        g.fill(x, y, x + w, y + h, 0xB8121212);
+        g.fill(x, y, x + w, y + h, 0x99121212);
         g.fill(x, y, x + w, y + 1, 0xFF555555);
         g.fill(x, y + h - 1, x + w, y + h, 0xFF555555);
         g.fill(x, y, x + 1, y + h, 0xFF555555);
@@ -576,7 +515,7 @@ public class InfoConfigScreen extends Screen {
                     subMenuRowYs = new int[items.size()];
                     g.pose().pushMatrix();
                     g.pose().translate(slide, 0f);
-                    g.fill(sx, sy, sx + sw, sy + sh, 0xB8121212);
+                    g.fill(sx, sy, sx + sw, sy + sh, 0x99121212);
                     g.fill(sx, sy, sx + sw, sy + 1, 0xFF555555);
                     g.fill(sx, sy + sh - 1, sx + sw, sy + sh, 0xFF555555);
                     g.fill(sx, sy, sx + 1, sy + sh, 0xFF555555);
@@ -774,6 +713,9 @@ public class InfoConfigScreen extends Screen {
                     playClickSound();
                     config.infoCustomLayoutEnabled = true;
                     if (sr.onAction != null) sr.onAction.run();
+                    // 子菜单项由 addMenuRows() 按当前配置动态生成，加入元素后要重新取一次列表
+                    subMenuRows = null;
+                    subMenuRowYs = null;
                 }
                 return true;
             }
@@ -883,10 +825,9 @@ public class InfoConfigScreen extends Screen {
                 return true;
             }
             saveStateForUndo();
-            menuRows.clear();
-            menuRows.add(MenuRow.submenu(
-                () -> Component.translatable("text.damage-engine.add_element").getString(),
-                this::addMenuRows));
+            selectedElement = null;
+            backgroundSelected = true;
+            buildBackgroundMenu();
             menuX = (int) event.x();
             menuY = (int) event.y();
             contextMenuOpen = true;
@@ -1032,19 +973,6 @@ public class InfoConfigScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
-        if (!(contextMenuOpen && !menuRows.isEmpty())) {
-            super.extractBackground(guiGraphics, mouseX, mouseY, delta);
-            return;
-        }
-        // 右键菜单打开时先不模糊：等界面画完、菜单之前再一次性模糊，菜单才真正是毛玻璃。
-        if (this.minecraft != null && this.minecraft.level == null) {
-            this.extractPanorama(guiGraphics, delta);
-        }
-        this.extractMenuBackground(guiGraphics);
-    }
-
-    @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
         float zoomSmooth = 1f - (float) Math.exp(-20f * Math.max(0.001f, delta));
         previewZoom += (previewZoomTarget - previewZoom) * zoomSmooth;
@@ -1053,12 +981,6 @@ public class InfoConfigScreen extends Screen {
         drawScreenContent(guiGraphics, mouseX, mouseY, delta);
 
         if (contextMenuOpen) {
-            if (!menuRows.isEmpty()) {
-                layoutContextMenu(mouseX, mouseY);
-                guiGraphics.nextStratum();
-                guiGraphics.blurBeforeThisStratum();
-                drawOutsideMenu(guiGraphics, mouseX, mouseY, delta);
-            }
             renderContextMenu(guiGraphics, mouseX, mouseY);
         }
     }
@@ -1104,39 +1026,6 @@ public class InfoConfigScreen extends Screen {
                 widget.extractRenderState(guiGraphics, mouseX, mouseY, delta);
             }
         }
-    }
-
-    private void drawOutsideMenu(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
-        List<int[]> areas = new ArrayList<>();
-        areas.add(new int[]{0, 0, this.width, this.height});
-        areas = subtractArea(areas, menuBoxX, menuBoxY, menuBoxX + menuBoxW, menuBoxY + menuBoxH);
-        if (subMenuRows != null) {
-            areas = subtractArea(areas, subMenuBoxX, subMenuBoxY, subMenuBoxX + subMenuBoxW, subMenuBoxY + subMenuBoxH);
-        }
-        for (int[] a : areas) {
-            if (a[2] <= a[0] || a[3] <= a[1]) continue;
-            guiGraphics.enableScissor(a[0], a[1], a[2], a[3]);
-            drawScreenContent(guiGraphics, mouseX, mouseY, delta);
-            guiGraphics.disableScissor();
-        }
-    }
-
-    private static List<int[]> subtractArea(List<int[]> areas, int rx1, int ry1, int rx2, int ry2) {
-        List<int[]> out = new ArrayList<>();
-        for (int[] a : areas) {
-            int x1 = a[0], y1 = a[1], x2 = a[2], y2 = a[3];
-            int ix1 = Math.max(x1, rx1), iy1 = Math.max(y1, ry1);
-            int ix2 = Math.min(x2, rx2), iy2 = Math.min(y2, ry2);
-            if (ix1 >= ix2 || iy1 >= iy2) {
-                out.add(a);
-                continue;
-            }
-            if (iy1 > y1) out.add(new int[]{x1, y1, x2, iy1});
-            if (iy2 < y2) out.add(new int[]{x1, iy2, x2, y2});
-            if (ix1 > x1) out.add(new int[]{x1, iy1, ix1, iy2});
-            if (ix2 < x2) out.add(new int[]{ix2, iy1, x2, iy2});
-        }
-        return out;
     }
 
     private void drawFullscreenPreview(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {

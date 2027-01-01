@@ -98,6 +98,8 @@
   "option.damage-engine.infoTrackTime": "Время показа (с)",
   "option.damage-engine.entity_render": "Отрисовка сущности",
   "hint.damage-engine.entity_render": "Отрисовывать модель сущности в панели информации",
+  "option.damage-engine.player_entity_render": "Player Entity Render",
+  "hint.damage-engine.player_entity_render": "Off: show the player's avatar; On: render the player entity.",
   "option.damage-engine.entity_render_rotation": "Поворот сущности",
   "hint.damage-engine.entity_render_rotation": "Следовать: относительно вашего взгляда, сущность повёрнута к вам лицом.\nСвой: использовать заданный угол.",
   "option.damage-engine.entity_render_rotation_angle": "Угол поворота",

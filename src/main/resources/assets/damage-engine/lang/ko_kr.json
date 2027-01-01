@@ -98,6 +98,8 @@
   "option.damage-engine.infoTrackTime": "정보 표시 시간 (초)",
   "option.damage-engine.entity_render": "엔티티 렌더링",
   "hint.damage-engine.entity_render": "정보 패널에 엔티티 모델을 표시합니다",
+  "option.damage-engine.player_entity_render": "Player Entity Render",
+  "hint.damage-engine.player_entity_render": "Off: show the player's avatar; On: render the player entity.",
   "option.damage-engine.entity_render_rotation": "엔티티 방향",
   "hint.damage-engine.entity_render_rotation": "따라가기: 시점을 기준으로, 바라볼 때 정면이 보입니다.\n사용자 지정: 직접 지정한 각도를 사용합니다.",
   "option.damage-engine.entity_render_rotation_angle": "회전 각도",

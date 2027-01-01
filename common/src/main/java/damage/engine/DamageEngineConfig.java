@@ -142,6 +142,8 @@ public class DamageEngineConfig {
     public boolean showInfoArmor = true;
     // 实体信息面板是否渲染生物实体(3D 模型)
     public boolean entityRenderEnabled = true;
+    // 玩家头像是否渲染为玩家实体(3D 模型)
+    public boolean playerEntityRenderEnabled = false;
     // 生物实体渲染名单模式:false = 仅渲染名单内实体, true = 屏蔽名单内实体
     public boolean entityRenderBlockMode = false;
     public List<GlobalEntityRule> entityRenderRules = new ArrayList<>();
@@ -1140,6 +1142,7 @@ public class DamageEngineConfig {
         this.infoTrackTime = loaded.infoTrackTime;
         this.showInfoArmor = loaded.showInfoArmor;
         this.entityRenderEnabled = loaded.entityRenderEnabled;
+        this.playerEntityRenderEnabled = loaded.playerEntityRenderEnabled;
         this.entityRenderBlockMode = loaded.entityRenderBlockMode;
         if (loaded.entityRenderRules != null) {
             this.entityRenderRules = loaded.entityRenderRules;
@@ -1345,6 +1348,7 @@ public class DamageEngineConfig {
         infoTrackTime = 15.0f;
         showInfoArmor = true;
         entityRenderEnabled = true;
+        playerEntityRenderEnabled = false;
         entityRenderBlockMode = false;
         entityRenderRules.clear();
         entityRenderRotation = "custom";
