@@ -497,7 +497,7 @@ public class IndicatorTextureScreen extends Screen {
         pop = 1f - (1f - pop) * (1f - pop);
         g.pose().pushMatrix();
         g.pose().translate(0f, (1f - pop) * 5f);
-        g.fill(x, y, x + w, y + h, 0xF0121212);
+        g.fill(x, y, x + w, y + h, 0xB8121212);
         g.fill(x, y, x + w, y + 1, 0xFF555555);
         g.fill(x, y + h - 1, x + w, y + h, 0xFF555555);
         g.fill(x, y, x + 1, y + h, 0xFF555555);
@@ -716,6 +716,19 @@ public class IndicatorTextureScreen extends Screen {
     }
 
     @Override
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+        if (!(contextMenuOpen && !menuRows.isEmpty())) {
+            super.extractBackground(guiGraphics, mouseX, mouseY, delta);
+            return;
+        }
+        // 右键菜单打开时先不模糊：等界面画完、菜单之前再一次性模糊，菜单才真正是毛玻璃。
+        if (this.minecraft != null && this.minecraft.level == null) {
+            this.extractPanorama(guiGraphics, delta);
+        }
+        this.extractMenuBackground(guiGraphics);
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
         if (fitPending) {
             fitPending = false;
@@ -724,12 +737,6 @@ public class IndicatorTextureScreen extends Screen {
         float zoomSmooth = 1f - (float) Math.exp(-20f * Math.max(0.001f, delta));
         previewZoom += (previewZoomTarget - previewZoom) * zoomSmooth;
         if (Math.abs(previewZoomTarget - previewZoom) < 0.001f) previewZoom = previewZoomTarget;
-
-        if (this.minecraft != null && this.minecraft.level == null) {
-            this.extractPanorama(guiGraphics, delta);
-        } else {
-            this.extractBlurredBackground(guiGraphics);
-        }
 
         drawPreview(guiGraphics, mouseX, mouseY);
 
@@ -763,6 +770,10 @@ public class IndicatorTextureScreen extends Screen {
         }
 
         if (contextMenuOpen) {
+            if (!menuRows.isEmpty()) {
+                guiGraphics.nextStratum();
+                guiGraphics.blurBeforeThisStratum();
+            }
             renderContextMenu(guiGraphics, mouseX, mouseY);
         }
     }

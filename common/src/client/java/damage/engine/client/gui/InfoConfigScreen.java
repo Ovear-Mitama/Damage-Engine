@@ -55,6 +55,9 @@ public class InfoConfigScreen extends Screen {
     private boolean contextMenuOpen = false;
     private long contextMenuOpenNanos = 0L;
     private static final float MENU_POP_MS = 140f;
+    private static final float SUBMENU_POP_MS = 160f;
+    private static final float ARROW_SPIN_MS = 260f;
+    private long subMenuOpenNanos = 0L;
     private int menuX, menuY;
     private final List<MenuRow> menuRows = new ArrayList<>();
     private int menuBoxX, menuBoxY, menuBoxW, menuBoxH;
@@ -285,7 +288,7 @@ public class InfoConfigScreen extends Screen {
             config.infoBackgroundWidth = 0;
             config.infoBackgroundHeight = 0;
         }));
-        menuRows.add(MenuRow.submenu(() -> addLabel + " >", this::addMenuRows));
+        menuRows.add(MenuRow.submenu(() -> addLabel, this::addMenuRows));
     }
 
     private List<MenuRow> addMenuRows() {
@@ -424,6 +427,7 @@ public class InfoConfigScreen extends Screen {
         for (MenuRow r : menuRows) {
             int tw = this.font.width(r.text.get());
             if (r.step) tw += this.font.width(": " + r.value.get()) + 36;
+            if (r.subMenu != null) tw += 4 + this.font.width(">");
             w = Math.max(w, tw);
         }
         w += MENU_PAD * 2;
@@ -443,7 +447,7 @@ public class InfoConfigScreen extends Screen {
         pop = 1f - (1f - pop) * (1f - pop);
         g.pose().pushMatrix();
         g.pose().translate(0f, (1f - pop) * 5f);
-        g.fill(x, y, x + w, y + h, 0xF0121212);
+        g.fill(x, y, x + w, y + h, 0xB8121212);
         g.fill(x, y, x + w, y + 1, 0xFF555555);
         g.fill(x, y + h - 1, x + w, y + h, 0xFF555555);
         g.fill(x, y, x + 1, y + h, 0xFF555555);
@@ -472,6 +476,10 @@ public class InfoConfigScreen extends Screen {
                 int sy = ry - 1;
                 if (sy + sh > this.height) sy = this.height - sh;
                 if (sy < 0) sy = 0;
+                if (subMenuOwner != i) subMenuOpenNanos = System.nanoTime();
+                float subIn = Math.min(1f, Math.max(0f, (System.nanoTime() - subMenuOpenNanos) / (SUBMENU_POP_MS * 1000000f)));
+                subIn = 1f - (1f - subIn) * (1f - subIn);
+                float slide = (1f - subIn) * (sx >= x ? -6f : 6f);
                 boolean inSub = mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh;
                 if (hov || inSub) {
                     newOwner = i;
@@ -481,7 +489,9 @@ public class InfoConfigScreen extends Screen {
                     subMenuBoxH = sh;
                     subMenuRows = items;
                     subMenuRowYs = new int[items.size()];
-                    g.fill(sx, sy, sx + sw, sy + sh, 0xF0121212);
+                    g.pose().pushMatrix();
+                    g.pose().translate(slide, 0f);
+                    g.fill(sx, sy, sx + sw, sy + sh, 0xB8121212);
                     g.fill(sx, sy, sx + sw, sy + 1, 0xFF555555);
                     g.fill(sx, sy + sh - 1, sx + sw, sy + sh, 0xFF555555);
                     g.fill(sx, sy, sx + 1, sy + sh, 0xFF555555);
@@ -493,10 +503,24 @@ public class InfoConfigScreen extends Screen {
                         if (sHov) g.fill(sx + 1, sry, sx + sw - 1, sry + MENU_ROW_H, 0x30FFFFFF);
                         g.text(this.font, items.get(j).text.get(), sx + MENU_PAD, sry + 2, sHov ? 0xFFB5F0C6 : 0xFFFFFFFF, false);
                     }
+                    g.pose().popMatrix();
                     hov = hov || inSub;
                 }
             }
             if (hov) g.fill(x + 1, ry, x + w - 1, ry + MENU_ROW_H, 0x30FFFFFF);
+            if (r.subMenu != null) {
+                int aw = this.font.width(">");
+                float spin = newOwner == i
+                    ? Math.min(1f, Math.max(0f, (System.nanoTime() - subMenuOpenNanos) / (ARROW_SPIN_MS * 1000000f)))
+                    : 0f;
+                int acx = x + w - MENU_PAD - aw + aw / 2;
+                int acy = ry + 2 + this.font.lineHeight / 2;
+                g.pose().pushMatrix();
+                g.pose().translate(acx, acy);
+                g.pose().rotate(spin * (float) (Math.PI * 2));
+                g.text(this.font, ">", -aw / 2, -this.font.lineHeight / 2, hov ? 0xFFB5F0C6 : 0xFFFFFFFF, false);
+                g.pose().popMatrix();
+            }
             if (r.step) {
                 g.text(this.font, r.text.get() + ": " + r.value.get(), x + MENU_PAD, ry + 2, 0xFFFFFFFF, false);
                 boolean minusHov = mx >= menuMinusX && mx <= menuMinusX + MENU_BTN_W && my >= ry + 1 && my <= ry + 11;
@@ -746,7 +770,7 @@ public class InfoConfigScreen extends Screen {
             saveStateForUndo();
             menuRows.clear();
             menuRows.add(MenuRow.submenu(
-                () -> Component.translatable("text.damage-engine.add_element").getString() + " >",
+                () -> Component.translatable("text.damage-engine.add_element").getString(),
                 this::addMenuRows));
             menuX = (int) event.x();
             menuY = (int) event.y();
@@ -864,16 +888,23 @@ public class InfoConfigScreen extends Screen {
     }
 
     @Override
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+        if (!(contextMenuOpen && !menuRows.isEmpty())) {
+            super.extractBackground(guiGraphics, mouseX, mouseY, delta);
+            return;
+        }
+        // 右键菜单打开时先不模糊：等界面画完、菜单之前再一次性模糊，菜单才真正是毛玻璃。
+        if (this.minecraft != null && this.minecraft.level == null) {
+            this.extractPanorama(guiGraphics, delta);
+        }
+        this.extractMenuBackground(guiGraphics);
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
         float zoomSmooth = 1f - (float) Math.exp(-20f * Math.max(0.001f, delta));
         previewZoom += (previewZoomTarget - previewZoom) * zoomSmooth;
         if (Math.abs(previewZoomTarget - previewZoom) < 0.001f) previewZoom = previewZoomTarget;
-
-        if (this.minecraft != null && this.minecraft.level == null) {
-            this.extractPanorama(guiGraphics, delta);
-        } else {
-            this.extractBlurredBackground(guiGraphics);
-        }
 
         drawFullscreenPreview(guiGraphics, mouseX, mouseY);
 
@@ -910,6 +941,10 @@ public class InfoConfigScreen extends Screen {
         }
 
         if (contextMenuOpen) {
+            if (!menuRows.isEmpty()) {
+                guiGraphics.nextStratum();
+                guiGraphics.blurBeforeThisStratum();
+            }
             renderContextMenu(guiGraphics, mouseX, mouseY);
         }
     }
