@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -50,8 +51,24 @@ public abstract class LivingEntityMixin extends Entity {
         // 快照在 actuallyHurt 捕获：此处位于 hurt 内所有模组改伤与嵌套属性伤害结算之后、
         // 吸收/生命扣减之前，与 NeoForge 侧 LivingDamageEvent.Pre 的时机一致。
         // 嵌套伤害各自在自己的 actuallyHurt 捕获并于自己的 hurt RETURN 消费，不会覆盖主伤害快照。
-        damageEngine$effectiveDamage = amount;
+        // amount 是护甲减免前的入伤，不能当最终伤害；最终值由下面 setHealth 的 @ModifyArg 计算。
+        // 护甲/魔法/吸收把伤害完全挡掉时 setHealth 不会被调用，此时保持 0。
+        damageEngine$effectiveDamage = 0f;
         damageEngine$snap = DamageTrackerHelper.capturePreDamage((LivingEntity) (Object) this, source, amount);
+    }
+
+    @ModifyArg(
+        method = "actuallyHurt",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;setHealth(F)V"),
+        index = 0,
+        require = 0
+    )
+    private float damageEngine$captureEffectiveDamage(float newHealth) {
+        if (!this.level().isClientSide() && !((Object) this instanceof Player)) {
+            // setHealth 的入参是 getHealth()-amount（护甲/魔法/吸收之后），差值即最终伤害。
+            damageEngine$effectiveDamage = ((LivingEntity) (Object) this).getHealth() - newHealth;
+        }
+        return newHealth;
     }
 
     @Inject(method = "hurt", at = @At("RETURN"), require = 0)

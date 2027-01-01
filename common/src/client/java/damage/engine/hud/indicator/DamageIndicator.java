@@ -785,14 +785,13 @@ public class DamageIndicator {
                         ind.hudTimeMs = (long) trueMs;
                     }
                 } else {
+                    // 双绘：穿透一遍 + 深度测试一遍。减少动画时也保留两遍，只画穿透时会被生物挡住。
                     AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
                         offsetX, offsetY, color, null,
                         trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, true);
-                    if (!reduceAnimations) {
-                        AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
-                            offsetX, offsetY, color, null,
-                            trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, false);
-                    }
+                    AnimaApi.drawWorldText3D(buffers, camera, label, tx, ty, tz,
+                        offsetX, offsetY, color, null,
+                        trueMs, durationMs, WorldText3D.DEFAULT_SCALE, scaleMul, alphaMul, glyphs, false);
                 }
             }
         }

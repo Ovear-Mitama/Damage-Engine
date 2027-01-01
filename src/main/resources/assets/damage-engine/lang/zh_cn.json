@@ -51,7 +51,7 @@
   "hint.damage-engine.showDamageOverflow": "显示伤害不受目标剩余生命限制。原版会把伤害截断到目标血量（满血打死 20 血的怪只显示 20），开启后显示武器实际打出的伤害，便于测试伤害上限。",
   "option.damage-engine.showDamage": "HUD显示",
   "option.damage-engine.reduceAnimations": "减少动画",
-  "hint.damage-engine.reduceAnimations": "关闭 HUD 惯性、伤害记录滑入、评分滚动、血条平滑与跳字逐字动画等装饰性动画，并简化跳字的绘制层数，在高负载战斗时换回帧率。关闭时保持原有表现。",
+  "hint.damage-engine.reduceAnimations": "关闭 HUD 惯性、伤害记录滑入、评分滚动、血条平滑与跳字逐字动画等装饰性动画，在高负载战斗时换回帧率。关闭时保持原有表现。",
   "option.damage-engine.hudMaxFps": "HUD帧率上限",
   "hint.damage-engine.hudMaxFps": "整个 DE HUD（伤害统计、实体信息、评分等）的刷新率上限（FPS）。0 = 跟随游戏帧率；默认 60。HUD 仍然每帧绘制，只限制动画与状态更新频率。低于 30 时 HUD 惯性会自动关闭，避免低帧率下抖动。",
   "option.damage-engine.indicatorMaxFps": "跳字帧率上限",
