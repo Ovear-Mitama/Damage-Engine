@@ -214,7 +214,11 @@ public class HomeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, delta);
+        if (this.minecraft != null && this.minecraft.level == null) {
+            this.renderPanorama(guiGraphics, delta);
+        } else {
+            this.renderBackground(guiGraphics, mouseX, mouseY, delta);
+        }
 
         int centerX = this.width / 2;
         int titleY = this.height / 4;

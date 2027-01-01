@@ -171,7 +171,11 @@ public class BonusConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-        renderBackground(guiGraphics, mouseX, mouseY, delta);
+        if (this.minecraft != null && this.minecraft.level == null) {
+            this.renderPanorama(guiGraphics, delta);
+        } else {
+            renderBackground(guiGraphics, mouseX, mouseY, delta);
+        }
         // 标题左上角，搜索框紧跟其后；布局与设置界面一致
         guiGraphics.drawString(this.font, this.title, 10, 7, 0xFFFFFFFF, false);
         guiGraphics.fill(0, TOP_BAR_HEIGHT, this.width, TOP_BAR_HEIGHT + 1, 0xFF555555);

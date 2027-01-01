@@ -42,6 +42,11 @@ public class DamageEngineClient implements ClientModInitializer {
 
         // 跳字走 Anima 的世界渲染（真 3D：透视 + 遮挡），不再画在 2D HUD 层
         anima.api.AnimaApi.onWorldRender(DamageIndicator::renderWorld);
+        // 打击特效（粒子剪辑 + 世界图片）同样挂在 Anima 的世界渲染钩子上
+        anima.api.AnimaApi.onWorldRender(damage.engine.hud.HitEffectManager::renderWorld);
+        damage.engine.hud.HitEffectManager.init();
+        damage.engine.hud.HitSoundManager.reloadAvailable();
+        damage.engine.client.gui.AppearanceScreen.registerAnimationSource();
 
         // 客户端命令：/damage_engine clear 清空当前伤害与评分数据
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
@@ -63,6 +68,12 @@ public class DamageEngineClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(HandshakeAckPayload.TYPE, (payload, context) -> {
             serverHasMod = true;
             serverModChecked = true;
+        });
+
+        // 离开世界时清掉降级警告，避免残留到下一次进入
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            damage.engine.client.ClientDowngradeOverlay.reset();
+            damage.engine.hud.HitEffectManager.clear();
         });
 
         // 用 NetworkRegistry 注册 S2C 处理器（不走 Fabric API 的 registerGlobalReceiver）
@@ -162,6 +173,8 @@ public class DamageEngineClient implements ClientModInitializer {
                 
                 Vec3 pos = blendIndicatorPos(dp.posX(), dp.posY(), dp.posZ(), dp.entityId());
                 double maxDist = config.globalIndicatorMaxDistance;
+                damage.engine.hud.HitEffectManager.spawn(pos.x, pos.y, pos.z, dp.weaponId());
+                damage.engine.hud.HitSoundManager.play(pos.x, pos.y, pos.z, dp.weaponId());
                 // 黑名单命中(如训练假人)时不再显示自身伤害跳字
                 if (!config.isEntityBlocked(selfVictim)
                     && (maxDist <= 0 || pos.distanceToSqr(mc.player.position()) <= maxDist * maxDist)) {

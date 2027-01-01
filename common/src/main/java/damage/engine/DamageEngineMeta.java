@@ -5,7 +5,7 @@ package damage.engine;
  * Keep in sync with gradle.properties (mod_version).
  */
 public final class DamageEngineMeta {
-    private static final String FALLBACK_VERSION = "2.3.0.1";
+    private static final String FALLBACK_VERSION = "2.3.1.2027";
 
     public static final String VERSION = resolveVersion();
 

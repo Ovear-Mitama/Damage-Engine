@@ -67,6 +67,11 @@ public class DamageEngineClient {
 
         // 跳字走 Anima 的世界渲染（真 3D：透视 + 遮挡），不再画在 2D HUD 层
         anima.api.AnimaApi.onWorldRender(damage.engine.hud.indicator.DamageIndicator::renderWorld);
+        // 打击特效（粒子剪辑 + 世界图片）同样挂在 Anima 的世界渲染钩子上
+        anima.api.AnimaApi.onWorldRender(damage.engine.hud.HitEffectManager::renderWorld);
+        damage.engine.hud.HitEffectManager.init();
+        damage.engine.hud.HitSoundManager.reloadAvailable();
+        damage.engine.client.gui.AppearanceScreen.registerAnimationSource();
 
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
             (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
@@ -78,6 +83,13 @@ public class DamageEngineClient {
                     net.neoforged.neoforge.network.PacketDistributor.sendToServer(
                         new damage.engine.network.HandshakePayload());
                 }
+            });
+
+        // 离开世界时清掉降级警告，避免残留到下一次进入
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+            (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> {
+                damage.engine.client.ClientDowngradeOverlay.reset();
+                damage.engine.hud.HitEffectManager.clear();
             });
     }
 

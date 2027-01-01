@@ -124,7 +124,11 @@ public class ProfileManagerScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, delta);
+        if (this.minecraft != null && this.minecraft.level == null) {
+            this.renderPanorama(guiGraphics, delta);
+        } else {
+            this.renderBackground(guiGraphics, mouseX, mouseY, delta);
+        }
         guiGraphics.drawString(this.font, this.title, 10, 7, 0xFFFFFFFF, false);
         guiGraphics.fill(0, TOP_BAR_HEIGHT, this.width, TOP_BAR_HEIGHT + 1, 0xFF555555);
 

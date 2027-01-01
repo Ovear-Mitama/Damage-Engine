@@ -88,6 +88,7 @@ public class DamageEngineConfig {
     // 空 = 默认（无偏移、缩放与透明度 1）。由动画编辑器关闭时回传并保存。
     public String indicatorTextProps = "";
     public boolean indicatorBold = false;
+    public String indicatorFont = "";
     /** 同时存在的跳字数量上限；0 = 无限制，超过时移除最旧的跳字。 */
     public int indicatorMaxCount = 0;
     public boolean showHealIndicator = false;
@@ -124,6 +125,17 @@ public class DamageEngineConfig {
     public float indicatorTextureBlinkSpeed = 1.5f;
     public boolean indicatorTextureGradient = false;
     public int indicatorTextureGradientColor = 0xFFB1EAC6;
+
+    // ========== Hit Effect ==========
+    public boolean hitEffectEnabled = false;
+    public String hitEffectClips = "";
+    public List<WeaponHitEffect> weaponHitEffects = new ArrayList<>();
+
+    // ========== Hit Sound ==========
+    public boolean hitSoundEnabled = false;
+    public String hitSoundFile = "";
+    public float hitSoundVolume = 100f;
+    public List<WeaponHitSound> weaponHitSounds = new ArrayList<>();
     
     // ========== Entity Info ==========
     public boolean showInfo = true;
@@ -131,6 +143,8 @@ public class DamageEngineConfig {
     public boolean showInfoArmor = true;
     // 实体信息面板是否渲染生物实体(3D 模型)
     public boolean entityRenderEnabled = true;
+    // 玩家头像是否渲染为玩家实体(3D 模型)
+    public boolean playerEntityRenderEnabled = false;
     // 生物实体渲染名单模式:false = 仅渲染名单内实体, true = 屏蔽名单内实体
     public boolean entityRenderBlockMode = false;
     public List<GlobalEntityRule> entityRenderRules = new ArrayList<>();
@@ -152,6 +166,7 @@ public class DamageEngineConfig {
     public boolean infoCustomLayoutEnabled = false;
     public int infoBackgroundWidth = 0;
     public int infoBackgroundHeight = 0;
+    public int infoBackgroundLayer = 0;
     public InfoElement infoName = new InfoElement("TOP_LEFT", 0f, -12f);
     public InfoElement infoAvatar = new InfoElement("TOP_LEFT", -29f, -9f);
     public InfoElement infoBar = new InfoElement("TOP_LEFT", 0f, 0f);
@@ -164,6 +179,11 @@ public class DamageEngineConfig {
     public boolean infoBarSmoothEnabled = true;
     public boolean infoBarDamageTailEnabled = true;
     public boolean infoBarHealEnabled = true;
+    public boolean infoBarRingEnabled = false;
+    public float infoBarRingRadius = 22f;
+    public float infoBarRingInnerRadius = 15f;
+    public InfoElement infoEntity = new InfoElement("BOTTOM_RIGHT", 0f, 3f);
+    public String infoEntityType = "minecraft:zombie";
     
     // ========== Rating ==========
     // 评分等级默认关闭（分数显示仍保持默认开启）
@@ -257,6 +277,7 @@ public class DamageEngineConfig {
         public float offsetY = 0f;
         public float width = 1f;
         public float height = 1f;
+        public int layer = 0;
 
         public InfoElement() {
         }
@@ -272,6 +293,7 @@ public class DamageEngineConfig {
 
     public static class TextElement extends InfoElement {
         public String expression = "{health}";
+        public int color = 0xFFFFFF;
 
         public TextElement() {
         }
@@ -340,6 +362,41 @@ public class DamageEngineConfig {
         }
     }
 
+    public static class WeaponHitEffect {
+        public String itemId = "";
+        public String clips = "";
+
+        public WeaponHitEffect() {
+        }
+
+        public WeaponHitEffect(String itemId) {
+            this.itemId = itemId;
+        }
+
+        public boolean matches(String id) {
+            String a = normalizeId(itemId);
+            return !a.isEmpty() && a.equals(normalizeId(id));
+        }
+    }
+
+    public static class WeaponHitSound {
+        public String itemId = "";
+        public String soundFile = "";
+        public float volume = 0f;
+
+        public WeaponHitSound() {
+        }
+
+        public WeaponHitSound(String itemId) {
+            this.itemId = itemId;
+        }
+
+        public boolean matches(String id) {
+            String a = normalizeId(itemId);
+            return !a.isEmpty() && a.equals(normalizeId(id));
+        }
+    }
+
     private static String normalizeId(String id) {
         if (id == null) return "";
         String trimmed = id.trim().toLowerCase(java.util.Locale.ROOT);
@@ -358,6 +415,22 @@ public class DamageEngineConfig {
     public UniqueWeapon resolveUniqueWeapon(String itemId) {
         if (itemId == null || itemId.isEmpty() || uniqueWeapons == null) return null;
         for (UniqueWeapon entry : uniqueWeapons) {
+            if (entry != null && entry.matches(itemId)) return entry;
+        }
+        return null;
+    }
+
+    public WeaponHitEffect resolveWeaponHitEffect(String itemId) {
+        if (itemId == null || itemId.isEmpty() || weaponHitEffects == null) return null;
+        for (WeaponHitEffect entry : weaponHitEffects) {
+            if (entry != null && entry.matches(itemId)) return entry;
+        }
+        return null;
+    }
+
+    public WeaponHitSound resolveWeaponHitSound(String itemId) {
+        if (itemId == null || itemId.isEmpty() || weaponHitSounds == null) return null;
+        for (WeaponHitSound entry : weaponHitSounds) {
             if (entry != null && entry.matches(itemId)) return entry;
         }
         return null;
@@ -637,6 +710,7 @@ public class DamageEngineConfig {
     }
 
     private DamageEngineConfig() {
+        infoEntity.enabled = false;
         damageThresholds.add(new DamageThreshold(0f, 0xFFFFFFFF));
         damageThresholds.add(new DamageThreshold(25f, 0x3FA9F0));
         damageThresholds.add(new DamageThreshold(50f, 0xFC54FC));
@@ -779,6 +853,10 @@ public class DamageEngineConfig {
         return CONFIG_DIR.resolve("images");
     }
 
+    public static Path getSoundsDir() {
+        return CONFIG_DIR.resolve("sounds");
+    }
+
     public static File resolveImageFile(File gameDirectory, String name) {
         if (name == null || name.trim().isEmpty()) return null;
         File base = new File(gameDirectory, getImagesDir().toString() + "/" + name.trim());
@@ -786,6 +864,8 @@ public class DamageEngineConfig {
         if (png.exists()) return png;
         File gif = new File(base.getPath() + ".gif");
         if (gif.exists()) return gif;
+        File apng = new File(base.getPath() + ".apng");
+        if (apng.exists()) return apng;
         return null;
     }
 
@@ -885,7 +965,10 @@ public class DamageEngineConfig {
                     if (loaded.infoBar == null) loaded.infoBar = new InfoElement("TOP_LEFT", 0f, 0f);
                     if (loaded.infoHealth == null) loaded.infoHealth = new InfoElement("BOTTOM_LEFT", 0f, 3f);
                     if (loaded.infoArmor == null) loaded.infoArmor = new InfoElement("BOTTOM_LEFT", 46f, 3f);
-                    for (InfoElement el : new InfoElement[]{loaded.infoName, loaded.infoAvatar, loaded.infoBar, loaded.infoHealth, loaded.infoArmor}) {
+                    if (loaded.infoEntity == null) loaded.infoEntity = new InfoElement("BOTTOM_RIGHT", 0f, 3f);
+                    if (!raw.has("infoEntity")) loaded.infoEntity.enabled = false;
+                    if (loaded.infoEntityType == null || loaded.infoEntityType.isEmpty()) loaded.infoEntityType = "minecraft:zombie";
+                    for (InfoElement el : new InfoElement[]{loaded.infoName, loaded.infoAvatar, loaded.infoBar, loaded.infoHealth, loaded.infoArmor, loaded.infoEntity}) {
                         if (el.width <= 0f) el.width = 1f;
                         if (el.height <= 0f) el.height = 1f;
                     }
@@ -964,6 +1047,7 @@ public class DamageEngineConfig {
         this.indicatorCharClips = loaded.indicatorCharClips != null ? loaded.indicatorCharClips : "";
         this.indicatorTextProps = loaded.indicatorTextProps != null ? loaded.indicatorTextProps : "";
         this.indicatorBold = loaded.indicatorBold;
+        this.indicatorFont = loaded.indicatorFont != null ? loaded.indicatorFont : "";
         this.indicatorMaxCount = Math.max(0, loaded.indicatorMaxCount);
         this.showHealIndicator = loaded.showHealIndicator;
         this.healIndicatorColor = loaded.healIndicatorColor;
@@ -1014,12 +1098,29 @@ public class DamageEngineConfig {
         this.indicatorTextureBlinkSpeed = loaded.indicatorTextureBlinkSpeed > 0f ? loaded.indicatorTextureBlinkSpeed : 1.5f;
         this.indicatorTextureGradient = loaded.indicatorTextureGradient;
         this.indicatorTextureGradientColor = loaded.indicatorTextureGradientColor;
-        
+
+        // Hit Effect / Hit Sound
+        this.hitEffectEnabled = loaded.hitEffectEnabled;
+        this.hitEffectClips = loaded.hitEffectClips == null ? "" : loaded.hitEffectClips;
+        if (loaded.weaponHitEffects != null) this.weaponHitEffects = loaded.weaponHitEffects;
+        this.hitSoundEnabled = loaded.hitSoundEnabled;
+        this.hitSoundFile = loaded.hitSoundFile == null ? "" : loaded.hitSoundFile;
+        float volume = loaded.hitSoundVolume;
+        if (volume > 0f && volume <= 1f) volume *= 100f;
+        this.hitSoundVolume = Math.max(0f, Math.min(100f, volume));
+        if (loaded.weaponHitSounds != null) {
+            this.weaponHitSounds = loaded.weaponHitSounds;
+            for (WeaponHitSound w : this.weaponHitSounds) {
+                if (w != null && w.volume > 0f && w.volume <= 1f) w.volume *= 100f;
+            }
+        }
+
         // Entity Info
         this.showInfo = loaded.showInfo;
         this.infoTrackTime = loaded.infoTrackTime;
         this.showInfoArmor = loaded.showInfoArmor;
         this.entityRenderEnabled = loaded.entityRenderEnabled;
+        this.playerEntityRenderEnabled = loaded.playerEntityRenderEnabled;
         this.entityRenderBlockMode = loaded.entityRenderBlockMode;
         if (loaded.entityRenderRules != null) {
             this.entityRenderRules = loaded.entityRenderRules;
@@ -1049,6 +1150,14 @@ public class DamageEngineConfig {
         this.infoBarSmoothEnabled = loaded.infoBarSmoothEnabled;
         this.infoBarDamageTailEnabled = loaded.infoBarDamageTailEnabled;
         this.infoBarHealEnabled = loaded.infoBarHealEnabled;
+        this.infoBarRingEnabled = loaded.infoBarRingEnabled;
+        this.infoBarRingRadius = loaded.infoBarRingRadius > 0f ? loaded.infoBarRingRadius : 22f;
+        this.infoBarRingInnerRadius = loaded.infoBarRingInnerRadius > 0f ? loaded.infoBarRingInnerRadius : 15f;
+        this.infoEntity = loaded.infoEntity;
+        this.infoEntityType = loaded.infoEntityType;
+        this.infoBackgroundWidth = loaded.infoBackgroundWidth;
+        this.infoBackgroundHeight = loaded.infoBackgroundHeight;
+        this.infoBackgroundLayer = loaded.infoBackgroundLayer;
         if (loaded.infoTextElements != null) this.infoTextElements = loaded.infoTextElements;
         
         // Rating
@@ -1174,6 +1283,7 @@ public class DamageEngineConfig {
         indicatorCharClips = "";
         indicatorTextProps = "";
         indicatorBold = false;
+        indicatorFont = "";
         indicatorMaxCount = 0;
         showHealIndicator = false;
         healIndicatorColor = 0xFFB1EAC2;
@@ -1206,12 +1316,22 @@ public class DamageEngineConfig {
         indicatorTextureBlinkSpeed = 1.5f;
         indicatorTextureGradient = false;
         indicatorTextureGradientColor = 0xFFB1EAC6;
+
+        // Hit Effect / Hit Sound
+        hitEffectEnabled = false;
+        hitEffectClips = "";
+        weaponHitEffects.clear();
+        hitSoundEnabled = false;
+        hitSoundFile = "";
+        hitSoundVolume = 100f;
+        weaponHitSounds.clear();
         
         // Entity Info
         showInfo = true;
         infoTrackTime = 15.0f;
         showInfoArmor = true;
         entityRenderEnabled = true;
+        playerEntityRenderEnabled = false;
         entityRenderBlockMode = false;
         entityRenderRules.clear();
         entityRenderRotation = "custom";
@@ -1229,6 +1349,7 @@ public class DamageEngineConfig {
         infoCustomLayoutEnabled = false;
         infoBackgroundWidth = 0;
         infoBackgroundHeight = 0;
+        infoBackgroundLayer = 0;
         infoName = new InfoElement("TOP_LEFT", 0f, -12f);
         infoAvatar = new InfoElement("TOP_LEFT", -29f, -9f);
         infoBar = new InfoElement("TOP_LEFT", 0f, 0f);
@@ -1241,6 +1362,12 @@ public class DamageEngineConfig {
         infoBarSmoothEnabled = true;
         infoBarDamageTailEnabled = true;
         infoBarHealEnabled = true;
+        infoBarRingEnabled = false;
+        infoBarRingRadius = 22f;
+        infoBarRingInnerRadius = 15f;
+        infoEntity = new InfoElement("BOTTOM_RIGHT", 0f, 3f);
+        infoEntity.enabled = false;
+        infoEntityType = "minecraft:zombie";
         
         // Rating
         showRating = false;

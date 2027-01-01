@@ -21,7 +21,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.ChatFormatting;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -305,6 +307,7 @@ public class DamageIndicator {
         private int cachedDecimalPlaces = Integer.MIN_VALUE;
         private boolean cachedPrefixSign;
         private boolean cachedBold;
+        private String cachedFont = "";
         /** 本次击杀随机抽到的文本：在出生时定型，之后不再变化。 */
         private final String killText;
         /** 本次击杀文本的颜色：与文本一起在出生时定型。 */
@@ -404,6 +407,7 @@ public class DamageIndicator {
         /** 渲染用文本：伤害 / 类型 / 数字格式不变时复用上一次的结果。 */
         Component label(DamageEngineConfig config) {
             boolean bold = config.indicatorBold;
+            String font = config.indicatorFont == null ? "" : config.indicatorFont.trim();
             if (cachedLabel == null
                 || cachedDamage != damage
                 || cachedCrit != isCrit
@@ -411,7 +415,8 @@ public class DamageIndicator {
                 || cachedHeal != isHeal
                 || cachedDecimalPlaces != config.indicatorDecimalPlaces
                 || cachedPrefixSign != config.indicatorPrefixSign
-                || cachedBold != bold) {
+                || cachedBold != bold
+                || !cachedFont.equals(font)) {
                 String text;
                 if (isKill) {
                     text = killText;
@@ -421,7 +426,15 @@ public class DamageIndicator {
                     text = (config.indicatorPrefixSign ? "-" : "") + formatDamage(damage, config.indicatorDecimalPlaces);
                 }
                 cachedText = text;
-                cachedLabel = bold ? Component.literal(text).withStyle(ChatFormatting.BOLD) : Component.literal(text);
+                MutableComponent label = Component.literal(text);
+                if (bold) {
+                    label = label.withStyle(ChatFormatting.BOLD);
+                }
+                ResourceLocation fontId = indicatorFont(font);
+                if (fontId != null) {
+                    label = label.withStyle(style -> style.withFont(fontId));
+                }
+                cachedLabel = label;
                 cachedDamage = damage;
                 cachedCrit = isCrit;
                 cachedKill = isKill;
@@ -429,8 +442,24 @@ public class DamageIndicator {
                 cachedDecimalPlaces = config.indicatorDecimalPlaces;
                 cachedPrefixSign = config.indicatorPrefixSign;
                 cachedBold = bold;
+                cachedFont = font;
             }
             return cachedLabel;
+        }
+
+        private static ResourceLocation indicatorFont(String raw) {
+            if (raw == null || raw.isBlank()) {
+                return null;
+            }
+            String id = raw.trim();
+            if (id.indexOf(':') < 0) {
+                id = "minecraft:" + id;
+            }
+            try {
+                return ResourceLocation.tryParse(id);
+            } catch (Exception e) {
+                return null;
+            }
         }
 
         /** 当前渲染文本（与 {@link #label(DamageEngineConfig)} 同步缓存），逐字动画用它取长度。 */

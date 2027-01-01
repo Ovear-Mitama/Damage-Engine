@@ -316,10 +316,14 @@ public class DamageConfigScreen extends ConfigScreen {
         private final EditBox field;
 
         TextFieldEntry(String key, String initial, java.util.function.Consumer<String> onChange) {
+            this(key, initial, onChange, 16);
+        }
+
+        TextFieldEntry(String key, String initial, java.util.function.Consumer<String> onChange, int maxLength) {
             setLabel(key);
             this.field = new EditBox(Minecraft.getInstance().font, 0, 0, 180, 18, Component.empty());
             this.field.setBordered(false);
-            this.field.setMaxLength(16);
+            this.field.setMaxLength(maxLength);
             this.field.setValue(initial);
             this.field.setResponder(onChange);
         }

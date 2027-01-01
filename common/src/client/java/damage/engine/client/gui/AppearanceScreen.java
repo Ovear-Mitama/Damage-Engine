@@ -25,10 +25,13 @@ public class AppearanceScreen extends ConfigScreen {
     private String configSnapshot;
 
     private static final String[] TAB_KEYS = {
+        "tab.damage-engine.general",
         "tab.damage-engine.appearance_display",
         "tab.damage-engine.appearance_indicator",
         "tab.damage-engine.appearance_entity",
-        "tab.damage-engine.appearance_rating"
+        "tab.damage-engine.appearance_rating",
+        "tab.damage-engine.hit_effect",
+        "tab.damage-engine.hit_sound"
     };
 
     public AppearanceScreen(Screen parent) {
@@ -50,11 +53,27 @@ public class AppearanceScreen extends ConfigScreen {
     @Override
     protected void buildTab(int tab) {
         switch (tab) {
-            case 0 -> initDisplayTab();
-            case 1 -> initIndicatorTab();
-            case 2 -> initEntityTab();
-            case 3 -> initRatingTab();
+            case 0 -> initGeneralTab();
+            case 1 -> initDisplayTab();
+            case 2 -> initIndicatorTab();
+            case 3 -> initEntityTab();
+            case 4 -> initRatingTab();
+            case 5 -> initHitEffectTab();
+            case 6 -> initHitSoundTab();
         }
+    }
+
+    private void initGeneralTab() {
+        addOption(new ButtonActionEntry("option.damage-engine.indicator_font", fontButtonText(),
+            () -> this.minecraft.setScreen(new FontSelectScreen(this, config.indicatorFont, v -> {
+                config.indicatorFont = v;
+                markChanged();
+            }))));
+    }
+
+    private Component fontButtonText() {
+        String f = config.indicatorFont == null ? "" : config.indicatorFont.trim();
+        return f.isEmpty() ? Component.translatable("option.damage-engine.indicator_font.default") : Component.literal(f);
     }
 
     @Override
@@ -152,6 +171,36 @@ public class AppearanceScreen extends ConfigScreen {
         config.indicatorTextProps = o.toString();
     }
 
+    private boolean indicatorDistanceScale() {
+        try {
+            String raw = config.indicatorTextProps;
+            if (raw == null || raw.isBlank()) return false;
+            com.google.gson.JsonElement el = com.google.gson.JsonParser.parseString(raw);
+            if (el.isJsonObject()) {
+                com.google.gson.JsonObject o = el.getAsJsonObject();
+                if (o.has("distanceScale") && !o.get("distanceScale").isJsonNull()) {
+                    return o.get("distanceScale").getAsBoolean();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private void setIndicatorDistanceScale(boolean enabled) {
+        com.google.gson.JsonObject o;
+        try {
+            String raw = config.indicatorTextProps;
+            o = (raw == null || raw.isBlank())
+                ? new com.google.gson.JsonObject()
+                : com.google.gson.JsonParser.parseString(raw).getAsJsonObject();
+        } catch (Exception e) {
+            o = new com.google.gson.JsonObject();
+        }
+        o.addProperty("distanceScale", enabled);
+        config.indicatorTextProps = o.toString();
+    }
+
     private void initDisplayTab() {
         addOption(new HexColorEntry("option.damage-engine.normalColor", config.normalColor, v -> { config.normalColor = v; markChanged(); }));
         addOption(new HexColorEntry("option.damage-engine.critColor", config.critColor, v -> { config.critColor = v; markChanged(); }));
@@ -188,24 +237,16 @@ public class AppearanceScreen extends ConfigScreen {
             Component.translatable("hint.damage-engine.indicatorMode"),
             v -> { config.indicatorMode = v; markChanged(); }, AppearanceScreen::modeText));
 
-        addOption(new ButtonActionEntry("option.damage-engine.animationEditor", "button.damage-engine.open", () -> {
-            playClickSound();
-            Minecraft mc = Minecraft.getInstance();
-            if (!AnimaApi.isConfigWorld()) {
-                mc.setScreen(new ConfigWorldNeededScreen(this));
-                return;
-            }
-            AnimaApi.openClipEditor(this, DamageIndicator.charClipsJson(), DamageIndicator.textPropsJson(),
-                DamageIndicator.PREVIEW_TEXT, result -> {
-                    config.indicatorCharClips = result.clips().toString();
-                    config.indicatorTextProps = result.textProps().toString();
-                    markChanged();
-                });
-        }));
+        addOption(new ButtonActionEntry("option.damage-engine.animationEditor", "button.damage-engine.open",
+            () -> openAnimationEditor("indicator")));
 
         addOption(new NumericEntry("option.damage-engine.indicator_text_scale", indicatorTextScale(),
             v -> { setIndicatorTextScale(v); markChanged(); },
             Component.translatable("hint.damage-engine.indicator_text_scale")));
+
+        addOption(new BooleanOptionEntry("option.damage-engine.indicator_distance_scale", indicatorDistanceScale(),
+            v -> { setIndicatorDistanceScale(v); markChanged(); },
+            Component.translatable("hint.damage-engine.indicator_distance_scale")));
 
         addOption(new HexColorEntry("option.damage-engine.damageIndicatorNormalColor", config.damageIndicatorNormalColor, v -> { config.damageIndicatorNormalColor = v; markChanged(); }));
         addOption(new HexColorEntry("option.damage-engine.damageIndicatorCritColor", config.damageIndicatorCritColor, v -> { config.damageIndicatorCritColor = v; markChanged(); }));
@@ -290,13 +331,20 @@ public class AppearanceScreen extends ConfigScreen {
         addOption(new BooleanOptionEntry("option.damage-engine.entity_render", config.entityRenderEnabled,
             v -> { config.entityRenderEnabled = v; markChanged(); },
             Component.translatable("hint.damage-engine.entity_render")));
+        addOption(new BooleanOptionEntry("option.damage-engine.player_entity_render", config.playerEntityRenderEnabled,
+            v -> { config.playerEntityRenderEnabled = v; markChanged(); },
+            Component.translatable("hint.damage-engine.player_entity_render")));
         addOption(new ModeSelectorEntry("option.damage-engine.entity_render_rotation", config.entityRenderRotation,
             new String[]{"follow", "custom"}, Component.translatable("hint.damage-engine.entity_render_rotation"),
             v -> { config.entityRenderRotation = v; markChanged(); refreshOptions(); }, AppearanceScreen::modeText));
-        if ("custom".equals(config.entityRenderRotation)) {
-            addOption(new IntegerSliderEntry("option.damage-engine.entity_render_rotation_angle", config.entityRenderRotationAngle,
-                0, 360, v -> { config.entityRenderRotationAngle = v; markChanged(); }, true));
-        }
+        IntegerSliderEntry angleEntry = new IntegerSliderEntry("option.damage-engine.entity_render_rotation_angle",
+            config.entityRenderRotationAngle, 0, 360, v -> {
+                config.entityRenderRotationAngle = v;
+                markChanged();
+                DamageHud.infoPreviewEntity = this.minecraft.player;
+            }, true);
+        angleEntry.setEnabled("custom".equals(config.entityRenderRotation));
+        addOption(angleEntry);
         addOption(new ExpandableHeaderEntry("option.damage-engine.entity_render_block", "entity_render_block",
             v -> refreshOptions(), Component.translatable("hint.damage-engine.entity_registry_name")));
         if (isExpanded("entity_render_block")) {
@@ -374,6 +422,139 @@ public class AppearanceScreen extends ConfigScreen {
         }
     }
 
+    private void openAnimationEditor(String activeId) {
+        playClickSound();
+        Minecraft mc = Minecraft.getInstance();
+        if (!AnimaApi.isConfigWorld()) {
+            mc.setScreen(new ConfigWorldNeededScreen(this, () -> openAnimationEditor(activeId)));
+            return;
+        }
+        AnimaApi.openClipEditor(this, "伤害引擎", animationSourceList(), "hit_effect".equals(activeId) ? 1 : 0);
+    }
+
+    /** 供 Anima 按键入口 / 顶部「切换 mod」使用：本模组可编辑的动画列表。 */
+    public static java.util.List<AnimaApi.ModAnimation> animationSourceList() {
+        DamageEngineConfig config = DamageEngineConfig.getInstance();
+        java.util.List<AnimaApi.ModAnimation> animations = new java.util.ArrayList<>();
+        animations.add(new AnimaApi.ModAnimation("indicator", "伤害跳字",
+            DamageIndicator::charClipsJson, DamageIndicator::textPropsJson, DamageIndicator.PREVIEW_TEXT, result -> {
+                config.indicatorCharClips = result.clips().toString();
+                config.indicatorTextProps = result.textProps().toString();
+                config.save();
+            }));
+        animations.add(new AnimaApi.ModAnimation("hit_effect", "打击粒子",
+            () -> parseAnimationClips(config.hitEffectClips), com.google.gson.JsonObject::new, "CRIT", result -> {
+                config.hitEffectClips = result.clips().toString();
+                config.save();
+            }));
+        return animations;
+    }
+
+    /** 向 Anima 注册本模组的可编辑动画来源。 */
+    public static void registerAnimationSource() {
+        AnimaApi.registerAnimationSource(new AnimaApi.ModAnimationSource("damage_engine", "伤害引擎", AppearanceScreen::animationSourceList, HomeScreen::new));
+    }
+
+    private static com.google.gson.JsonArray parseAnimationClips(String json) {
+        com.google.gson.JsonArray clips = new com.google.gson.JsonArray();
+        if (json != null && !json.isBlank()) {
+            try {
+                com.google.gson.JsonElement el = com.google.gson.JsonParser.parseString(json);
+                if (el.isJsonArray()) clips = el.getAsJsonArray();
+            } catch (Exception ignored) {
+            }
+        }
+        return clips;
+    }
+
+    private void openHitEffectClipEditor(String currentClips, java.util.function.Consumer<String> onSave) {
+        playClickSound();
+        Minecraft mc = Minecraft.getInstance();
+        if (!anima.api.AnimaApi.isConfigWorld()) {
+            mc.setScreen(new ConfigWorldNeededScreen(this, () -> openHitEffectClipEditor(currentClips, onSave)));
+            return;
+        }
+        com.google.gson.JsonArray clips = parseAnimationClips(currentClips);
+        anima.api.AnimaApi.openClipEditor(this, clips, new com.google.gson.JsonObject(), "CRIT",
+            result -> onSave.accept(result.clips().toString()));
+    }
+
+    private static String imageNameForWeapon(String itemId) {
+        String s = itemId == null ? "weapon" : itemId.trim().toLowerCase(java.util.Locale.ROOT);
+        int idx = s.indexOf(':');
+        if (idx >= 0) s = s.substring(idx + 1);
+        s = s.replaceAll("[^a-z0-9_.-]", "_");
+        if (s.isEmpty()) s = "weapon";
+        return "hitfx_" + s;
+    }
+
+    private void initHitEffectTab() {
+        addOption(new BooleanOptionEntry("option.damage-engine.hitEffectEnabled", config.hitEffectEnabled,
+            v -> { config.hitEffectEnabled = v; markChanged(); }));
+        addOption(new ButtonActionEntry("option.damage-engine.hitEffectClips", "button.damage-engine.open",
+            () -> openAnimationEditor("hit_effect")));
+
+        addOption(new ExpandableHeaderEntry("option.damage-engine.weapon_hit_effects", "weapon_hit_effects", v -> refreshOptions()));
+        if (isExpanded("weapon_hit_effects")) {
+            if (config.weaponHitEffects.isEmpty()) {
+                addOption(new InfoEntry("text.damage-engine.empty_list"));
+            }
+            for (DamageEngineConfig.WeaponHitEffect e : new ArrayList<>(config.weaponHitEffects)) {
+                if (e == null) continue;
+                addOption(new WeaponHitEffectEntry(e, () -> {
+                    config.weaponHitEffects.remove(e);
+                    markChanged();
+                    refreshOptions();
+                }));
+            }
+            addOption(new AddButtonEntry(() -> {
+                config.weaponHitEffects.add(new DamageEngineConfig.WeaponHitEffect(""));
+                markChanged();
+                refreshOptions();
+            }));
+        }
+    }
+
+    private void initHitSoundTab() {
+        addOption(new BooleanOptionEntry("option.damage-engine.hitSoundEnabled", config.hitSoundEnabled,
+            v -> { config.hitSoundEnabled = v; markChanged(); }));
+        addOption(new TextFieldEntry("option.damage-engine.hitSoundFile", config.hitSoundFile,
+            v -> { config.hitSoundFile = v; markChanged(); }, 64));
+        addOption(new ButtonActionEntry("option.damage-engine.hitSoundImport", "button.damage-engine.import_sound", () -> {
+            playClickSound();
+            damage.engine.hud.HitSoundManager.importSoundFile(name -> {
+                if (name != null) {
+                    config.hitSoundFile = name;
+                    markChanged();
+                    refreshOptions();
+                }
+            });
+        }));
+        addOption(new NumericEntry("option.damage-engine.hitSoundVolume", config.hitSoundVolume,
+            v -> { config.hitSoundVolume = Math.max(0f, Math.min(100f, Math.round(v))); markChanged(); },
+            Component.translatable("hint.damage-engine.hitSoundVolume")));
+
+        addOption(new ExpandableHeaderEntry("option.damage-engine.weapon_hit_sounds", "weapon_hit_sounds", v -> refreshOptions()));
+        if (isExpanded("weapon_hit_sounds")) {
+            if (config.weaponHitSounds.isEmpty()) {
+                addOption(new InfoEntry("text.damage-engine.empty_list"));
+            }
+            for (DamageEngineConfig.WeaponHitSound e : new ArrayList<>(config.weaponHitSounds)) {
+                if (e == null) continue;
+                addOption(new WeaponHitSoundEntry(e, () -> {
+                    config.weaponHitSounds.remove(e);
+                    markChanged();
+                    refreshOptions();
+                }));
+            }
+            addOption(new AddButtonEntry(() -> {
+                config.weaponHitSounds.add(new DamageEngineConfig.WeaponHitSound(""));
+                markChanged();
+                refreshOptions();
+            }));
+        }
+    }
+
     static void pickImageFile(String destName, java.util.function.Consumer<Boolean> onDone) {
         Thread thread = new Thread(() -> {
             boolean ok = pickImageFileBlocking(destName);
@@ -381,6 +562,21 @@ public class AppearanceScreen extends ConfigScreen {
         }, "DE-ImagePicker");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    public static void pickHitEffectImage(java.util.function.Consumer<String> onPicked) {
+        java.io.File imagesDir = new java.io.File(Minecraft.getInstance().gameDirectory, DamageEngineConfig.getImagesDir().toString());
+        String destName = "hitfx_1";
+        for (int i = 1; i < 1000; i++) {
+            destName = "hitfx_" + i;
+            if (!new java.io.File(imagesDir, destName + ".png").exists()
+                && !new java.io.File(imagesDir, destName + ".gif").exists()
+                && !new java.io.File(imagesDir, destName + ".apng").exists()) break;
+        }
+        final String chosen = destName;
+        pickImageFile(chosen, ok -> {
+            if (ok) onPicked.accept(chosen);
+        });
     }
 
     private static java.io.File showAwtImageDialog(java.io.File imagesDir) throws Exception {
@@ -392,7 +588,7 @@ public class AppearanceScreen extends ConfigScreen {
             java.awt.Frame frame = new java.awt.Frame();
             java.awt.FileDialog dialog = new java.awt.FileDialog(frame, "Choose Image", java.awt.FileDialog.LOAD);
             dialog.setDirectory(imagesDir.getAbsolutePath());
-            dialog.setFile("*.png;*.gif");
+            dialog.setFile("*.png;*.gif;*.apng");
             dialog.setMultipleMode(false);
             dialog.setAlwaysOnTop(true);
             dialog.setVisible(true);
@@ -413,7 +609,7 @@ public class AppearanceScreen extends ConfigScreen {
             "[System.Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms') | Out-Null;" +
             "$dlg = New-Object System.Windows.Forms.OpenFileDialog;" +
             "$dlg.InitialDirectory = '" + imagesDir.getAbsolutePath().replace("'", "''") + "';" +
-            "$dlg.Filter = 'Images (*.png;*.gif)|*.png;*.gif|All Files (*.*)|*.*';" +
+            "$dlg.Filter = 'Images (*.png;*.gif;*.apng)|*.png;*.gif;*.apng|All Files (*.*)|*.*';" +
             "$dlg.Title = 'Choose Image';" +
             "$dlg.ShowDialog() | Out-Null;" +
             "'DE_PATH:' + $dlg.FileName";
@@ -442,12 +638,15 @@ public class AppearanceScreen extends ConfigScreen {
         if (selectedFile == null || !selectedFile.exists()) return false;
         try {
             String lower = selectedFile.getName().toLowerCase();
-            String ext = lower.endsWith(".gif") ? ".gif" : ".png";
-            String otherExt = ext.equals(".gif") ? ".png" : ".gif";
+            String ext = lower.endsWith(".gif") ? ".gif" : lower.endsWith(".apng") ? ".apng" : ".png";
             java.io.File destFile = new java.io.File(imagesDir, destName + ext);
             java.nio.file.Files.copy(selectedFile.toPath(), destFile.toPath(),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            java.nio.file.Files.deleteIfExists(new java.io.File(imagesDir, destName + otherExt).toPath());
+            for (String otherExt : new String[]{".png", ".gif", ".apng"}) {
+                if (!otherExt.equals(ext)) {
+                    java.nio.file.Files.deleteIfExists(new java.io.File(imagesDir, destName + otherExt).toPath());
+                }
+            }
             damage.engine.DamageEngineClient.LOGGER.info("[DE] image imported: {} -> {}", selectedFile, destFile);
             return true;
         } catch (Exception e) {
@@ -1430,4 +1629,201 @@ public class AppearanceScreen extends ConfigScreen {
             return Arrays.asList(itemField, damageColorField, killTextField, killColorField, delBtn);
         }
     }
+
+    private class WeaponHitEffectEntry extends OptionEntry {
+        private final DamageEngineConfig.WeaponHitEffect entry;
+        private final EditBox itemField;
+        private final PlainTextButton clipsBtn;
+        private final PlainTextButton delBtn;
+
+        WeaponHitEffectEntry(DamageEngineConfig.WeaponHitEffect entry, Runnable onDelete) {
+            this.entry = entry;
+            setLabel(Component.translatable("text.damage-engine.weapon_id"));
+            itemField = new EditBox(Minecraft.getInstance().font, 0, 0, 110, 20, Component.empty());
+            itemField.setBordered(false);
+            itemField.setMaxLength(160);
+            itemField.setValue(entry.itemId != null ? entry.itemId : "");
+            itemField.setResponder(s -> { entry.itemId = s; markChanged(); });
+            clipsBtn = new PlainTextButton(0, 0, 42, 20, Component.translatable("button.damage-engine.particles"),
+                () -> openHitEffectClipEditor(entry.clips, v -> { entry.clips = v; markChanged(); }), 0xFFFFFFFF, 0xFFFBFB54);
+            delBtn = new PlainTextButton(0, 0, 20, 20, Component.literal("-"), onDelete, 0xFFFFFFFF, 0xFFFBFB54);
+        }
+
+        @Override
+        public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh, int mx, int my, boolean hovered, float dt) {
+            int rx = x + ew;
+            int by = y + 2;
+            delBtn.setX(rx - 25); delBtn.setY(by); delBtn.setWidth(20); delBtn.setForceHover(hovered);
+            int btnW = 42;
+            int clipX = rx - 25 - 4 - btnW;
+            int labelW = Minecraft.getInstance().font.width(label());
+            int itemX = x + 10 + labelW + 4;
+            int itemW = Math.max(50, clipX - 4 - itemX);
+            renderLabel(g, x, y);
+            itemField.setX(itemX + 4); itemField.setY(by + 6); itemField.setWidth(itemW - 8); itemField.setHeight(12);
+            clipsBtn.setX(clipX); clipsBtn.setY(by); clipsBtn.setWidth(btnW); clipsBtn.setHeight(20);
+            drawBox(g, itemX, by, itemW, 20, itemField, mx, my);
+            itemField.render(g, mx, my, dt);
+            clipsBtn.render(g, mx, my, dt);
+            delBtn.render(g, mx, my, dt);
+        }
+
+        private void drawBox(GuiGraphics g, int bx, int by, int bw, int bh, EditBox f, int mx, int my) {
+            g.fill(bx, by, bx + bw, by + bh, 0x20000000);
+            int bc = (f.isFocused() || f.isMouseOver(mx, my)) ? 0xFFFFFFFF : 0xFFA0A0A0;
+            g.fill(bx, by, bx + bw, by + 1, bc);
+            g.fill(bx, by + bh - 1, bx + bw, by + bh, bc);
+            g.fill(bx, by, bx + 1, by + bh, bc);
+            g.fill(bx + bw - 1, by, bx + bw, by + bh, bc);
+        }
+
+        @Override
+        public Component getTooltipAt(int mx, int my) {
+            if (itemField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.unique_weapon_id");
+            if (clipsBtn.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitEffectClips");
+            return null;
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return Arrays.asList(itemField, clipsBtn, delBtn);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return Arrays.asList(itemField, clipsBtn, delBtn);
+        }
+    }
+
+    private class WeaponHitSoundEntry extends OptionEntry {
+        private final DamageEngineConfig.WeaponHitSound entry;
+        private final EditBox itemField;
+        private final EditBox fileField;
+        private final EditBox volumeField;
+        private final PlainTextButton importBtn;
+        private final PlainTextButton delBtn;
+
+        WeaponHitSoundEntry(DamageEngineConfig.WeaponHitSound entry, Runnable onDelete) {
+            this.entry = entry;
+            setLabel(Component.translatable("text.damage-engine.weapon_id"));
+            itemField = new EditBox(Minecraft.getInstance().font, 0, 0, 110, 20, Component.empty());
+            itemField.setBordered(false);
+            itemField.setMaxLength(160);
+            itemField.setValue(entry.itemId != null ? entry.itemId : "");
+            itemField.setResponder(s -> { entry.itemId = s; markChanged(); });
+            fileField = new EditBox(Minecraft.getInstance().font, 0, 0, 80, 20, Component.empty());
+            fileField.setBordered(false);
+            fileField.setMaxLength(64);
+            fileField.setValue(entry.soundFile != null ? entry.soundFile : "");
+            fileField.setResponder(s -> { entry.soundFile = s; markChanged(); });
+            volumeField = new EditBox(Minecraft.getInstance().font, 0, 0, 30, 20, Component.empty());
+            volumeField.setBordered(false);
+            volumeField.setMaxLength(6);
+            volumeField.setValue(entry.volume > 0f ? String.valueOf(entry.volume) : "");
+            volumeField.setResponder(s -> {
+                try { entry.volume = s.isBlank() ? 0f : Math.max(0f, Math.min(100f, Float.parseFloat(s))); } catch (Exception ignored) { }
+                markChanged();
+            });
+            importBtn = new PlainTextButton(0, 0, 50, 20, Component.translatable("button.damage-engine.import_sound"), () -> {
+                damage.engine.hud.HitSoundManager.importSoundFile(name -> {
+                    if (name != null) {
+                        entry.soundFile = name;
+                        fileField.setValue(name);
+                        markChanged();
+                    }
+                });
+            }, 0xFFFFFFFF, 0xFFFBFB54);
+            delBtn = new PlainTextButton(0, 0, 20, 20, Component.literal("-"), onDelete, 0xFFFFFFFF, 0xFFFBFB54);
+        }
+
+        @Override
+        public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh, int mx, int my, boolean hovered, float dt) {
+            int rx = x + ew;
+            int by = y + 2;
+            delBtn.setX(rx - 25); delBtn.setY(by); delBtn.setWidth(20); delBtn.setForceHover(hovered);
+            int numW = 30, btnW = 50;
+            int volX = rx - 25 - 4 - numW;
+            int impX = volX - 4 - btnW;
+            int fileW = 80;
+            int fileX = impX - 4 - fileW;
+            int labelW = Minecraft.getInstance().font.width(label());
+            int itemX = x + 10 + labelW + 4;
+            int itemW = Math.max(50, fileX - 4 - itemX);
+            renderLabel(g, x, y);
+            itemField.setX(itemX + 4); itemField.setY(by + 6); itemField.setWidth(itemW - 8); itemField.setHeight(12);
+            fileField.setX(fileX + 4); fileField.setY(by + 6); fileField.setWidth(fileW - 8); fileField.setHeight(12);
+            volumeField.setX(volX + 4); volumeField.setY(by + 6); volumeField.setWidth(numW - 8); volumeField.setHeight(12);
+            importBtn.setX(impX); importBtn.setY(by); importBtn.setWidth(btnW); importBtn.setHeight(20);
+            drawBox(g, itemX, by, itemW, 20, itemField, mx, my);
+            drawBox(g, fileX, by, fileW, 20, fileField, mx, my);
+            drawBox(g, volX, by, numW, 20, volumeField, mx, my);
+            itemField.render(g, mx, my, dt);
+            fileField.render(g, mx, my, dt);
+            volumeField.render(g, mx, my, dt);
+            importBtn.render(g, mx, my, dt);
+            delBtn.render(g, mx, my, dt);
+        }
+
+        private void drawBox(GuiGraphics g, int bx, int by, int bw, int bh, EditBox f, int mx, int my) {
+            g.fill(bx, by, bx + bw, by + bh, 0x20000000);
+            int bc = (f.isFocused() || f.isMouseOver(mx, my)) ? 0xFFFFFFFF : 0xFFA0A0A0;
+            g.fill(bx, by, bx + bw, by + 1, bc);
+            g.fill(bx, by + bh - 1, bx + bw, by + bh, bc);
+            g.fill(bx, by, bx + 1, by + bh, bc);
+            g.fill(bx + bw - 1, by, bx + bw, by + bh, bc);
+        }
+
+        @Override
+        public Component getTooltipAt(int mx, int my) {
+            if (itemField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.unique_weapon_id");
+            if (fileField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitSoundFile");
+            if (volumeField.isMouseOver(mx, my)) return Component.translatable("hint.damage-engine.hitSoundVolume");
+            return null;
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return Arrays.asList(itemField, fileField, volumeField, importBtn, delBtn);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return Arrays.asList(itemField, fileField, volumeField, importBtn, delBtn);
+        }
+    }
+
+    private static class TextFieldEntry extends OptionEntry {
+        private final EditBox field;
+
+        TextFieldEntry(String key, String initial, java.util.function.Consumer<String> onChange) {
+            this(key, initial, onChange, 16);
+        }
+
+        TextFieldEntry(String key, String initial, java.util.function.Consumer<String> onChange, int maxLength) {
+            setLabel(key);
+            this.field = new EditBox(Minecraft.getInstance().font, 0, 0, 180, 18, Component.empty());
+            this.field.setBordered(false);
+            this.field.setMaxLength(maxLength);
+            this.field.setValue(initial);
+            this.field.setResponder(onChange);
+        }
+
+        @Override
+        public void renderContent(GuiGraphics g, int idx, int y, int x, int ew, int eh,
+                                  int mx, int my, boolean hovered, float dt) {
+            renderLabel(g, x, y);
+            layoutTextField(g, field, x, y, ew, mx, my, dt);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(field);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(field);
+        }
+    }
+
 }

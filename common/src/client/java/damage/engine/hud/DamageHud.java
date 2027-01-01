@@ -50,6 +50,8 @@ public class DamageHud {
     private ClientLevel infoLastLevel = null;
     /** 非玩家追踪目标:用于直接渲染 3D 头像 */
     private LivingEntity infoAvatarEntity = null;
+    private LivingEntity infoEntityPreview = null;
+    private String infoEntityPreviewType = null;
     /** 当前追踪的实体(玩家或非玩家),供配置界面预览复用 */
     private LivingEntity infoTrackedEntity = null;
     /** 当前模块的屏幕变换(GUI 实体渲染状态与 scissor 都用屏幕坐标,不套用 pose) */
@@ -1144,7 +1146,8 @@ public class DamageHud {
         infoIsPlayer = target instanceof AbstractClientPlayer;
         if (infoIsPlayer) {
             infoPlayerSkin = ((AbstractClientPlayer) target).getSkin().texture();
-            infoAvatarEntity = null;
+            // 玩家开启玩家实体渲染时也直接绘制 3D 模型
+            infoAvatarEntity = target;
         }
         else {
             infoPlayerSkin = null;
@@ -1202,7 +1205,7 @@ public class DamageHud {
                 absorption = previewEntity.getAbsorptionAmount();
                 if (isPlayer) {
                     playerSkin = ((AbstractClientPlayer) previewEntity).getSkin().texture();
-                    infoAvatarEntity = null;
+                    infoAvatarEntity = previewEntity;
                 } else {
                     playerSkin = null;
                     infoAvatarEntity = previewEntity;
@@ -1214,7 +1217,7 @@ public class DamageHud {
                 isPlayer = true;
                 fullName = client.player != null ? client.player.getName().getString() : "Player";
                 playerSkin = getPreviewSkin(client);
-                infoAvatarEntity = null;
+                infoAvatarEntity = client.player;
             }
         } 
         else {
@@ -1342,15 +1345,6 @@ public class DamageHud {
             panelW = cfg.infoBackgroundWidth;
             baseX = centerX - panelW / 2;
         }
-        if (cfg.showInfoBackground) {
-            if (cfg.infoNoRoundedBorder) {
-                guiGraphics.fill(baseX - 2, baseY - 2, baseX + panelW + 2, baseY + panelH + 2, bg);
-            }
-            else {
-                drawRoundedRect(guiGraphics, baseX - 2, baseY - 2, panelW + 4, panelH + 4, 3, bg);
-            }
-        }
-
         float[] avatarAnchor = anchorPoint(DamageEngineConfig.getInstance().infoAvatar.anchor, barX, barY, barW, barH);
         int avatarDrawX = Math.round(avatarAnchor[0] + DamageEngineConfig.getInstance().infoAvatar.offsetX);
         int avatarY = Math.round(avatarAnchor[1] + DamageEngineConfig.getInstance().infoAvatar.offsetY);
@@ -1385,12 +1379,39 @@ public class DamageHud {
 
         boolean isSameSkin = (infoPrevPlayerSkin != null && skinToDraw != null && infoPrevPlayerSkin.equals(skinToDraw));
 
+        int layerMin = 0;
+        int layerMax = 0;
+        layerMin = Math.min(layerMin, cfg.infoBackgroundLayer);
+        layerMax = Math.max(layerMax, cfg.infoBackgroundLayer);
+        for (DamageEngineConfig.InfoElement le : new DamageEngineConfig.InfoElement[]{cfg.infoName, cfg.infoAvatar, cfg.infoBar, cfg.infoHealth, cfg.infoArmor, cfg.infoEntity}) {
+            if (le == null) continue;
+            layerMin = Math.min(layerMin, le.layer);
+            layerMax = Math.max(layerMax, le.layer);
+        }
+        if (cfg.infoTextElements != null) {
+            for (DamageEngineConfig.TextElement te : cfg.infoTextElements) {
+                if (te == null) continue;
+                layerMin = Math.min(layerMin, te.layer);
+                layerMax = Math.max(layerMax, te.layer);
+            }
+        }
+        for (int layer = layerMin; layer <= layerMax; layer++) {
+        if (cfg.showInfoBackground && cfg.infoBackgroundLayer == layer) {
+            if (cfg.infoNoRoundedBorder) {
+                guiGraphics.fill(baseX - 2, baseY - 2, baseX + panelW + 2, baseY + panelH + 2, bg);
+            }
+            else {
+                drawRoundedRect(guiGraphics, baseX - 2, baseY - 2, panelW + 4, panelH + 4, 3, bg);
+            }
+        }
         final float avSwitchT = switchT;
-        if (infoAvatarAlpha > 0.01f) {
+        boolean playerEntityRender = isPlayer && cfg.playerEntityRenderEnabled && infoAvatarEntity != null
+            && infoAvatarEntity.level() == client.level;
+        if (infoAvatarAlpha > 0.01f && cfg.infoAvatar.layer == layer) {
             com.mojang.blaze3d.systems.RenderSystem.enableBlend();
             com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
             com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
-            if (isPlayer) {
+            if (isPlayer && !playerEntityRender) {
                 DamageEngineConfig.InfoElement avEl = DamageEngineConfig.getInstance().infoAvatar;
                 elementScale(guiGraphics, avEl.width, avEl.height, avatarDrawX, avatarY, () -> {
                     guiGraphics.pose().pushPose();
@@ -1418,7 +1439,7 @@ public class DamageHud {
                     }
                     guiGraphics.pose().popPose();
                 });
-            } else if (canRenderEntityAvatar(infoAvatarEntity, client)) {
+            } else if (infoAvatarEntity != null && (playerEntityRender || canRenderEntityAvatar(infoAvatarEntity, client))) {
                 float desiredX = moduleScreenX + avatarDrawX * moduleScreenScaleX;
                 float desiredY = moduleScreenY + avatarY * moduleScreenScaleY;
                 int slotX = (int) Math.floor(desiredX);
@@ -1441,6 +1462,27 @@ public class DamageHud {
             com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
         }
 
+        DamageEngineConfig.InfoElement entityEl = DamageEngineConfig.getInstance().infoEntity;
+        if (entityEl.enabled && cfg.entityRenderEnabled && client.level != null && entityEl.layer == layer) {
+            LivingEntity infoEntity = resolveInfoEntity(client);
+            if (infoEntity != null && !isEntityRenderBlocked(infoEntity) && infoEntity.level() == client.level) {
+                float[] entityAnchor = anchorPoint(entityEl.anchor, barX, barY, barW, barH);
+                int entityDrawX = Math.round(entityAnchor[0] + entityEl.offsetX);
+                int entityDrawY = Math.round(entityAnchor[1] + entityEl.offsetY);
+                float desiredX = moduleScreenX + entityDrawX * moduleScreenScaleX;
+                float desiredY = moduleScreenY + entityDrawY * moduleScreenScaleY;
+                int slotX = (int) Math.floor(desiredX);
+                int slotY = (int) Math.floor(desiredY);
+                int slotSize = Math.round(24 * Math.min(moduleScreenScaleX, moduleScreenScaleY) * entityEl.width);
+                if (slotSize > 0) {
+                    boolean followRotation = "follow".equals(DamageEngineConfig.getInstance().entityRenderRotation);
+                    int rotationAngle = DamageEngineConfig.getInstance().entityRenderRotationAngle;
+                    EntityIconRenderer.render(guiGraphics, infoEntity, slotX, slotY, slotSize,
+                        desiredX - slotX, desiredY - slotY, globalAlpha, followRotation, rotationAngle);
+                }
+            }
+        }
+
         DamageEngineConfig.InfoElement barEl = DamageEngineConfig.getInstance().infoBar;
         float[] barAnchor = anchorPoint(barEl.anchor, barX, barY, barW, barH);
         int drawBarX = Math.round(barAnchor[0] + barEl.offsetX);
@@ -1448,7 +1490,7 @@ public class DamageHud {
 
         int textColor = (0x00FFFFFF) | (baseAlpha << 24);
 
-        if (DamageEngineConfig.getInstance().infoName.enabled) {
+        if (DamageEngineConfig.getInstance().infoName.enabled && DamageEngineConfig.getInstance().infoName.layer == layer) {
             DamageEngineConfig.InfoElement nameEl = DamageEngineConfig.getInstance().infoName;
             float[] nameAnchor = anchorPoint(nameEl.anchor, barX, barY, barW, barH);
             int nameX = Math.round(nameAnchor[0] + nameEl.offsetX);
@@ -1472,10 +1514,18 @@ public class DamageHud {
         boolean healEnabled = DamageEngineConfig.getInstance().infoBarHealEnabled;
         boolean tailEnabled = DamageEngineConfig.getInstance().infoBarDamageTailEnabled;
 
-        if (barEl.enabled) {
+        boolean ringBar = DamageEngineConfig.getInstance().infoBarRingEnabled;
+        float ringOuter = Math.max(2f, DamageEngineConfig.getInstance().infoBarRingRadius);
+        float ringInner = Math.min(DamageEngineConfig.getInstance().infoBarRingInnerRadius, ringOuter - 1f);
+        int ringCx = drawBarX + Math.round(ringOuter);
+        int ringCy = drawBarY + Math.round(ringOuter);
+
+        if (barEl.enabled && barEl.layer == layer) {
             int barBg = ((int)(128 * globalAlpha) << 24);
             elementScale(guiGraphics, barEl.width, barEl.height, drawBarX, drawBarY, () -> {
-                if (rounded) {
+                if (ringBar) {
+                    drawInfoBarRing(guiGraphics, ringCx, ringCy, ringOuter, ringInner, 0f, 1f, 0, (int)(128 * globalAlpha));
+                } else if (rounded) {
                     drawRoundedRect(guiGraphics, drawBarX, drawBarY, barW, barH, barH / 2, barBg);
                 } else {
                     guiGraphics.fill(drawBarX, drawBarY, drawBarX + barW, drawBarY + barH, barBg);
@@ -1483,6 +1533,7 @@ public class DamageHud {
             });
         }
 
+        if (layer == layerMin) {
         float dt = infoHealthLastUpdateMs == 0 ? 0.016f : (now - infoHealthLastUpdateMs) / 1000.0f;
         infoHealthLastUpdateMs = now;
         dt = Mth.clamp(dt, 0.0f, 0.1f);
@@ -1559,6 +1610,7 @@ public class DamageHud {
         infoSmoothRatio = Mth.clamp(infoSmoothRatio, 0.0f, 1.0f);
         infoLagRatio = Mth.clamp(infoLagRatio, 0.0f, 1.0f);
         infoHealRatio = Mth.clamp(infoHealRatio, 0.0f, 1.0f);
+        }
         int barColor = DamageEngineConfig.getInstance().infoBarColor;
         int healColorBase = DamageEngineConfig.getInstance().infoBarHealColor;
         int damageColorBase = DamageEngineConfig.getInstance().infoBarDamageColor;
@@ -1566,7 +1618,7 @@ public class DamageHud {
         AnimatedTexture barTexture = DamageEngineConfig.getInstance().infoBarTextureEnabled
             ? loadInfoBarTexture(client, DamageEngineConfig.getInstance().infoBarTexture) : null;
 
-        if (barEl.enabled) {
+        if (barEl.enabled && barEl.layer == layer) {
             elementScale(guiGraphics, barEl.width, barEl.height, drawBarX, drawBarY, () -> {
             if (oldAlphaMul() > 0.01f && infoPrevSmoothRatio >= 0) {
                 float oldMul = oldAlphaMul();
@@ -1575,22 +1627,18 @@ public class DamageHud {
                 float heal = Mth.clamp(infoPrevHealRatio, 0.0f, 1.0f);
                 int a = (int)(baseAlpha * oldMul);
 
-                int barColorWithAlpha = (barColor & 0x00FFFFFF) | (a << 24);
-                drawInfoBarFill(guiGraphics, barTexture, drawBarX, drawBarY, barW, barH, s, barColorWithAlpha, a, rounded);
+                drawInfoBarSeg(guiGraphics, barTexture, drawBarX, drawBarY, barW, barH, 0f, s,
+                    barColor, a, rounded, ringBar, ringCx, ringCy, ringOuter, ringInner);
 
                 if (healEnabled && heal > s) {
-                    int healStart = drawBarX + (int)Math.floor(barW * s);
-                    int healEnd = drawBarX + (int)Math.floor(barW * heal);
                     int healAlpha = (int)(a * 0.45f);
-                    drawBarStyleSegment(guiGraphics, drawBarX, drawBarY, barW, barH,
-                        healStart, healEnd, healColorBase & 0x00FFFFFF, healAlpha, rounded);
+                    drawInfoBarSeg(guiGraphics, barTexture, drawBarX, drawBarY, barW, barH, s, heal,
+                        healColorBase, healAlpha, rounded, ringBar, ringCx, ringCy, ringOuter, ringInner);
                 }
 
                 if (tailEnabled && infoPrevDamageTailActive && lag > s) {
-                    int lagStart = drawBarX + (int)Math.floor(barW * s);
-                    int lagEnd = drawBarX + (int)Math.floor(barW * lag);
-                    drawBarStyleSegment(guiGraphics, drawBarX, drawBarY, barW, barH,
-                        lagStart, lagEnd, damageColorBase & 0x00FFFFFF, a, rounded);
+                    drawInfoBarSeg(guiGraphics, barTexture, drawBarX, drawBarY, barW, barH, s, lag,
+                        damageColorBase, a, rounded, ringBar, ringCx, ringCy, ringOuter, ringInner);
                 }
             }
 
@@ -1598,22 +1646,18 @@ public class DamageHud {
                 float newMul = newAlphaMul();
                 int a = (int)(baseAlpha * newMul);
 
-                int barColorWithAlpha = (barColor & 0x00FFFFFF) | (a << 24);
-                drawInfoBarFill(guiGraphics, barTexture, drawBarX, drawBarY, barW, barH, infoSmoothRatio, barColorWithAlpha, a, rounded);
+                drawInfoBarSeg(guiGraphics, barTexture, drawBarX, drawBarY, barW, barH, 0f, infoSmoothRatio,
+                    barColor, a, rounded, ringBar, ringCx, ringCy, ringOuter, ringInner);
 
                 if (healEnabled && infoHealRatio > infoSmoothRatio) {
-                    int healStart = drawBarX + (int)Math.floor(barW * infoSmoothRatio);
-                    int healEnd = drawBarX + (int)Math.floor(barW * infoHealRatio);
                     int healAlpha = (int)(a * 0.45f);
-                    drawBarStyleSegment(guiGraphics, drawBarX, drawBarY, barW, barH,
-                        healStart, healEnd, healColorBase & 0x00FFFFFF, healAlpha, rounded);
+                    drawInfoBarSeg(guiGraphics, barTexture, drawBarX, drawBarY, barW, barH, infoSmoothRatio, infoHealRatio,
+                        healColorBase, healAlpha, rounded, ringBar, ringCx, ringCy, ringOuter, ringInner);
                 }
 
                 if (tailEnabled && infoDamageTailActive && infoLagRatio > infoSmoothRatio) {
-                    int lagStart = drawBarX + (int)Math.floor(barW * infoSmoothRatio);
-                    int lagEnd = drawBarX + (int)Math.floor(barW * infoLagRatio);
-                    drawBarStyleSegment(guiGraphics, drawBarX, drawBarY, barW, barH,
-                        lagStart, lagEnd, damageColorBase & 0x00FFFFFF, a, rounded);
+                    drawInfoBarSeg(guiGraphics, barTexture, drawBarX, drawBarY, barW, barH, infoSmoothRatio, infoLagRatio,
+                        damageColorBase, a, rounded, ringBar, ringCx, ringCy, ringOuter, ringInner);
                     if (Math.abs(infoLagRatio - infoSmoothRatio) < 0.0025f) {
                         infoDamageTailActive = false;
                     }
@@ -1622,7 +1666,7 @@ public class DamageHud {
             });
         }
 
-        if (hpEl.enabled) {
+        if (hpEl.enabled && hpEl.layer == layer) {
             boolean hasAbsorption = absorption > 0.01f;
             ResourceLocation heartTexture = ResourceLocation.withDefaultNamespace(hasAbsorption ? "hud/heart/absorbing_full" : "hud/heart/full");
             elementScale(guiGraphics, hpEl.width, hpEl.height, heartX, heartY, () -> {
@@ -1634,7 +1678,7 @@ public class DamageHud {
             });
         }
 
-        if (showArmor) {
+        if (showArmor && armorEl.layer == layer) {
             elementScale(guiGraphics, armorEl.width, armorEl.height, armorX, armorY, () -> {
                 guiGraphics.blitSprite(ResourceLocation.withDefaultNamespace("hud/armor_full"), armorX, armorY, 9, 9);
                 guiGraphics.drawString(font, Component.literal(armorText), armorX + 10, armorY, textColor, true);
@@ -1642,15 +1686,17 @@ public class DamageHud {
         }
 
         for (DamageEngineConfig.TextElement te : DamageEngineConfig.getInstance().infoTextElements) {
-            if (te == null || !te.enabled) continue;
+            if (te == null || !te.enabled || te.layer != layer) continue;
             String text = resolveTextExpression(te.expression, fullName, health, maxHealth, absorption, armor, hp, maxHp);
             float[] ta = anchorPoint(te.anchor, barX, barY, barW, barH);
             int tx = Math.round(ta[0] + te.offsetX);
             int ty = Math.round(ta[1] + te.offsetY);
+            int teColor = (te.color & 0x00FFFFFF) | (textColor & 0xFF000000);
             elementScale(guiGraphics, te.width, te.height, tx, ty,
-                () -> guiGraphics.drawString(font, Component.literal(text), tx, ty, textColor, true));
+                () -> guiGraphics.drawString(font, Component.literal(text), tx, ty, teColor, true));
         }
 
+        }
         infoBoundsMinX = baseX - 2;
         infoBoundsMinY = baseY - 2;
         infoBoundsMaxX = baseX + panelW + 2;
@@ -1669,6 +1715,26 @@ public class DamageHud {
         return DamageEngineConfig.getInstance().entityRenderEnabled
             && entity.level() == client.level
             && !isEntityRenderBlocked(entity);
+    }
+
+    private LivingEntity resolveInfoEntity(Minecraft client) {
+        String typeId = DamageEngineConfig.getInstance().infoEntityType;
+        if (typeId == null || typeId.isBlank()) typeId = "minecraft:zombie";
+        if (infoEntityPreview != null && typeId.equals(infoEntityPreviewType) && infoEntityPreview.level() == client.level) {
+            return infoEntityPreview;
+        }
+        infoEntityPreviewType = typeId;
+        infoEntityPreview = null;
+        try {
+            ResourceLocation id = ResourceLocation.tryParse(typeId.contains(":") ? typeId : "minecraft:" + typeId);
+            if (id == null) return null;
+            net.minecraft.world.entity.EntityType<?> type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(id);
+            if (type == null) return null;
+            Entity created = type.create(client.level);
+            infoEntityPreview = created instanceof LivingEntity living ? living : null;
+        } catch (Exception ignored) {
+        }
+        return infoEntityPreview;
     }
 
     private static boolean isEntityRenderBlocked(Entity entity) {
@@ -1733,6 +1799,26 @@ public class DamageHud {
         pose.popPose();
     }
 
+    public static String previewText(String expr, Minecraft client) {
+        LivingEntity e = (infoPreviewEntity != null && infoPreviewEntity.isAlive()) ? infoPreviewEntity : null;
+        float health, maxHealth, absorption;
+        String name;
+        if (e != null) {
+            health = e.getHealth();
+            maxHealth = e.getMaxHealth();
+            absorption = e.getAbsorptionAmount();
+            name = e.getName().getString();
+        } else {
+            health = infoPreviewHealth;
+            maxHealth = 20.0f;
+            absorption = 0.0f;
+            name = client != null && client.player != null ? client.player.getName().getString() : "Player";
+        }
+        int hp = Math.max(0, Math.round(health + absorption));
+        int maxHp = maxHealth > 0f ? Math.max(1, Math.round(maxHealth)) : 0;
+        return resolveTextExpression(expr, name, health, maxHealth, absorption, 0, hp, maxHp);
+    }
+
     private static String resolveTextExpression(String expr, String name, float health, float maxHealth, float absorption, int armor, int hp, int maxHp) {
         if (expr == null) return "";
         return expr
@@ -1754,6 +1840,10 @@ public class DamageHud {
             INFO_BAR_TEXTURES.put(name, result);
         }
         return result;
+    }
+
+    public static void clearInfoBarTextureCache() {
+        INFO_BAR_TEXTURES.clear();
     }
 
     private static void drawInfoBarFill(GuiGraphics guiGraphics, AnimatedTexture texture, int barX, int barY, int barW, int barH, float ratio, int solidColor, int alpha, boolean rounded) {
@@ -1788,6 +1878,75 @@ public class DamageHud {
 
     private String formatDamage(float damage, int decimalPlaces) {
         return DamageNumberFormat.formatDamage(damage, decimalPlaces);
+    }
+
+    private static void drawInfoBarRing(GuiGraphics guiGraphics, int centerX, int centerY, float outer, float inner,
+                                        float from, float to, int rgb, int alpha) {
+        float f = Mth.clamp(from, 0f, 1f);
+        float t = Mth.clamp(to, 0f, 1f);
+        if (t <= f || alpha <= 0) return;
+        int a = Mth.clamp(alpha, 0, 255);
+        int rOut = (int) Math.ceil(outer);
+        float outer2 = outer * outer;
+        float inner2 = inner * inner;
+        final int n = 8;
+        final float step = 1f / n;
+        for (int dy = -rOut; dy < rOut; dy++) {
+            for (int dx = -rOut; dx < rOut; dx++) {
+                int hits = 0;
+                for (int sy = 0; sy < n; sy++) {
+                    float py = dy + (sy + 0.5f) * step;
+                    for (int sx = 0; sx < n; sx++) {
+                        float px = dx + (sx + 0.5f) * step;
+                        float d2 = px * px + py * py;
+                        if (d2 > outer2 || d2 < inner2) continue;
+                        float ang = (float)(Math.atan2(px, -py) / (Math.PI * 2));
+                        if (ang < 0) ang += 1f;
+                        if (ang >= f && ang < t) hits++;
+                    }
+                }
+                if (hits == 0) continue;
+                float cov = hits / (float)(n * n);
+                float a01 = Mth.clamp((cov - 0.18f) / 0.64f, 0f, 1f);
+                int pa = Math.round(a * a01);
+                if (pa <= 0) continue;
+                guiGraphics.fill(centerX + dx, centerY + dy, centerX + dx + 1, centerY + dy + 1,
+                    (pa << 24) | (rgb & 0xFFFFFF));
+            }
+        }
+    }
+
+    private static void drawInfoBarTextureSegment(GuiGraphics guiGraphics, AnimatedTexture texture,
+                                                  int barX, int barY, int barW, int barH, float from, float to, int alpha) {
+        float f = Mth.clamp(from, 0f, 1f);
+        float t = Mth.clamp(to, 0f, 1f);
+        if (t <= f) return;
+        texture.tick();
+        int x0 = barX + Math.round(barW * f);
+        int x1 = barX + Math.round(barW * t);
+        int w = x1 - x0;
+        if (w <= 0) return;
+        int srcW = Math.max(1, Math.round(texture.width * (t - f)));
+        guiGraphics.setColor(1.0f, 1.0f, 1.0f, Mth.clamp(alpha, 0, 255) / 255f);
+        guiGraphics.blit(texture.id, x0, barY, w, barH, texture.width * f, 0.0f,
+            srcW, texture.height, texture.width, texture.height);
+        guiGraphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    private static void drawInfoBarSeg(GuiGraphics guiGraphics, AnimatedTexture texture,
+                                       int barX, int barY, int barW, int barH, float from, float to,
+                                       int rgb, int alpha, boolean rounded, boolean ring,
+                                       int centerX, int centerY, float outer, float inner) {
+        if (to <= from) return;
+        if (ring) {
+            drawInfoBarRing(guiGraphics, centerX, centerY, outer, inner, from, to, rgb, alpha);
+        } else if (texture != null) {
+            drawInfoBarTextureSegment(guiGraphics, texture, barX, barY, barW, barH, from, to, alpha);
+        } else {
+            int x0 = barX + (int)Math.floor(barW * from);
+            int x1 = barX + (int)Math.floor(barW * to);
+            drawBarStyleSegment(guiGraphics, barX, barY, barW, barH, x0, x1, rgb & 0x00FFFFFF, alpha, rounded);
+        }
     }
 
     private static void drawRoundedRect(GuiGraphics guiGraphics, int x, int y, int w, int h, int radius, int color) {

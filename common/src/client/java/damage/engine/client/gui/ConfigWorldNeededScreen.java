@@ -14,15 +14,21 @@ import net.minecraft.network.chat.Component;
  * <p>
  * 编辑器里的世界预览（真 3D 文字、粒子、坐标系）只在 Anima 的专用配置世界中渲染，而那个世界
  * 只能从主菜单进（{@code ConfigWorldLauncher.launch} 在已有世界内是空操作）。所以门槛由 DE 自己写：
- * 确认后调 {@link AnimaApi#enterConfigWorld(Screen)} 进去，进去之后再打开一次配置界面就能用上世界预览。
+ * 确认后调 {@link AnimaApi#enterConfigWorld(Screen, Runnable)} 进去，世界加载完成后会自动执行回调（重新打开编辑器）。
  */
 public class ConfigWorldNeededScreen extends Screen {
     private final Screen settingsScreen;
+    private final Runnable afterEnter;
     private final Minecraft mcl = Minecraft.getInstance();
 
     public ConfigWorldNeededScreen(Screen settingsScreen) {
+        this(settingsScreen, null);
+    }
+
+    public ConfigWorldNeededScreen(Screen settingsScreen, Runnable afterEnter) {
         super(Component.translatable("text.damage-engine.config_world_title"));
         this.settingsScreen = settingsScreen;
+        this.afterEnter = afterEnter;
     }
 
     @Override
@@ -43,13 +49,17 @@ public class ConfigWorldNeededScreen extends Screen {
                 if (mcl.level != null) {
                     mcl.clearClientLevel(new TitleScreen());
                 }
-                AnimaApi.enterConfigWorld(settingsScreen);
+                AnimaApi.enterConfigWorld(settingsScreen, afterEnter);
             }));
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, delta);
+        if (this.minecraft != null && this.minecraft.level == null) {
+            this.renderPanorama(guiGraphics, delta);
+        } else {
+            this.renderBackground(guiGraphics, mouseX, mouseY, delta);
+        }
 
         // Hint text, wrapped to 300px and centred
         var lines = this.font.split(Component.translatable("text.damage-engine.config_world_needed"), 300);
